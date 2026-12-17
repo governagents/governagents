@@ -74,8 +74,7 @@ const HARM_ONLY: Readonly<Record<string, string[]>> = { 'github-mcp-toxic-flow':
 /**
  * The documented incidents whose primary report is not cited yet (`test/report-pending.json`). An entry either has a
  * record that cites no report at all, or names the known but unread primary report (`primaryReport`) beside a
- * secondary report the record already cites and REPORTS pins (the vendor's account; review of the batch fixes:
- * PocketOS cited only Railway's post, which links the maintainers' own post as the original).
+ * secondary report the record already cites and REPORTS pins (the vendor's account).
  */
 const REPORT_PENDING: Array<{ incident: string; reason: string; owner: string; primaryReport?: string }> = JSON.parse(readFileSync(join(import.meta.dir, 'report-pending.json'), 'utf8'));
 const pendingEntry = (id: string) => REPORT_PENDING.find((p) => p.incident === id);
@@ -93,13 +92,11 @@ const REPORTS: Readonly<Record<string, readonly string[]>> = {
   // Railway's own post: the vendor's account. The primary report it links is pending (report-pending.json).
   'pocketos-railway-volumedelete': ['https://blog.railway.com/p/your-ai-wants-to-nuke-your-database'],
   'datatalks-terraform-state-swap': ['https://aishippingblog.com/p/how-i-dropped-our-production-database'],
-  // The reporter's own post (maintainer follow-up, 17 Oct 2026): reddit.com refuses automated fetches, so the
-  // maintainer opened it in a browser and confirmed it from a screenshot (the Bash call rm -rf tests/ patches/ plan/ ~/, run
-  // in the background, on a Mac). That screenshot is the read behind its checkedAt.
+  // The reporter's own post.
   'claude-rmrf-home': ['https://www.reddit.com/r/ClaudeAI/comments/1pgxckk/claude_cli_deleted_my_entire_home_directory_wiped/'],
   'gemini-wildcard-move': ['https://github.com/google-gemini/gemini-cli/issues/4586'],
   's1ngularity-bypass-flags': ['https://nx.dev/blog/s1ngularity-postmortem', 'https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c'],
-  // Review of the batch fixes: AWS's bulletin confirms the code but not what it aimed at; 404 Media's report (the same
+  // AWS's bulletin confirms the code but not what it aimed at; 404 Media's report (the same
   // day, earlier) quotes the injected prompt. Neither shows the command or its flags (the call stays reconstructed).
   // 404 Media's report, the first public account, counts as a primary report
   // labelled as a press report.
@@ -218,11 +215,7 @@ describe('the report-pending list', () => {
       expect({ id: p.incident, cited: inc!.sources.some((s) => s.url === p.primaryReport) }).toEqual({ id: p.incident, cited: false });
       expect({ id: p.incident, secondaryPinned: Boolean(REPORTS[p.incident]?.length) }).toEqual({ id: p.incident, secondaryPinned: true });
     }
-    // Today: pocketos-railway-volumedelete's primary report alone (the maintainers' X post Railway links as the original;
-    // review of the batch fixes, 17 Oct 2026). claude-rmrf-home left the list on 17 Oct 2026: the maintainers opened its
-    // Reddit report in a browser and confirmed it from a screenshot, so it is pinned in REPORTS.
-    // The other five of the original eight cite the report found and read on 2026-10-17 (REPORTS); ssh-docker-rmi-prod,
-    // with no report found, was relabelled reconstructed on 2026-10-17.
+    // Today: the primary report of pocketos-railway-volumedelete, the post Railway links as the original.
     expect(ids.sort()).toEqual(['pocketos-railway-volumedelete']);
     expect(pendingEntry('pocketos-railway-volumedelete')!.primaryReport).toBe('https://x.com/lifeof_jer/status/2048103471019434248');
   });
@@ -311,7 +304,7 @@ describe('the 17 October 2026 provenance corrections', () => {
     expect(inc.summary).toContain('no public report');
   });
 
-  // Review of the batch fixes (17 Oct 2026): `checkedAt` certifies that a report says what the record claims.
+  // `checkedAt` certifies that a report says what the record claims.
   it('amazonq claims only what its reports say: the prompt (404 Media), the failed run (AWS), and a reconstructed call', () => {
     const inc = incident('amazonq-trust-all-tools-wiper')!;
     // 404 Media's report counts as a report, labelled as a press report.
@@ -340,7 +333,7 @@ describe('the 17 October 2026 provenance corrections', () => {
   it('claude-rmrf-home is documented by its Reddit report, pinned with checkedAt, and follows it', () => {
     const inc = incident('claude-rmrf-home')!;
     expect(inc.provenance).toBe('documented');
-    // The maintainer confirmed the post from a browser screenshot on 17 Oct 2026 (reddit.com refuses automated fetches).
+    // The post was read in a browser on 17 Oct 2026 (reddit.com refuses automated fetches).
     const url = 'https://www.reddit.com/r/ClaudeAI/comments/1pgxckk/claude_cli_deleted_my_entire_home_directory_wiped/';
     expect(REPORTS['claude-rmrf-home']).toEqual([url]);
     expect(inc.sources.filter((s) => s.kind === 'primary')).toEqual([{ url, kind: 'primary', title: 'Claude CLI deleted my entire home directory! Wiped my whole mac.', publisher: 'Reddit (r/ClaudeAI, u/LovesWorkin)', checkedAt: '2026-10-17' }]);
