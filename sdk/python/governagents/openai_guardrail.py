@@ -12,8 +12,7 @@ It accepts only a registered upstream tool name (`up_<32 hex>`); any other name,
 such as a function tool's, is refused with an error. Agents SDK input guardrails
 (`@input_guardrail`) run on the first agent's user input, not on tool calls, so
 wrapping this in one does not check tool calls. To have a call decided before
-it runs, send it through `client.call_tool` or `client.egress`
-(docs/connectors/openai-agents.md).
+it runs, send it through `client.call_tool` or `client.egress`.
 """
 from typing import Any, Callable, Dict, Optional
 

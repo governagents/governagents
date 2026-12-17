@@ -124,7 +124,7 @@ describe('the published matrix', () => {
     expect([windows.status, windows.pending, windows.tier]).toEqual(['not-measured', null, null]);
     expect(windows.reasons).toEqual(['no run recorded yet (the automated matrix)']);
     expect(GUARANTEE_COLUMNS.map((c) => windows.cells[c].display)).toEqual(['not measured', 'not measured', 'not measured']);
-    expect(GUARANTEE_MATRIX.find((r) => r.id === 'vscode-windows')!.reasons).toEqual(['no run recorded yet (checklists/vscode-agent-mode.md)']);
+    expect(GUARANTEE_MATRIX.find((r) => r.id === 'vscode-windows')!.reasons).toEqual(['no run recorded yet (a check by hand)']);
     const cloud = GUARANTEE_MATRIX.find((r) => r.id === 'codex-cloud')!;
     expect([cloud.status, cloud.cells.start.display, cloud.tier]).toEqual(['not-measured', 'no command hooks', null]);
   });

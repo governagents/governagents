@@ -91,13 +91,11 @@ npm install -g governagents-verify # the standalone offline verifier
 
 The npm wrapper has no install scripts. Its launcher checks the platform binary against the signed release manifest, with the keys compiled into it, before it runs it. npm is the only channel today: `install.sh`, `install.ps1` and Homebrew are built and not published. To update, run `npm install -g governagents@latest`, then `governagents init` again.
 
-`docs/dev/release.md` has the release chain.
-
 **The old name still works.** Before the product was renamed Govern Agents, the command was `swayantra`. `swayantra` (and `swayantra-hook`, `swayantrad`, `swayantra-verify`) still runs the same binary as an alias. `init`, `update` and the installers move an existing `~/.swayantra` folder to `~/.governagents` and leave a link at the old path, so paths saved earlier (hook commands, `keyPath`, backups) keep working; if the move fails, the old folder stays in use and a warning says so.
 
 ### On Windows
 
-Windows 11 x64 and Windows Server 2022 (x64 only), in PowerShell 5.1 or 7. No admin rights are needed or asked for (`docs/dev/windows.md`):
+Windows 11 x64 and Windows Server 2022 (x64 only), in PowerShell 5.1 or 7. No admin rights are needed or asked for:
 
 ```powershell
 npm install -g governagents
@@ -108,7 +106,7 @@ governagents init
 - **Where it goes.** `init` puts the checked binary at `%LOCALAPPDATA%\Programs\GovernAgents\governagents.exe`, because npm can clear its own copy, and the verified release manifest in `%USERPROFILE%\.governagents\release\`.
 - **Updating.** Run `governagents update`. From 0.1.0, run `npm install -g governagents@latest` and `governagents init` once instead. For a very short moment there is no file at the path: a hook started then fails to start, which blocks the call on Claude Code v2.1.295+, Cursor and Copilot CLI and lets it proceed on Codex, the VS Code Local harness and older Claude Code.
 - **`governagents uninstall`** removes the hook entries and restores the files byte for byte; the binary, keys and login stay. Remove `%LOCALAPPDATA%\Programs\GovernAgents\` and its `Path` entry to remove the binary.
-- **What is verified on Windows.** A user install is T5 on Windows too. No guarantee row has been measured on Windows yet: each runtime's guide labels its rows "not verified on Windows" (`docs/connectors/`), and the managed Windows install (Intune or Group Policy) is not covered here yet.
+- **What is verified on Windows.** A user install is T5 on Windows too. No guarantee row has been measured on Windows yet, and the managed Windows install (Intune or Group Policy) is not covered here yet.
 
 ### What `governagents init` does, in order
 
@@ -124,7 +122,7 @@ governagents init
 8. asks you to open a new session of each runtime and waits for its SessionStart heartbeat (Enter skips; `governagents doctor` reports a runtime not yet seen);
 9. prints a summary.
 
-The summary says what a user install is: **T5, best effort**. It checks every call it sees and blocks what policy denies; it does not claim that every call is checked. The ways around it, per runtime: a project's `disableAllHooks`, and `claude --bare` or `--settings` (Claude Code); a repository `disableAllHooks` (Copilot); the one-time `/hooks` trust step (Codex); and editing or removing the user files. For guarantees a developer cannot switch off, an admin rolls out the managed install through MDM (`docs/connectors/guarantees.md`). Other forms: `init --repo` writes a repository's `.claude/settings.json` and `.cursor/hooks.json` instead, and in a GitHub repository opens the Copilot cloud pull request (`--code-owner <owner,…>`; `docs/connectors/copilot-cloud-agent.md`); `init --rotate-key` gives this machine's agents new keys; `init --token <enrollment token> --tenant <slug> --runtime <runtime> --url <origin>` is the CI path (no device login). There is no observe-only flag: the observe-only trial is chosen in the console, with a second factor. `governagents invite` opens the console's Team page.
+The summary says what a user install is: **T5, best effort**. It checks every call it sees and blocks what policy denies; it does not claim that every call is checked. The ways around it, per runtime: a project's `disableAllHooks`, and `claude --bare` or `--settings` (Claude Code); a repository `disableAllHooks` (Copilot); the one-time `/hooks` trust step (Codex); and editing or removing the user files. For guarantees a developer cannot switch off, an admin rolls out the managed install through MDM (`docs/connectors/guarantees.md`). Other forms: `init --repo` writes a repository's `.claude/settings.json` and `.cursor/hooks.json` instead, and in a GitHub repository opens the Copilot cloud pull request (`--code-owner <owner,…>`; [the Copilot cloud agent guide](https://governagents.io/docs/coding-agents/copilot-cloud-agent)); `init --rotate-key` gives this machine's agents new keys; `init --token <enrollment token> --tenant <slug> --runtime <runtime> --url <origin>` is the CI path (no device login). There is no observe-only flag: the observe-only trial is chosen in the console, with a second factor. `governagents invite` opens the console's Team page.
 
 **WSL.** An agent that runs inside WSL is governed by the Linux build installed in that distribution: run the install line and `governagents init` inside WSL. A Windows-side install ("On Windows" above) does not govern agents inside WSL, and a WSL install does not govern Windows-side agents.
 
@@ -150,11 +148,11 @@ Local mode has no remote approvals, team policies, budgets or signed audit log. 
 
 ### Scan this machine first (no account)
 
-`governagents scan` needs no account, and without a login it sends nothing. It runs on macOS and Linux, and on Windows (`docs/dev/windows.md`). It lists the coding agents on the machine (Claude Code, Cursor, Codex, Copilot CLI and VS Code), the MCP servers in their configs, and whether the Govern Agents hooks are present, trusted and set to fail closed. It also lists plaintext credential files by type and path: the AWS credentials file, `.npmrc`, `.pypirc`, `.netrc`, git's credential store, Docker's `config.json`, kubeconfig, the GitHub CLI's `hosts.yml`, the repository's env files, and secrets in MCP configs. It then offers `governagents init`. It reads each credential value only to fingerprint it, with a key made for that run, and never prints, writes or sends the value. Signed in (after `governagents init`), it then sends only a summary to the machine's record in the console (Machines): the coding agents and their versions, the hook status per install mode, and how many MCP servers and plaintext credential files it found, never a value, a fingerprint or a path; `--no-send` sends nothing (`docs/dev/scan.md`).
+`governagents scan` needs no account, and without a login it sends nothing. It runs on macOS and Linux, and on Windows. It lists the coding agents on the machine (Claude Code, Cursor, Codex, Copilot CLI and VS Code), the MCP servers in their configs, and whether the Govern Agents hooks are present, trusted and set to fail closed. It also lists plaintext credential files by type and path: the AWS credentials file, `.npmrc`, `.pypirc`, `.netrc`, git's credential store, Docker's `config.json`, kubeconfig, the GitHub CLI's `hosts.yml`, the repository's env files, and secrets in MCP configs. It then offers `governagents init`. It reads each credential value only to fingerprint it, with a key made for that run, and never prints, writes or sends the value. Signed in (after `governagents init`), it then sends only a summary to the machine's record in the console (Machines): the coding agents and their versions, the hook status per install mode, and how many MCP servers and plaintext credential files it found, never a value, a fingerprint or a path; `--no-send` sends nothing.
 
 ```bash
 packages/cli/dist/governagents-bun-darwin-arm64 scan          # or: bun packages/cli/bin/governagents.ts scan
 packages/cli/dist/governagents-bun-darwin-arm64 scan --json   # the same report as JSON
 ```
 
-`docs/dev/scan.md` lists exactly what it reads.
+[The `governagents scan` guide](https://governagents.io/docs/cli/scan) has every option.

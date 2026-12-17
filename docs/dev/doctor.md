@@ -150,11 +150,11 @@ warns (the daemon is down, or this account is not in the group).
 
 A daemon whose version is behind this binary (after an update) restarts on the
 new binary by itself once it holds no lease and no client is connected; it looks
-every minute (`docs/dev/cli-self-update.md`).
+every minute.
 
 ### `auto-update`
 
-See `docs/dev/cli-self-update.md`. Reads the state file the user daemon's automatic update writes,
+Reads the state file the user daemon's automatic update writes,
 `~/.governagents/auto-update.json`, and sends nothing. It says how the
 workspace chose to update the tool (`auto`, the default; `notify`; `off`), how
 often, and where that answer came from (the workspace, the last answer kept, or
@@ -225,8 +225,8 @@ hooks that name it run whatever it is now), a match is `ok` and says which
 binary doctor ran as. `hooks-present` hashes every binary the hook entries
 name the same way.
 
-Until the maintainers make the release key, `src/release/keys.ts` is empty, so
-every manifest is refused as `unknown-key` (fail-closed).
+The release public keys are compiled in (`src/release/keys.ts`). A manifest signed
+by any other key is refused as `unknown-key` (fail-closed).
 
 ### `key-permissions`
 
@@ -368,8 +368,7 @@ harness's trust-store diff, never assumed for another version).
 
 Today `capabilities.json` records the location as `unverified` for every Codex
 version (Codex documents none), so the heartbeat path is the one that runs until
-the trust-store diff on the harness VM records it (runbook
-`ops/runbooks/live-harness-staging.md`, section 16). The local half is
+a live run records where Codex keeps it. The local half is
 `codexHookTrustState(paths, version)`, which the Codex writer `verify` reuses
 so both read trust the same way.
 
@@ -397,7 +396,7 @@ How many times one tool call reaches Govern Agents, from the config files.
   Cursor fires both for one shell, read or MCP call, both from Cursor's own
   hook. The server pairs a shell or MCP pair by the `tool_use_id` the Cursor
   IDE 3.24 release notes say both carry, when both events read the same
-  (`docs/connectors/cursor.md`); a file read
+ ; a file read
   (`beforeReadFile` has no id), an MCP call whose `preToolUse` arrives first
   (it names no server) and every call on a Cursor that does not send the id
   are decided twice, and a gated one raises two approvals. The message says
@@ -414,7 +413,7 @@ How many times one tool call reaches Govern Agents, from the config files.
 - `ok`, noted: Cursor's hooks and Claude Code's are both installed. Cursor also
   runs the Claude Code hooks ("third-party hooks"), so a Cursor call also
   arrives in Claude Code's format; the server merges that arrival with
-  Cursor's own (`docs/connectors/cursor.md`).
+  Cursor's own.
 
 ### `project-hooks-disabled`
 
@@ -477,8 +476,7 @@ path tables; the check names no path of its own:
 - Nothing: no Copilot install here (no user hook file of ours, no `policy.d`
   file, no repository hook file of ours).
 
-Documented, not observed: the live checklist
-(`packages/agent-harness/checklists/copilot-cli.md`) records whether Copilot CLI
+Documented, not observed: no live run has recorded yet whether Copilot CLI
 skips the hooks as documented.
 
 The `init` path: the Copilot CLI writer
@@ -791,7 +789,7 @@ session); the sign-in task's last result is `hook-config`'s.
 
 ## On Windows
 
-The same list runs on the Windows paths (`docs/dev/windows.md`), with these differences:
+The same list runs on the Windows paths, with these differences:
 
 - `key-permissions` reads the DACL rule instead of POSIX modes.
 - `hook-config`: an ignored `<ProgramData>\GovernAgents\config.json` is a `warn`, and a `fail` with no user config.
@@ -822,11 +820,10 @@ The same list runs on the Windows paths (`docs/dev/windows.md`), with these diff
 `packages/cli` is open source: a check imports nothing outside `packages/cli`
 and the open packages (`pnpm lint:oss`).
 
-## Live run (the harness)
+## Live run
 
-Seeding each fault on a clean machine and running `doctor` there is
-`packages/agent-harness/checklists/doctor-faults.md`. It runs with the
-clean-machine checks, not in CI.
+Seeding each fault on a clean machine and running `doctor` there is a check
+done by hand, with the other clean-machine checks, not in CI.
 
 ## `governagents uninstall`
 
@@ -931,7 +928,7 @@ Update refuses where another tool owns the binary:
 - a **Homebrew** install: `brew upgrade governagents`;
 - an **npm** package run before `init` has made a user install (`no-install`): run
   `npm install -g governagents@latest`, then `governagents init`. With a user install,
-  an npm-only release updates from npm (`docs/dev/cli-self-update.md`, "npm installs");
+  an npm-only release updates from npm;
   0.1.0 does not yet, and needs those two commands once;
 - a **run from source** (Bun, which no manifest lists): run the installed
   binary's `update`;
@@ -946,19 +943,18 @@ signed hash. Only https urls are fetched, and a redirect away from https is
 refused.
 
 Not done by update: it does not rewrite the hook entries or the native floor
-rules a previous release wrote (run `governagents doctor` after an update); and
-until the maintainers make the release key, every manifest is `unknown-key`, so
-update refuses everything (fail-closed).
+rules a previous release wrote (run `governagents doctor` after an update).
 
 Run from a governed session, the hook denies it (`agent.self-tamper`).
 
 **On Windows** it replaces `<LOCALAPPDATA>\Programs\GovernAgents\governagents.exe` with the same
 checks plus the Authenticode signature (`Valid`, the pinned publisher), by renaming the running exe aside to
 `governagents.exe.old-<version>` and moving the checked download in; the managed install (`<ProgramFiles>\GovernAgents\`)
-refuses, because the deployment updates it. `docs/dev/windows.md`, "The installer and update".
+refuses, because the deployment updates it.
 
 **Automatically**: the user lease daemon runs the
 same update on its own, as the workspace chose on the console's Security page
 (`auto` by default, `notify`, `off`; every 6 hours by default), then restarts
 on the new binary once idle. A binary that is the current version but does not
-match its release is reported, not overwritten. `docs/dev/cli-self-update.md`.
+match its release is reported, not overwritten. The [update guide](https://governagents.io/docs/cli/update)
+lists the options.

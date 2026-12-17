@@ -22,9 +22,9 @@ Copilot VS Code and Copilot cloud agent.
 
 The connector registry and its public `kind` values are in
 [`src/registry.ts`](src/registry.ts) and [`src/types.ts`](src/types.ts).
-Use `docs/dev/connectors.md` for the runtime
-and evidence-import contracts, and [`docs/connectors/`](../../docs/connectors/)
-for setup and guarantee guidance. A definition or conformance fixture is not
+The [coding agent guides](https://governagents.io/docs/coding-agents) cover setup, and
+[`docs/connectors/guarantees.md`](../../docs/connectors/guarantees.md) holds the
+measured guarantees. A definition or conformance fixture is not
 proof that a vendor runtime or provider has passed live QA.
 
 Run checks with:

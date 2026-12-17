@@ -240,7 +240,7 @@ export function deriveRow(row: GuaranteeRow, record: CapabilitiesFile = CAPABILI
     for (const c of live.filter((x) => cells[x].matches === false)) reasons.push(`${COLUMN_TITLES[c]}: observed ${cells[c].display}`);
   } else if (live.length === 0 || live.some((c) => cells[c].value === 'not-measured')) {
     status = 'not-measured';
-    const how = [row.measurement.automated ? 'the automated matrix' : null, row.measurement.manual].filter(Boolean).join(' and ');
+    const how = [row.measurement.automated ? 'the automated matrix' : null, row.measurement.manual ? 'a check by hand' : null].filter(Boolean).join(' and ');
     if (live.length === 0) reasons.push('every cell waits for a later step');
     else if (all.length === 0) reasons.push(`no run recorded yet (${how})`);
     else for (const c of live.filter((x) => cells[x].value === 'not-measured')) reasons.push(`${COLUMN_TITLES[c]}: ${cells[c].missing.length} observation(s) missing`);

@@ -72,4 +72,4 @@ Each of these runs Claude Code without the plugin's hooks. `governagents doctor`
 
 ## Licence
 
-Apache-2.0, as the rest of `packages/cli`. The guide for Claude Code is `docs/connectors/claude-code.md`.
+Apache-2.0, as the rest of `packages/cli`. The guide for Claude Code is at https://governagents.io/docs/coding-agents/claude-code.

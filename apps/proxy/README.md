@@ -37,7 +37,7 @@ self-attested with the proxy signing key. Configure `evidence.signingKeyFile`
 to retain a stable key across restarts. A TSA is a control-plane feature.
 
 `/policies/reload` only re-compiles the policies already in force and cannot
-change them (`docs/dev/offline-mode.md`). To limit who can trigger it, set
+change them. To limit who can trigger it, set
 `reloadToken` in the config file (or `GOVERNAGENTS_PROXY_RELOAD_TOKEN`): the
 reload then needs `Authorization: Bearer <reloadToken>` and answers 401
 without it. Without a token it works as before and logs a warning.

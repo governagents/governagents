@@ -1,10 +1,10 @@
 # Captured hook payloads
 
 `<runtime>/<version>/<event>-<n>.json`: the stdin payloads the real runtimes sent their hooks,
-recorded by the live-agent harness's capture hook (`packages/agent-harness/src/capture-hook.ts`) and listed under `payloads` in `../../src/capabilities.json`.
+recorded by the maintainers' live test harness and listed under `payloads` in `../../src/capabilities.json`.
 
-This package is Apache-2.0 and published, so every file here is scrubbed before it is written
-(`packages/agent-harness/src/sanitize.ts`): the home directory becomes `~`, the run's workspace
+This package is Apache-2.0 and published, so every file here is scrubbed before it is written:
+the home directory becomes `~`, the run's workspace
 `<workspace>`, OS user names, git emails, host names and model names are removed, known secret
 values become `<secret>`, and every `@governagents/policy` detector hit is masked. A payload that
 still shows a leak after scrubbing is not written. The capture job also runs
@@ -38,8 +38,8 @@ directory whole. `runHookConformance` (`../../src/conformance.ts`) proves each a
 these families through `loadRecordedFixtures` (`../fixtures.ts`), which fails on a capture with no
 reviewed family, a review with no capture, and a capture `capabilities.json` does not list.
 
-Two more files a person writes (the corpus equivalence test; see
-`docs/dev/connectors.md`, "The same decision through every adapter"):
+Two more files a person writes (the corpus equivalence test, which checks that
+every adapter leads to the same decision):
 
 - `<runtime>/<version>/templates.json`: one payload template per event that carries a kind of
   call, taken from that version's captures (or, until the first capture run, from the
@@ -53,7 +53,7 @@ Two more files a person writes (the corpus equivalence test; see
   `capabilities.json` records as `absent` (`toolEvents`) for that runtime's version.
 
 Codex cloud has no hooks, so no capture: its evidence fixtures are exports, not
-stdin payloads. Until the sandbox run of `packages/agent-harness/checklists/codex-cloud.md`, the
+stdin payloads. Until a sandbox run has recorded real ones, the
 tests use exports built from the documented fields with fake values
 (`../codex-cloud-documented-exports.ts`). That run saves a scrubbed pull-request export and OTLP
 file as `codex-cloud/<date>/pull-request.json` and `codex-cloud/<date>/otlp.ndjson`, read by a person

@@ -7,7 +7,7 @@ code works in a bare environment.
 The wrapped tool is one Govern Agents serves (a registered upstream tool,
 `up_<32 hex>`): each call goes through `call_tool` and is decided before the
 upstream runs. It cannot wrap a local function, and it passes no argument
-schema (docs/connectors/langgraph.md).
+schema.
 """
 import json
 from typing import Any, Dict, Optional

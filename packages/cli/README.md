@@ -19,7 +19,7 @@ governagents docs agents                       # write the skill that tells codi
 governagents exec --lease <nonce> -- <argv>    # written by the hook, not by hand: runs an approved critical or production command if its context is unchanged
 governagents exec --source pg -- psql -c 'select 1' # lease-bound provider credentials in this child only; never the parent environment or disk
 governagents doctor [--json]                   # check this machine's install (config, binary, keys, hooks, project settings, runtimes, reachability, clock); docs/dev/doctor.md
-governagents scan [--json] [--dir <repo>]      # no account, sends nothing: the coding agents here, their MCP servers and hooks, plaintext credential files (fingerprints only); docs/dev/scan.md
+governagents scan [--json] [--dir <repo>]      # no account, sends nothing: the coding agents here, their MCP servers and hooks, plaintext credential files (fingerprints only)
 governagents uninstall [--repo]                # take the Govern Agents entries out of each runtime's config, restoring unedited files byte for byte (backups kept); docs/dev/doctor.md
 governagents update [--check]                  # install the channel's newer release, checked against its signed manifest (refuses lower versions, expired manifests, managed installs)
 governagents replay --all --offline            # replay the incident library against the default packs, in process (no account)
@@ -37,7 +37,7 @@ verified enforcement boundary; only `--upload-protection` sends the minimized,
 signed snapshot. Refusals across the hook, MCP, egress, CLI and console share a
 fixed remediation contract with only eligible next steps. See
 [`doctor`](../../docs/dev/doctor.md) and
-remediation.
+[the refusals guide](https://governagents.io/docs/refusals).
 
 `evidence export` uses `SWAYANTRA_URL`, `SWAYANTRA_TENANT` and
 `SWAYANTRA_API_TOKEN`. The exact `evidence.read` scope opens only
@@ -68,7 +68,7 @@ are locked at enforce on the server. `policy plan` and
 enforce, created or bound below enforce, or archived by `--prune`) as
 refused before any call: `plan` exits 1, and `apply` sends nothing and exits
 1. A text change to a floor pack is sent, and `apply` prints the server's 422
-and stops (`docs/dev/policies.md`, "The floor lock").
+and stops.
 
 Directory layout: `<slug>.cedar`, optional `<slug>.test.json`
 (`[{ name, resource: { server, name, actionClass }, context?, expected: "allow" | "deny" }]`),
@@ -135,8 +135,8 @@ control plane:
 - **Transport** (`src/hook/transport.ts`): signed with the agent's Ed25519
   key (`@governagents/agent-identity`), header `x-swayantra-hook-protocol: 2`,
   the payload cut to the runtime's field allowlist (`src/hook/wire-payload.ts`: only the fields its adapter reads, file
-  contents as summaries, the cwd relative to the repository, home as `~`;
-  `docs/dev/connectors.md`) plus `swayantra_invocation_id` (one per
+  contents as summaries, the cwd relative to the repository, home as
+  `~`) plus `swayantra_invocation_id` (one per
   invocation, reused on its one transport retry) inside the signed body. It
   sends with `node:https` (`src/hook/http-client.ts`), not `fetch`, so no
   proxy variable in the environment applies; the config's `proxy` is a
@@ -146,7 +146,7 @@ control plane:
   cannot weaken it. Failures are `transport` (DNS, TCP, TLS, timeout; the
   only class the offline path may use) or `http` (any answer but a 2xx
   decision, a 503 included: never offline, always a deny).
-- **Offline** (`src/hook/offline.ts`; `docs/dev/offline-mode.md`):
+- **Offline** (`src/hook/offline.ts`):
   every POST sends `x-swayantra-bundle-seq` (the signed `syb1` bundle's
   sequence, 0 for none or a renewal); a reply's `bundle` is verified against
   `bundlePublicKeys`, this tenant, agent and agent key, and a sequence no
@@ -163,7 +163,7 @@ control plane:
   informational calls (reads, prompts, subagent tasks; never a shell command)
   and the tenant's offline-safe operations (exact shapes of build, test,
   lockfile install and local commit) without risk, a stale or missing one
-  reads only (`docs/dev/offline-mode.md`).
+  reads only.
 - **Offline log** (`src/hook/offline-log.ts`): every offline decision
   is appended, before it is printed, to `~/.governagents/logs/hook.ndjson`
   (mode 0600, directory 0700): DLP-redacted, hash-chained in the evidence-log
@@ -206,7 +206,7 @@ control plane:
   control plane replays the recorded allow without a second approval. The
   attempt is marked used before an allow is printed for it, so a later run of
   the command asks again; the call's post event names it, which ends the
-  recovery window (docs/dev/approvals-delivery.md).
+  recovery window.
 - **SessionStart** is answered locally with `additionalContext` that
   explains waits to the model.
 - **Local secret scan** (`src/hook/local-scan.ts`): before
@@ -216,7 +216,7 @@ control plane:
   `GET /t/{tenant}/agent/local-profile`, cached at
   `~/.governagents/keys/local-profile.json` (0600, directory 0700;
   `src/hook/local-profile.ts`). `bun scripts/bench-local-scan.ts` times it on
-  a 1 MB input in the compiled binary (docs/dev/secrets.md); CI runs it,
+  a 1 MB input in the compiled binary; CI runs it,
   blocking, in the Apple-Arm `local-scan-quality-gate` job (`--out` keeps its report).
 - **Fail closed** inside its own code: no configuration, a bad or writable
   managed file, an unpinned host, a missing or unreadable key, a signing
@@ -282,14 +282,12 @@ Any mismatch, or a missing, expired, reused or foreign lease, prints
 When the rewrite applies but cannot be set up (a source checkout cannot name
 its own binary, a leases directory that is not private, an unreadable
 fingerprint key), the hook denies the call instead of running it unwrapped.
-Which commands run through it, what it checks and what stays open:
-`docs/dev/approvals-delivery.md`, "The exec wrapper". This is not the broker
-helper `governagents exec --source`, which now uses the same command entry
+This is not the broker helper `governagents exec --source`, which now uses the same command entry
 with a separate daemon-backed mode. It injects Postgres `DATABASE_URL`/`PG*`,
 GitHub `GH_TOKEN`, Railway project `RAILWAY_TOKEN`, or AWS session variables
 only into the exec'd child. Shells, interpreters, named escape hatches and
 interactive returned-credential psql are refused; see
-`broker-leases.md`.
+[the credential broker guide](https://governagents.io/docs/coding-agents/broker).
 
 ## `governagents mcp --runtime <runtime> [--tool-timeout <s>]`
 
@@ -317,7 +315,7 @@ and 2026-07-28 requests itself with the non-modern `-32000` error.
 `copilot-vscode`; without `--tool-timeout` it uses the runtime's recorded MCP
 tool timeout (`packages/connectors/src/capabilities.json`, `mcp`), at most
 600 s. `scripts/lint-hook-imports.mjs` walks it with the hook's import rules.
-Details: `docs/integrations/mcp-tools-call.md`.
+The guide is [MCP from coding agents](https://governagents.io/docs/coding-agents/mcp).
 
 ## `governagents replay <incident>… | --all`
 
@@ -354,7 +352,7 @@ at its mapped step), `--json`, `--format text|github` (`::error::` and
 `::warning::` annotations). Exit 0 clean, 1 a gap or a regression (only with
 `--fail-on-gap` or `--baseline`), 2 an error. The command loads with
 `import()` from the dispatcher, so Cedar and the library stay out of
-`governagents hook`. Details: `docs/dev/incident-replays.md`.
+`governagents hook`. The guide is [`governagents replay`](https://governagents.io/docs/cli/replay).
 
 ## `governagents copy terraform|postgres|kubernetes`
 
@@ -416,7 +414,7 @@ runner and fetch; no terraform, migration or cluster is started).
 bundles the binary. `init` finds an installed plugin (`src/claude-code-plugin/detect.ts`) and then
 writes no hook entries of its own; `doctor` checks it and reports it beside settings entries as
 double registration. Its README is what users read; the public repository is the marketplace
-(`oss/public/.claude-plugin/marketplace.json`, written by the same script), so it opens with the Community launch.
+(`.claude-plugin/marketplace.json` there, written by the same script).
 
 ## The compiled binary
 
@@ -440,23 +438,18 @@ for `governagents --version` (`governagents 0.2.0 (darwin-arm64)`; from source
 `governagents 0.1.0 (source, darwin-arm64)`). The binary run under the name
 `governagents-hook` is `governagents hook` (`governagents-hook claude-code --timeout
 5`); it reads no environment variable, so a bare `governagents-hook` from an
-old configuration denies. The release build (`scripts/release/build.mjs`:
-the `governagents-hook` hard link on macOS and Linux, signing, notarization and
-the smoke gate, `.github/workflows/release-cli.yml`) is
-`docs/dev/release.md`. The supply chain and the install
-channels are there too: the signed `srm1` release manifest
+old configuration denies. The maintainers' release build adds the
+`governagents-hook` hard link on macOS and Linux, signing and a smoke test. The supply chain is the signed `srm1` release manifest
 (`src/release/manifest.ts`: `verifyManifest`, `checkUpdate` for `update`,
 `checkInstalled` for `doctor`), the release public keys compiled in by key id
-(`src/release/keys.ts`, empty until the maintainers make the key, so this build
-trusts no release), `selfHash` (`src/release/self-hash.ts`), `governagents
+(`src/release/keys.ts`), `selfHash` (`src/release/self-hash.ts`), `governagents
 release verify --manifest <f> --signature <f> [--binary <p>]` (which
 `install.sh` runs on the downloaded binary before it installs it), and the npm
 wrapper's launcher (`src/release/npm-launcher.ts`).
 
 Commands live in the dispatcher's table (`COMMANDS` in `bin/governagents.ts`):
 each loads its module (`src/commands/<name>.ts`) with `import()`, so nothing
-but the hook is evaluated when the hook runs. A command not in this build yet
-(`init`, `install`, …) says which step lands it and exits 1.
+but the hook is evaluated when the hook runs.
 
 `scripts/build-bin.ts` is `bun build --compile --bytecode --format esm`
 through `Bun.build` (`BUNDLE_OPTIONS`). Every hook event starts a new process,
@@ -495,7 +488,8 @@ CommonJS bytecode default, keeps `import.meta.path` a run-time value (the exec r
   `sessionStart` hook's `env`) could therefore redirect it, so the hook is
   registered as `/usr/bin/env -i /usr/local/bin/governagents hook <runtime>
   --timeout <s>` (`hookCommand` in `src/hook/main.ts`; the documented command
-  in `docs/connectors/claude-code.md` and `cursor.md`, and the form
+  in the [Claude Code](https://governagents.io/docs/coding-agents/claude-code) and
+  [Cursor](https://governagents.io/docs/coding-agents/cursor) guides, and the form
   `phase-5-install.md` the writers emit): an empty environment, and an
   absolute path a planted `PATH` cannot swap. `test/build-bin.test.ts` runs
   that exact command through `sh -c` with all three and a planted `./hook`,
