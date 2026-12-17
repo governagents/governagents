@@ -1,20 +1,22 @@
-"""`python3 -m swayantra egress …`: governed HTTP from a shell (Codex cloud).
+"""`python3 -m governagents egress …`: governed HTTP from a shell (Codex cloud).
 
 An agent that runs commands but cannot import the SDK (Codex cloud, whose network allowlist holds
 only the Govern Agents host) sends each HTTP request through the tenant's egress proxy with:
 
-    python3 -m swayantra egress METHOD URL [-H 'Name: value']... [--data TEXT | --data-file PATH]
-                                [--approval ID | --wait SECONDS] [--check] [--json]
+    python3 -m governagents egress METHOD URL [-H 'Name: value']... [--data TEXT | --data-file PATH]
+                                   [--approval ID | --wait SECONDS] [--check] [--json]
 
 The request is signed with the agent key from the environment and sent to
 ``POST /t/{slug}/egress`` (``/egress/check`` with ``--check``, a dry run that sends nothing upstream):
 
-    SWAYANTRA_URL        the control plane's origin (https://…)
-    SWAYANTRA_TENANT     the tenant slug
-    SWAYANTRA_AGENT_ID   the enrolled agent's id
-    SWAYANTRA_AGENT_KEY  the agent's PKCS#8 Ed25519 private key, PEM; a one-line value with literal
-                         ``\\n`` escapes, or with the PEM lines joined by spaces, is accepted, because
-                         environment-variable fields are often single-line
+    GOVERNAGENTS_URL        the control plane's origin (https://…)
+    GOVERNAGENTS_TENANT     the tenant slug
+    GOVERNAGENTS_AGENT_ID   the enrolled agent's id
+    GOVERNAGENTS_AGENT_KEY  the agent's PKCS#8 Ed25519 private key, PEM; a one-line value with literal
+                            ``\\n`` escapes, or with the PEM lines joined by spaces, is accepted, because
+                            environment-variable fields are often single-line
+
+Each name with the earlier ``SWAYANTRA_`` prefix still works; the new one wins when both are set.
 
 stdout gets the upstream response body (the bytes, when the proxy sent them base64), or the whole
 reply as JSON with ``--json``; stderr gets one line with the upstream status and the decision id.
@@ -37,7 +39,8 @@ from typing import Dict, List, Optional, Tuple
 from .client import ApprovalPendingError, NotForwardedError, PolicyDeniedError, GovernAgentsClient, GovernAgentsError
 from .signing import APPROVAL_HEADER, AgentKey
 
-ENV_VARS = ("SWAYANTRA_URL", "SWAYANTRA_TENANT", "SWAYANTRA_AGENT_ID", "SWAYANTRA_AGENT_KEY")
+ENV_VARS = ("GOVERNAGENTS_URL", "GOVERNAGENTS_TENANT", "GOVERNAGENTS_AGENT_ID", "GOVERNAGENTS_AGENT_KEY")
+_OLD_PREFIX, _PREFIX = "SWAYANTRA_", "GOVERNAGENTS_"
 EXIT_OK, EXIT_UPSTREAM_STATUS, EXIT_DENIED, EXIT_PENDING, EXIT_ERROR, EXIT_NOT_FORWARDED = 0, 1, 2, 3, 4, 5
 
 # The PKCS#8 armour label, kept out of the literals so the PEM pattern below is not itself a
@@ -50,17 +53,18 @@ def load_key(value: str) -> AgentKey:
     """The agent key from an environment value: a PEM, with real newlines, ``\\n`` escapes or spaces."""
     m = _PEM.search(value.replace("\\n", "\n"))
     if not m:
-        raise ValueError("SWAYANTRA_AGENT_KEY is not a PKCS#8 PEM private key (-----BEGIN PRIVATE KEY----- …)")
+        raise ValueError("GOVERNAGENTS_AGENT_KEY is not a PKCS#8 PEM private key (-----BEGIN PRIVATE KEY----- …)")
     body = "".join(m.group(1).split())
     return AgentKey.from_pem("-----BEGIN " + _ARMOUR + "-----\n" + body + "\n-----END " + _ARMOUR + "-----\n")
 
 
 def client_from_env(env: Optional[Dict[str, str]] = None, opener=None) -> GovernAgentsClient:
     env = dict(os.environ) if env is None else env
-    missing = [k for k in ENV_VARS if not env.get(k)]
+    values = {k: env.get(k) or env.get(_OLD_PREFIX + k[len(_PREFIX):]) for k in ENV_VARS}
+    missing = [k for k in ENV_VARS if not values[k]]
     if missing:
         raise GovernAgentsError("missing environment: " + ", ".join(missing))
-    return GovernAgentsClient(env["SWAYANTRA_URL"], env["SWAYANTRA_TENANT"], agent_id=env["SWAYANTRA_AGENT_ID"], key=load_key(env["SWAYANTRA_AGENT_KEY"]), opener=opener)
+    return GovernAgentsClient(values["GOVERNAGENTS_URL"], values["GOVERNAGENTS_TENANT"], agent_id=values["GOVERNAGENTS_AGENT_ID"], key=load_key(values["GOVERNAGENTS_AGENT_KEY"]), opener=opener)
 
 
 def _header(value: str) -> Tuple[str, str]:
@@ -71,7 +75,7 @@ def _header(value: str) -> Tuple[str, str]:
 
 
 def _parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="python3 -m swayantra", description="Govern Agents from a shell: send HTTP through the tenant's egress proxy, signed as this agent.")
+    p = argparse.ArgumentParser(prog="python3 -m governagents", description="Govern Agents from a shell: send HTTP through the tenant's egress proxy, signed as this agent.")
     sub = p.add_subparsers(dest="command", required=True)
     eg = sub.add_parser("egress", help="send one HTTP request through the egress proxy (POST /t/{slug}/egress)")
     eg.add_argument("method")
@@ -106,13 +110,13 @@ def _check(client: GovernAgentsClient, args, headers: Dict[str, str], body: Opti
     status, payload = client._post(client.egress_url + "/check", {"method": args.method, "url": args.url, "headers": headers, "body": body, "bodyEncoding": encoding}, extra)
     payload = payload if isinstance(payload, dict) else {}
     stdout.write((json.dumps(payload) + "\n").encode("utf-8"))
-    print(f"swayantra: check {args.method} {args.url}: HTTP {status} (decision {payload.get('decisionId')})", file=stderr)
+    print(f"governagents: check {args.method} {args.url}: HTTP {status} (decision {payload.get('decisionId')})", file=stderr)
     if status == 200:
         return EXIT_NOT_FORWARDED if payload.get("forwarded") is False else EXIT_OK
     if status == 403:
         return EXIT_DENIED
     if status == 202:
-        print(f"swayantra: approval required: {payload.get('pendingApprovalId')}", file=stderr)
+        print(f"governagents: approval required: {payload.get('pendingApprovalId')}", file=stderr)
         return EXIT_PENDING
     return EXIT_ERROR
 
@@ -135,16 +139,16 @@ def main(argv: Optional[List[str]] = None, env: Optional[Dict[str, str]] = None,
             return _check(client, args, headers, body, encoding, stdout, stderr)
         reply = client.egress(args.method, args.url, headers=headers, body=body, body_encoding=encoding, approval_id=args.approval, wait_for_approval=args.wait)
     except NotForwardedError as err:
-        print(f"swayantra: not forwarded (decision {err.decision_id}): {err}", file=stderr)
+        print(f"governagents: not forwarded (decision {err.decision_id}): {err}", file=stderr)
         return EXIT_NOT_FORWARDED
     except PolicyDeniedError as err:
-        print(f"swayantra: denied by policy (decision {err.decision_id}): {err}", file=stderr)
+        print(f"governagents: denied by policy (decision {err.decision_id}): {err}", file=stderr)
         return EXIT_DENIED
     except ApprovalPendingError as err:
-        print(f"swayantra: approval required: {err.approval_id} (decision {err.decision_id}); once it is approved, re-run the same command with --approval {err.approval_id}", file=stderr)
+        print(f"governagents: approval required: {err.approval_id} (decision {err.decision_id}); once it is approved, re-run the same command with --approval {err.approval_id}", file=stderr)
         return EXIT_PENDING
     except (GovernAgentsError, ValueError, OSError) as err:
-        print(f"swayantra: {err}", file=stderr)
+        print(f"governagents: {err}", file=stderr)
         return EXIT_ERROR
     response = reply.get("response") if isinstance(reply, dict) else None
     response = response if isinstance(response, dict) else {}
@@ -155,7 +159,7 @@ def main(argv: Optional[List[str]] = None, env: Optional[Dict[str, str]] = None,
         text = response.get("body") or ""
         stdout.write(base64.b64decode(text) if response.get("bodyEncoding") == "base64" else str(text).encode("utf-8"))
     truncated = " (truncated)" if response.get("truncated") else ""
-    print(f"swayantra: {args.method} {args.url}: upstream {upstream}{truncated} (decision {reply.get('decisionId')})", file=stderr)
+    print(f"governagents: {args.method} {args.url}: upstream {upstream}{truncated} (decision {reply.get('decisionId')})", file=stderr)
     return EXIT_OK if isinstance(upstream, int) and upstream < 400 else EXIT_UPSTREAM_STATUS
 
 

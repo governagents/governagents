@@ -17,9 +17,9 @@ from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from swayantra import AgentKey, ApprovalPendingError, NotForwardedError, PolicyDeniedError, GovernAgentsClient, GovernAgentsError, pending_approval_of, verify_signed  # noqa: E402
-from swayantra.langchain import as_langchain_tool  # noqa: E402
-from swayantra.openai_guardrail import policy_guardrail  # noqa: E402
+from governagents import AgentKey, ApprovalPendingError, NotForwardedError, PolicyDeniedError, GovernAgentsClient, GovernAgentsError, pending_approval_of, verify_signed  # noqa: E402
+from governagents.langchain import as_langchain_tool  # noqa: E402
+from governagents.openai_guardrail import policy_guardrail  # noqa: E402
 
 KEY = AgentKey.generate()
 AGENT = "agent-py"

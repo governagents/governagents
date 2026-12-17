@@ -1,7 +1,7 @@
 /**
  * The proxy's evidence log: a hash-chained JSONL file with the same entry
  * shape and hashing as the control plane's audit chain, so an export is an
- * `audit-chain-bundle` that `swayantra-verify` checks offline. Anchors are
+ * `audit-chain-bundle` that `governagents-verify` checks offline. Anchors are
  * self-attested with the proxy's Ed25519 key (a TSA is a control-plane
  * feature).
  */

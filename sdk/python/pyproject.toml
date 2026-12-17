@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "swayantra"
+name = "governagents"
 version = "0.1.0"
 description = "Govern Agents SDK for agents: signed MCP tool calls, governed HTTP egress, approval wait/retry, policy dry-run checks. Standard library only."
 readme = "README.md"
@@ -17,4 +17,4 @@ langchain = ["langchain-core>=1.6.12,<2"]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["swayantra*"]
+include = ["governagents*", "swayantra*"]

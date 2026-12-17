@@ -1,9 +1,18 @@
-"""Govern Agents SDK for agents (delegation, sampling and A2A)."""
-from .client import ApprovalPendingError, NotForwardedError, PolicyDeniedError, GovernAgentsClient, GovernAgentsError, pending_approval_of
-from .signing import APPROVAL_HEADER, HEADER_DELEGATION, AgentKey, canonical_request, create_delegation_token, format_delegation_header, parse_delegation_token, signed_headers, verify_delegation_token, verify_signed
+"""The earlier name of the `governagents` package. `import swayantra` and its submodules keep working.
 
-__all__ = [
-    "GovernAgentsClient", "GovernAgentsError", "PolicyDeniedError", "ApprovalPendingError", "NotForwardedError", "pending_approval_of", "AgentKey", "APPROVAL_HEADER", "HEADER_DELEGATION",
-    "canonical_request", "signed_headers", "verify_signed", "create_delegation_token", "parse_delegation_token", "verify_delegation_token", "format_delegation_header",
-]
-__version__ = "0.2.0"
+Each submodule is the same module object under both names, so a class or an exception is the same one whichever
+name it was imported by.
+"""
+import importlib
+import sys
+
+import governagents
+from governagents import *  # noqa: F401,F403
+
+for _name in ("_ed25519", "cli", "client", "langchain", "openai_guardrail", "signing"):
+    _module = importlib.import_module(f"governagents.{_name}")
+    sys.modules[f"{__name__}.{_name}"] = _module
+    globals()[_name] = _module
+
+__all__ = governagents.__all__
+__version__ = governagents.__version__

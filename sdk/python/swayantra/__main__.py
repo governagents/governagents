@@ -1,6 +1,6 @@
-"""`python3 -m swayantra …`: see `swayantra.cli`."""
+"""`python3 -m swayantra …` runs `python3 -m governagents …`."""
 import sys
 
-from .cli import main
+from governagents.cli import main
 
 sys.exit(main())

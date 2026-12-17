@@ -255,7 +255,7 @@ export class HybridLink {
     if (!claims) {
       const reason = r.ok ? 'unknown' : r.reason;
       this.status.restoreRefusal = reason;
-      log(`[swayantra-proxy] hybrid: WARNING the saved policy bundle does not verify (${reason}) and is not applied; the configuration file's policies are in force until the control plane answers with a signed bundle`);
+      log(`[governagents-proxy] hybrid: WARNING the saved policy bundle does not verify (${reason}) and is not applied; the configuration file's policies are in force until the control plane answers with a signed bundle`);
       return false;
     }
     this.status.restoreRefusal = null;
@@ -263,7 +263,7 @@ export class HybridLink {
     this.noteApplied(claims, this.storedToken);
     if (!r.ok) {
       const when = r.reason === 'expired' ? `expired at ${new Date(claims.exp).toISOString()}` : `is not valid until ${new Date(claims.iat).toISOString()} by this machine's clock`;
-      log(`[swayantra-proxy] hybrid: WARNING the saved policy bundle ${claims.seq} ${when}; its policies stay in force, marked stale, until the control plane answers with a fresh bundle`);
+      log(`[governagents-proxy] hybrid: WARNING the saved policy bundle ${claims.seq} ${when}; its policies stay in force, marked stale, until the control plane answers with a fresh bundle`);
     }
     return true;
   }
@@ -314,10 +314,10 @@ export class HybridLink {
   async start(): Promise<void> {
     const log = this.deps.log ?? ((l: string) => console.log(l));
     const guard = (name: string, fn: () => Promise<unknown>) => async () => {
-      try { await fn(); this.status.lastError = null; } catch (err) { this.status.lastError = `${name}: ${(err as Error).message}`; log(`[swayantra-proxy] hybrid ${this.status.lastError}`); }
+      try { await fn(); this.status.lastError = null; } catch (err) { this.status.lastError = `${name}: ${(err as Error).message}`; log(`[governagents-proxy] hybrid ${this.status.lastError}`); }
       const wasStale = this.status.bundleStale;
       this.status.bundleStale = this.status.bundleExpiresAt !== null && this.now() >= Date.parse(this.status.bundleExpiresAt);
-      if (this.status.bundleStale && !wasStale) log(`[swayantra-proxy] hybrid: WARNING policy bundle ${this.status.bundleSeq} expired at ${this.status.bundleExpiresAt}; its policies stay in force, marked stale, until the control plane answers with a fresh bundle`);
+      if (this.status.bundleStale && !wasStale) log(`[governagents-proxy] hybrid: WARNING policy bundle ${this.status.bundleSeq} expired at ${this.status.bundleExpiresAt}; its policies stay in force, marked stale, until the control plane answers with a fresh bundle`);
     };
     this.restore();
     await guard('pull', () => this.pull())();

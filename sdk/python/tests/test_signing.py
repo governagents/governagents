@@ -4,8 +4,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from swayantra import _ed25519  # noqa: E402
-from swayantra.signing import AgentKey, canonical_request, signed_headers, verify_signed, b64url_decode  # noqa: E402
+from governagents import _ed25519  # noqa: E402
+from governagents.signing import AgentKey, canonical_request, signed_headers, verify_signed, b64url_decode  # noqa: E402
 
 
 class Ed25519Vectors(unittest.TestCase):

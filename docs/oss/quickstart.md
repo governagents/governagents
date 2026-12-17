@@ -14,7 +14,7 @@ For a ready to run setup, see the [examples](examples/README.md).
 
 ## 1. Configuration
 
-`swayantra-proxy.json`:
+`governagents-proxy.json`:
 
 ```json
 {
@@ -37,12 +37,12 @@ Any of the 25 starter packs works as `pack`; your own Cedar goes in `file`. Mode
 ## 2. Run
 
 ```bash
-docker run --rm -p 8788:8788 -v "$PWD:/data" ghcr.io/governagents/governagents-proxy:latest --config /data/swayantra-proxy.json
+docker run --rm -p 8788:8788 -v "$PWD:/data" ghcr.io/governagents/governagents-proxy:latest --config /data/governagents-proxy.json
 ```
 
 On Linux, add `--user "$(id -u):$(id -g)"` after `--rm`, so the proxy can write its record into your folder.
 
-Or from the repository: `bun apps/proxy/src/main.ts --config ./swayantra-proxy.json`.
+Or from the repository: `bun apps/proxy/src/main.ts --config ./governagents-proxy.json`.
 
 ## 3. Make a governed call
 
@@ -81,7 +81,7 @@ pnpm --filter governagents run build:bin:host                   # a standalone b
 packages/cli/dist/governagents-bun-darwin-arm64 policy packs     # (or -linux-x64, -windows-x64.exe, ...)
 ```
 
-Or install the released binary from npm (0.3.0, published 16 December 2026, for macOS, Linux with glibc, and Windows x64):
+Or install the released binary from npm (for macOS, Linux with glibc, and Windows x64):
 
 ```bash
 npm install -g governagents        # or, in one line: npx governagents init

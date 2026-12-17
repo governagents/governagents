@@ -1,6 +1,6 @@
 /**
  * `POST /policies/reload` takes an optional `reloadToken` from the config file
- * (or `SWAYANTRA_PROXY_RELOAD_TOKEN`). When set, the reload needs it as a bearer token and answers 401 without it; when
+ * (or `GOVERNAGENTS_PROXY_RELOAD_TOKEN`). When set, the reload needs it as a bearer token and answers 401 without it; when
  * not set, the reload works as before and logs a warning. No network, no database.
  */
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
@@ -35,7 +35,7 @@ describe('the optional reload token on /policies/reload', () => {
 
   it('an empty token counts as not set', () => {
     expect(configWith({ reloadToken: '' }).reloadToken).toBeNull();
-    expect(configWith({}, { SWAYANTRA_PROXY_RELOAD_TOKEN: '' }).reloadToken).toBeNull();
+    expect(configWith({}, { GOVERNAGENTS_PROXY_RELOAD_TOKEN: '' }).reloadToken).toBeNull();
   });
 
   it('with a token the reload needs it: none or a wrong one answers 401, the right one 200, and nothing is logged', async () => {
@@ -53,8 +53,8 @@ describe('the optional reload token on /policies/reload', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('SWAYANTRA_PROXY_RELOAD_TOKEN overrides the file', async () => {
-    const config = configWith({ reloadToken: 'from-file' }, { SWAYANTRA_PROXY_RELOAD_TOKEN: 'from-env' });
+  it('GOVERNAGENTS_PROXY_RELOAD_TOKEN overrides the file', async () => {
+    const config = configWith({ reloadToken: 'from-file' }, { GOVERNAGENTS_PROXY_RELOAD_TOKEN: 'from-env' });
     expect(config.reloadToken).toBe('from-env');
     const proxy = createProxy(config);
     expect((await reload(proxy, 'Bearer from-file')).status).toBe(401);

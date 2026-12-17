@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from swayantra.signing import AgentKey, b64url, create_delegation_token, format_delegation_header, parse_delegation_token, swy_checksum, verify_delegation_token  # noqa: E402
+from governagents.signing import AgentKey, b64url, create_delegation_token, format_delegation_header, parse_delegation_token, swy_checksum, verify_delegation_token  # noqa: E402
 
 
 class DelegationTokenTests(unittest.TestCase):

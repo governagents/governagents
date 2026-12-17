@@ -241,7 +241,7 @@ jsonpointer==3.4 \
 langchain-core==1.6.12 \
     --hash=sha256:39b07aed976baac14c47b7a21e3c7d4073362bccf06cf8799c585dcc9548547d \
     --hash=sha256:dc6b2a965c351b4cc94df1c80220bcf3c5472e14437d2186c8290ea22f4d0219
-    # via swayantra (sdk/python/pyproject.toml)
+    # via governagents (sdk/python/pyproject.toml)
 langchain-protocol==0.0.20 \
     --hash=sha256:0f5bd002474265648e91161771a9e0438fe9480bd55a416e51af0f60070637ec \
     --hash=sha256:3c935e5e46b0f6f9cb52f45ba7cfa53d1b9fa80c82c4a277d47f03e07f7385b1
@@ -1194,4 +1194,4 @@ zstandard==0.25.0 \
 setuptools==84.2.1 \
     --hash=sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc \
     --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
-    # via swayantra (sdk/python/pyproject.toml::build-system.requires)
+    # via governagents (sdk/python/pyproject.toml::build-system.requires)

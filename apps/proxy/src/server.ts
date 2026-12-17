@@ -1,5 +1,5 @@
 /**
- * swayantra-proxy — the open-source core: MCP proxy + HTTP egress proxy under
+ * governagents-proxy — the open-source core: MCP proxy + HTTP egress proxy under
  * Cedar policies, signed agent identities, DLP redaction, a hash-chained
  * evidence log. Single tenant, files for configuration, no database.
  *
@@ -101,7 +101,7 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
     return { outcome, mode: resolved.mode, wouldDeny: resolved.wouldDeny, cedar, determining, dataClasses, forwardArgs, errors, requestId, inspection };
   }
 
-  app.get('/healthz', (c) => c.json({ ok: true, service: 'swayantra-proxy', agents: config.agents.length, policies: current.map((p) => ({ slug: p.slug, mode: p.mode })), upstreams: config.upstreams.map((u) => u.name), evidenceEntries: evidence.length, anchorKeyId: evidence.keyId, ...(hybridStatus ? { hybrid: hybridStatus() } : {}) }));
+  app.get('/healthz', (c) => c.json({ ok: true, service: 'governagents-proxy', agents: config.agents.length, policies: current.map((p) => ({ slug: p.slug, mode: p.mode })), upstreams: config.upstreams.map((u) => u.name), evidenceEntries: evidence.length, anchorKeyId: evidence.keyId, ...(hybridStatus ? { hybrid: hybridStatus() } : {}) }));
   app.get('/policies', (c) => c.json({ policies: current.map((p) => ({ slug: p.slug, mode: p.mode, cedar: p.cedar })), rejected: bundle.rejected }));
   // The reload takes no input and reads no file; it re-compiles the policies already in force (the configuration
   // file's as loaded at start, or the signed bundle's) into the same set. A caller cannot change, add or drop a policy
@@ -113,7 +113,7 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
     if (want) {
       if (!sameSecret(c.req.header('authorization') ?? '', `Bearer ${want}`)) return c.json({ ok: false, error: 'reload-token-required', message: 'this proxy sets reloadToken: send it as Authorization: Bearer <reloadToken>' }, 401);
     } else {
-      console.warn('[swayantra-proxy] WARNING: POST /policies/reload ran without a token; set reloadToken in the config file (or SWAYANTRA_PROXY_RELOAD_TOKEN) so only holders of it can trigger a recompile');
+      console.warn('[governagents-proxy] WARNING: POST /policies/reload ran without a token; set reloadToken in the config file (or GOVERNAGENTS_PROXY_RELOAD_TOKEN) so only holders of it can trigger a recompile');
     }
     bundle = compile(current);
     return c.json({ ok: true, rejected: bundle.rejected });
@@ -132,7 +132,7 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
     const err = (code: number, message: string, data?: unknown) => c.json({ jsonrpc: '2.0', id, error: data === undefined ? { code, message } : { code, message, data } });
     switch (req.method) {
       case 'initialize':
-        return ok({ protocolVersion: '2025-03-26', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'swayantra-proxy', version: '0.1.0' }, instructions: 'Every tool call is evaluated against Cedar policy and written to the evidence log.' });
+        return ok({ protocolVersion: '2025-03-26', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'governagents-proxy', version: '0.1.0' }, instructions: 'Every tool call is evaluated against Cedar policy and written to the evidence log.' });
       case 'ping':
         return ok({});
       case 'notifications/initialized':

@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "The open-source Govern Agents proxy: a single-tenant MCP proxy + HTTP egress proxy governed by Cedar policies from files, with signed agent identities, DLP redaction, and a hash-chained JSONL evidence log that swayantra-verify checks offline. No database.",
+  "description": "The open-source Govern Agents proxy: a single-tenant MCP proxy + HTTP egress proxy governed by Cedar policies from files, with signed agent identities, DLP redaction, and a hash-chained JSONL evidence log that governagents-verify checks offline. No database.",
   "type": "module",
   "main": "src/server.ts",
   "bin": {
+    "governagents-proxy": "src/main.ts",
     "swayantra-proxy": "src/main.ts"
   },
   "scripts": {

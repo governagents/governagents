@@ -1,4 +1,4 @@
-"""`python3 -m swayantra egress` (Codex cloud): a signed request to the tenant's
+"""`python3 -m governagents egress` (Codex cloud): a signed request to the tenant's
 egress proxy from a shell, configured from the environment, with exit codes a script can act on.
 
 A fake opener stands in for the control plane: it records each request, checks its signature and
@@ -17,8 +17,8 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from swayantra import AgentKey, verify_signed  # noqa: E402
-from swayantra.cli import ENV_VARS, load_key, main  # noqa: E402
+from governagents import AgentKey, verify_signed  # noqa: E402
+from governagents.cli import ENV_VARS, load_key, main  # noqa: E402
 
 KEY = AgentKey.generate()
 AGENT = "agent-codex-cloud"
@@ -56,7 +56,7 @@ class FakeOpener:
 
 
 def env(**over):
-    base = {"SWAYANTRA_URL": "https://app.example.invalid", "SWAYANTRA_TENANT": "acme", "SWAYANTRA_AGENT_ID": AGENT, "SWAYANTRA_AGENT_KEY": KEY.to_pem()}
+    base = {"GOVERNAGENTS_URL": "https://app.example.invalid", "GOVERNAGENTS_TENANT": "acme", "GOVERNAGENTS_AGENT_ID": AGENT, "GOVERNAGENTS_AGENT_KEY": KEY.to_pem()}
     base.update(over)
     return base
 
@@ -143,7 +143,7 @@ class CliTest(unittest.TestCase):
             code, _, err = run(["egress", "GET", "https://example.com/"], FakeOpener(), e)
             self.assertEqual(code, 4)
             self.assertIn(missing, err)
-        self.assertEqual(run(["egress", "GET", "https://example.com/"], FakeOpener(), env(SWAYANTRA_AGENT_KEY="nope"))[0], 4)
+        self.assertEqual(run(["egress", "GET", "https://example.com/"], FakeOpener(), env(GOVERNAGENTS_AGENT_KEY="nope"))[0], 4)
         self.assertEqual(run(["egress", "GET", "https://example.com/", "-H", "no-colon"], FakeOpener())[0], 4)
         self.assertEqual(run(["egress", "GET"], FakeOpener())[0], 4)
         self.assertEqual(run(["egress", "GET", "https://example.com/", "--approval", "a", "--wait", "5"], FakeOpener())[0], 4)
@@ -151,11 +151,11 @@ class CliTest(unittest.TestCase):
 
     def test_python_dash_m_runs_the_command(self):
         sdk = os.path.join(os.path.dirname(__file__), "..")
-        clean = {k: v for k, v in os.environ.items() if not k.startswith("SWAYANTRA_")}
+        clean = {k: v for k, v in os.environ.items() if not k.startswith("GOVERNAGENTS_")}
         clean["PYTHONPATH"] = sdk
-        done = subprocess.run([sys.executable, "-m", "swayantra", "egress", "GET", "https://example.com/"], env=clean, capture_output=True, text=True, timeout=60)
+        done = subprocess.run([sys.executable, "-m", "governagents", "egress", "GET", "https://example.com/"], env=clean, capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 4)
-        self.assertIn("missing environment: SWAYANTRA_URL", done.stderr)
+        self.assertIn("missing environment: GOVERNAGENTS_URL", done.stderr)
 
 
 if __name__ == "__main__":

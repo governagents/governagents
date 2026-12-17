@@ -19,7 +19,7 @@ const hasPython = (() => { try { return Bun.spawnSync(['python3', '--version']).
     const script = `
 import json, sys
 sys.path.insert(0, ${JSON.stringify(sdkDir)})
-from swayantra.signing import AgentKey, signed_headers, verify_signed
+from governagents.signing import AgentKey, signed_headers, verify_signed
 key = AgentKey.from_pem(${JSON.stringify(kp.privateKeyPem)})
 assert key.public_key == ${JSON.stringify(kp.publicKey)}, key.public_key
 headers = signed_headers(key, ${JSON.stringify(agentId)}, "POST", "/t/acme/mcp", ${JSON.stringify(body)}.encode("utf-8"))
@@ -45,7 +45,7 @@ print(json.dumps({"headers": headers, "node_ok": verify_signed(key.public_key, $
     const script = `
 import json, sys
 sys.path.insert(0, ${JSON.stringify(sdkDir)})
-from swayantra.signing import AgentKey, create_delegation_token, verify_delegation_token
+from governagents.signing import AgentKey, create_delegation_token, verify_delegation_token
 key = AgentKey.from_pem(${JSON.stringify(kp.privateKeyPem)})
 node = json.loads(sys.stdin.read())
 claims = verify_delegation_token(node["token"], [key.public_key], now_ms=node["now"] + 1, subject_agent_id="child")

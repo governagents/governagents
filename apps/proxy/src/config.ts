@@ -1,16 +1,16 @@
 /**
- * swayantra-proxy configuration: one JSON file, no database.
+ * governagents-proxy configuration: one JSON file, no database.
  *
  * {
  *   "agents":    [{ "id": "…", "slug": "bot", "publicKey": "<base64url raw ed25519>", "riskTier": "standard" }],
- *   "token":     "optional static bearer for quick starts (SWAYANTRA_PROXY_TOKEN overrides)",
- *   "reloadToken": "optional; when set, POST /policies/reload needs it (SWAYANTRA_PROXY_RELOAD_TOKEN overrides)",
+ *   "token":     "optional static bearer for quick starts (GOVERNAGENTS_PROXY_TOKEN overrides)",
+ *   "reloadToken": "optional; when set, POST /policies/reload needs it (GOVERNAGENTS_PROXY_RELOAD_TOKEN overrides)",
  *   "policies":  [{ "slug": "baseline", "pack": "allow-all-baseline", "mode": "enforce" },
  *                 { "slug": "mine", "file": "./policies/mine.cedar", "mode": "warn" }],
  *   "upstreams": [{ "name": "github", "url": "http://localhost:3001/mcp", "headers": { "authorization": "Bearer …" } }],
  *   "egress":    { "enabled": true, "maxRequestBodyBytes": 5242880, "maxResponseBytes": 5242880 },  // sizes optional
  *   "evidence":  { "file": "./evidence.jsonl", "signingKeyFile": "./anchor.pem", "keyId": "proxy-1" },
- *   "controlPlane": { "url": "https://app.swayantra.example", "tenantSlug": "acme", "agentId": "…",
+ *   "controlPlane": { "url": "https://app.governagents.example", "tenantSlug": "acme", "agentId": "…",
  *                     "privateKeyFile": "./agent.pem", "pullIntervalSeconds": 30, "pushIntervalSeconds": 15,
  *                     "bundlePublicKeys": ["<kid>:<base64url raw ed25519 key>"],    // hybrid mode
  *                     "maxBundleBytes": 8388608 }                                     // optional
@@ -39,7 +39,7 @@
  * answers 401 without it. When it is not set, the reload works as before and
  * the proxy logs a warning on each reload. An empty string counts as not set.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { bundleSizeLimit, MAX_HYBRID_BUNDLE_BYTES, parseOfflineBundleKey, type OfflineBundleKey } from '@governagents/agent-identity';
 import { EGRESS_MAX_BODY_BYTES, EGRESS_MAX_RESPONSE_BYTES, starterPack, type EnforcementMode } from '@governagents/policy';
@@ -69,8 +69,15 @@ const MODES: EnforcementMode[] = ['observe', 'warn', 'approve', 'enforce'];
 export function egressSize(name: string, value: unknown, fallback: number, warn: (line: string) => void = console.warn): number {
   if (value === undefined || value === null) return fallback;
   if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return value;
-  warn(`[swayantra-proxy] egress.${name} must be a positive whole number of bytes; using the default ${fallback}`);
+  warn(`[governagents-proxy] egress.${name} must be a positive whole number of bytes; using the default ${fallback}`);
   return fallback;
+}
+
+/** The file to read: the one named, or `swayantra-proxy.json` beside it when only that earlier name is there. */
+export function proxyConfigFile(file: string): string {
+  if (path.basename(file) !== 'governagents-proxy.json' || existsSync(file)) return file;
+  const earlier = path.join(path.dirname(file), 'swayantra-proxy.json');
+  return existsSync(earlier) ? earlier : file;
 }
 
 export function loadProxyConfig(file: string, env: NodeJS.ProcessEnv = process.env): ProxyConfig {
@@ -90,9 +97,9 @@ export function loadProxyConfig(file: string, env: NodeJS.ProcessEnv = process.e
   const cp = (raw.controlPlane ?? null) as { url?: string; tenantSlug?: string; agentId?: string; privateKeyFile?: string; privateKeyPem?: string; pullIntervalSeconds?: number; pushIntervalSeconds?: number; batchSize?: number; bundlePublicKeys?: unknown; maxBundleBytes?: number } | null;
   let controlPlane: ProxyConfig['controlPlane'] = null;
   if (cp) {
-    const url = env.SWAYANTRA_CONTROL_PLANE_URL ?? cp.url;
-    const privateKeyPem = cp.privateKeyPem ?? (cp.privateKeyFile ? readFileSync(path.resolve(dir, cp.privateKeyFile), 'utf8') : env.SWAYANTRA_PROXY_AGENT_KEY);
-    if (!url || !cp.tenantSlug || !cp.agentId || !privateKeyPem) throw new Error('controlPlane needs url, tenantSlug, agentId and privateKeyFile (or SWAYANTRA_PROXY_AGENT_KEY)');
+    const url = env.GOVERNAGENTS_CONTROL_PLANE_URL ?? env.SWAYANTRA_CONTROL_PLANE_URL ?? cp.url;
+    const privateKeyPem = cp.privateKeyPem ?? (cp.privateKeyFile ? readFileSync(path.resolve(dir, cp.privateKeyFile), 'utf8') : env.GOVERNAGENTS_PROXY_AGENT_KEY ?? env.SWAYANTRA_PROXY_AGENT_KEY);
+    if (!url || !cp.tenantSlug || !cp.agentId || !privateKeyPem) throw new Error('controlPlane needs url, tenantSlug, agentId and privateKeyFile (or GOVERNAGENTS_PROXY_AGENT_KEY)');
     const entries = Array.isArray(cp.bundlePublicKeys) ? cp.bundlePublicKeys : [];
     const bundlePublicKeys = entries.map((e) => (typeof e === 'string' ? parseOfflineBundleKey(e) : null));
     if (bundlePublicKeys.length === 0 || bundlePublicKeys.some((k) => k === null)) throw new Error('controlPlane needs bundlePublicKeys: ["<kid>:<base64url raw Ed25519 key>"], the control plane\'s bundle-signing keys; the proxy applies only a policy bundle that verifies against one of them');
@@ -100,8 +107,8 @@ export function loadProxyConfig(file: string, env: NodeJS.ProcessEnv = process.e
   }
   return {
     agents,
-    token: env.SWAYANTRA_PROXY_TOKEN ?? (typeof raw.token === 'string' ? raw.token : null),
-    reloadToken: env.SWAYANTRA_PROXY_RELOAD_TOKEN || (typeof raw.reloadToken === 'string' && raw.reloadToken ? raw.reloadToken : null),
+    token: env.GOVERNAGENTS_PROXY_TOKEN ?? env.SWAYANTRA_PROXY_TOKEN ?? (typeof raw.token === 'string' ? raw.token : null),
+    reloadToken: env.GOVERNAGENTS_PROXY_RELOAD_TOKEN || env.SWAYANTRA_PROXY_RELOAD_TOKEN || (typeof raw.reloadToken === 'string' && raw.reloadToken ? raw.reloadToken : null),
     policies,
     upstreams: (Array.isArray(raw.upstreams) ? raw.upstreams : []) as ProxyUpstream[],
     egress: {

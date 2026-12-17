@@ -4,7 +4,7 @@
   "open": [
     {
       "path": "apps/proxy",
-      "name": "swayantra-proxy",
+      "name": "governagents-proxy",
       "what": "MCP proxy + HTTP egress proxy core: Cedar enforcement, signed agents, DLP redaction, hash-chained evidence log"
     },
     {
@@ -34,7 +34,7 @@
     },
     {
       "path": "sdk/python",
-      "name": "swayantra (PyPI)",
+      "name": "governagents (PyPI)",
       "what": "Python agent SDK"
     },
     {
