@@ -1,0 +1,32 @@
+{
+  "name": "@governagents/incidents",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Coding-agent incident library: ordered tool calls per runtime (Claude Code, Cursor, Codex and Copilot), the expected decision in every mode, the risk ids that stop each incident, provenance labels and sources, and the offline runner.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./run": "./src/run.ts",
+    "./runtime-events": "./src/runtime-events.ts",
+    "./offline": "./src/offline.ts",
+    "./data": "./src/data.ts",
+    "./source-check": "./src/source-check.ts",
+    "./report-pending.json": "./test/report-pending.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@governagents/connectors": "workspace:*",
+    "@governagents/policy": "workspace:*"
+  },
+  "devDependencies": {
+    "bun-types": "^1.1.0",
+    "typescript": "^5.5.0"
+  }
+}

@@ -1,0 +1,36 @@
+name: A rule got a command wrong
+description: A dangerous command was let through, or a harmless one was stopped
+labels: [rules]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If the command gets around a protection on purpose, please use **Report a vulnerability** in the Security tab instead.
+  - type: textarea
+    id: command
+    attributes:
+      label: The command
+      description: Replace real names, addresses and keys with made up ones
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: What happened?
+      options:
+        - It was let through and should have been stopped
+        - It was stopped and is harmless
+        - It asked a person and did not need to
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is that wrong?
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Coding agent and version

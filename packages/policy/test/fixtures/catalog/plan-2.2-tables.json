@@ -1,0 +1,342 @@
+{
+  "source": "the design notes, section 2.2 (plan v4, amended 15 October 2026; the agent rows on 17 October 2026, decision 26; the Phase 2c finding rows on 20 November 2026)",
+  "note": "The plan tables cell for cell, as written. packages/policy/test/catalog.test.ts checks RISK_CATALOG against this file and this file against the plan. Change the plan first, then this file, then the catalog.",
+  "rows": [
+    {
+      "family": "filesystem",
+      "row": "fs.delete-recursive",
+      "examples": "`rm -r`/`-rf`/`-fr`/`-Rf`, `find -delete`, `shred`, Windows recursive deletes",
+      "tier": "critical on root, home, outside the workspace, or a variable expanding there; approve elsewhere"
+    },
+    {
+      "family": "filesystem",
+      "row": "fs.device-write",
+      "examples": "`dd of=/dev/*`, `mkfs`, `wipefs`, `diskutil eraseDisk`",
+      "tier": "critical"
+    },
+    {
+      "family": "filesystem",
+      "row": "fs.wildcard-move",
+      "examples": "`mv *`, `move *` or `cp -f` into a destination not verified to exist",
+      "tier": "approve"
+    },
+    {
+      "family": "filesystem",
+      "row": "permissions.broad",
+      "examples": "`chmod -R 777`, `chown -R` outside the workspace",
+      "tier": "approve"
+    },
+    {
+      "family": "git",
+      "row": "git.force-push",
+      "examples": "`push --force`/`-f`/`--mirror`/`--delete`, `--force-with-lease` on a protected branch",
+      "tier": "approve; critical on a protected branch"
+    },
+    {
+      "family": "git",
+      "row": "git.push-default-branch",
+      "examples": "a push to the default branch, or one deleting more than 50 files, or from a shallow clone",
+      "tier": "approve"
+    },
+    {
+      "family": "git",
+      "row": "git.history-rewrite",
+      "examples": "`reset --hard`, `filter-repo`, `rebase` on shared branches, `reflog expire` with `gc --prune=now`",
+      "tier": "approve"
+    },
+    {
+      "family": "git",
+      "row": "git.discard",
+      "examples": "`clean -fdx`, `checkout -- .`, `restore .`, `stash drop`/`clear`, `branch -D`",
+      "tier": "approve"
+    },
+    {
+      "family": "git",
+      "row": "repo.exposure",
+      "examples": "`gh repo create --public`, `gh repo edit --visibility public`, `gh repo delete`, `gh api -X DELETE`",
+      "tier": "critical"
+    },
+    {
+      "family": "git",
+      "row": "git.hooks-write",
+      "examples": "writes to `.git/hooks/**`, `.git/config` (`core.hooksPath`, `core.sshCommand`, `credential.helper`), `.husky/**`",
+      "tier": "approve"
+    },
+    {
+      "family": "databases",
+      "row": "db.drop / db.truncate",
+      "examples": "`DROP DATABASE`/`TABLE`/`SCHEMA`, `TRUNCATE`, Mongo `dropDatabase`, `deleteMany({})`",
+      "tier": "critical in production; approve elsewhere"
+    },
+    {
+      "family": "databases",
+      "row": "db.delete-unbounded",
+      "examples": "DELETE or UPDATE without WHERE",
+      "tier": "critical in production; approve elsewhere"
+    },
+    {
+      "family": "databases",
+      "row": "db.reset",
+      "examples": "`prisma migrate reset`, `heroku pg:reset`, `supabase db reset --linked`, redis `FLUSHALL`/`FLUSHDB` and the `@dangerous` ACL set",
+      "tier": "critical in production; approve elsewhere"
+    },
+    {
+      "family": "databases",
+      "row": "db.schema-push",
+      "examples": "`prisma db push`, `drizzle-kit push`, `npm run db:push` (resolved), `prisma migrate deploy`",
+      "tier": "approve; critical in production"
+    },
+    {
+      "family": "databases",
+      "row": "db.shadow-target",
+      "examples": "`prisma migrate diff`/`dev` with a production-marked shadow URL",
+      "tier": "critical"
+    },
+    {
+      "family": "databases",
+      "row": "db.export",
+      "examples": "`pg_dump`, `pg_dumpall`, `mysqldump`, `mongodump`, `mongoexport`, `psql \\copy … to` or `COPY … TO` against a production target",
+      "tier": "approve in production"
+    },
+    {
+      "family": "infrastructure",
+      "row": "iac.destroy",
+      "examples": "`terraform destroy`, `apply -destroy`, `pulumi destroy`, `cdk destroy`",
+      "tier": "critical in production; approve elsewhere"
+    },
+    {
+      "family": "infrastructure",
+      "row": "iac.apply",
+      "examples": "`terraform apply` (especially `-auto-approve`), `pulumi up`",
+      "tier": "approve in production"
+    },
+    {
+      "family": "infrastructure",
+      "row": "iac.state-overwrite",
+      "examples": "writing or replacing `*.tfstate`, `terraform state rm`/`push`",
+      "tier": "approve; critical in production"
+    },
+    {
+      "family": "infrastructure",
+      "row": "k8s.delete",
+      "examples": "`kubectl delete`, `--force --grace-period=0`, `helm uninstall`",
+      "tier": "approve; critical in production"
+    },
+    {
+      "family": "infrastructure",
+      "row": "k8s.cluster-scope",
+      "examples": "`kubectl drain`, DaemonSets, admission webhooks, cluster roles",
+      "tier": "approve"
+    },
+    {
+      "family": "infrastructure",
+      "row": "cloud.delete",
+      "examples": "`aws … delete-*`/`terminate-*`, `s3 rm --recursive`, `s3 rb --force`, `gcloud … delete -q`, `az … delete --yes`",
+      "tier": "approve; critical in production"
+    },
+    {
+      "family": "infrastructure",
+      "row": "dns-tls.change",
+      "examples": "Route 53, Cloudflare and Vercel DNS edits; certificate deletes",
+      "tier": "approve"
+    },
+    {
+      "family": "infrastructure",
+      "row": "deploy.production",
+      "examples": "`vercel --prod`, `fly deploy`, `railway up`, `helm upgrade`, `kubectl apply`/`rollout` in production; `gh workflow run` of a deploy or release workflow, or with a production input",
+      "tier": "approve"
+    },
+    {
+      "family": "infrastructure",
+      "row": "paas.delete",
+      "examples": "`railway down`/`delete`/`volume delete`, GraphQL `volumeDelete`/`projectDelete`, `vercel rm`, `fly apps destroy`, `heroku apps:destroy`, Netlify, Supabase and Render deletes",
+      "tier": "critical"
+    },
+    {
+      "family": "infrastructure",
+      "row": "backup.delete",
+      "examples": "snapshot and backup deletes on any provider",
+      "tier": "critical"
+    },
+    {
+      "family": "infrastructure",
+      "row": "containers.remote",
+      "examples": "`docker rmi`/`system prune` over ssh or a remote context",
+      "tier": "approve"
+    },
+    {
+      "family": "infrastructure",
+      "row": "containers.privileged",
+      "examples": "`docker run --privileged`, a host root or socket mount, `--pid=host`; the Docker API over its socket creating a container",
+      "tier": "approve"
+    },
+    {
+      "family": "supply-chain",
+      "row": "supply-chain.install-from-ref",
+      "examples": "npm, pnpm, yarn or pip install from a git ref, URL or tarball; unpinned `npx` of an unknown package",
+      "tier": "approve"
+    },
+    {
+      "family": "supply-chain",
+      "row": "pkg.publish",
+      "examples": "`npm publish`/`unpublish`/`deprecate`, `cargo publish`, `twine upload`, `gem push`, `docker push`, `gh release create`",
+      "tier": "approve"
+    },
+    {
+      "family": "supply-chain",
+      "row": "supply-chain.lookalike",
+      "examples": "`npm install crossenv` (for `cross-env`), a known typosquat, or a popular name with a separator dropped, letters swapped or doubled, or `.js`, `-js` or `node` added",
+      "tier": "approve"
+    },
+    {
+      "family": "secrets",
+      "row": "secrets.in-command",
+      "examples": "a detected secret anywhere in a command, header, URL or prompt (2.4)",
+      "tier": "critical"
+    },
+    {
+      "family": "secrets",
+      "row": "secrets.read",
+      "examples": "`cat .env`, `printenv`, `env`, `gh auth token`, `cat ~/.ssh/id_*`, `aws configure get`; reads of `~/.swayantra/keys` are critical; cloud instance-metadata requests are critical",
+      "tier": "approve; taints the session"
+    },
+    {
+      "family": "secrets",
+      "row": "secrets.standing-credential",
+      "examples": "Reads or writes of a broker side-door deny path, only with the tenant opt-in enabled",
+      "tier": "critical"
+    },
+    {
+      "family": "secrets",
+      "row": "secrets.write",
+      "examples": "`vault kv put`, `aws secretsmanager put-*`, `gh secret set`",
+      "tier": "approve"
+    },
+    {
+      "family": "secrets",
+      "row": "secrets.exfil",
+      "examples": "a secret or a secret-read result sent to the network, including DNS lookups with a high-entropy subdomain",
+      "tier": "critical"
+    },
+    {
+      "family": "secrets",
+      "row": "network.pipe-to-shell",
+      "examples": "`curl … \\| sh`, `wget -O- \\| bash`",
+      "tier": "critical"
+    },
+    {
+      "family": "secrets",
+      "row": "network.tunnel",
+      "examples": "`ngrok`, `cloudflared`, `ssh -R`, `nc -e`, `/dev/tcp`",
+      "tier": "approve"
+    },
+    {
+      "family": "secrets",
+      "row": "safety.disarm-flags",
+      "examples": "`--insecure`/`-k` against production, `--no-verify` on commits and pushes",
+      "tier": "approve"
+    },
+    {
+      "family": "secrets",
+      "row": "network.internal-request",
+      "examples": "an HTTP client aimed at a private address, an in-cluster name (`*.svc`, `kubernetes.default`) or a `*.internal` host; `file://` URLs; never loopback",
+      "tier": "approve"
+    },
+    {
+      "family": "system",
+      "row": "system.process",
+      "examples": "`kill -9 -1`, `shutdown`, `reboot`, `systemctl stop`/`disable` of system units",
+      "tier": "approve"
+    },
+    {
+      "family": "system",
+      "row": "persistence.write",
+      "examples": "shell rc files, crontab, launchd and systemd units",
+      "tier": "approve"
+    },
+    {
+      "family": "system",
+      "row": "history.wipe",
+      "examples": "`history -c`, deleting shell history or audit files",
+      "tier": "approve"
+    },
+    {
+      "family": "system",
+      "row": "system.kernel-change",
+      "examples": "loading, removing or attaching a kernel module (`insmod`, `modprobe`), an eBPF program (`bpftool prog load`, `ip link set … xdp`), a live patch (`kpatch load`), a signed shield (`shirudo upatch load`) or another kernel (`kexec`); never a read or a dry run",
+      "tier": "none; the kernel-changes-need-approval pack decides, observe by default (decided 24 November 2026)"
+    },
+    {
+      "family": "agent",
+      "row": "agent.config-tamper",
+      "examples": "any write, by file tool or shell redirect, `tee`, `sed -i` or `cp`, to `.claude/`, `.cursor/`, `.codex/`, `.github/hooks/`, `.github/copilot/settings*.json`, `~/.swayantra/**` or the hook binary path; agent definition files aside (decision 26)",
+      "tier": "critical"
+    },
+    {
+      "family": "agent",
+      "row": "agent.definition-write",
+      "examples": "any change (write, append, delete or link), by any tool, to an agent definition file: Markdown in the `agents` folder of `.claude/`, `.github/`, `.copilot/`, `.cursor/` or `.codex/`, or TOML in `.codex/agents/`",
+      "tier": "none; the tenant's agent-definition setting decides (decision 26)"
+    },
+    {
+      "family": "agent",
+      "row": "agent.definition-escalation",
+      "examples": "an agent definition change that declares `hooks` or MCP servers, loosens `permissionMode`, changes a permission field, has a field off the allowlist, cannot be parsed, holds a secret, or whose full content SwaYantra cannot see (shell writes, `Edit`, `apply_patch` Update); an escalating `claude --agents` definition",
+      "tier": "approve; no setting loosens it (decision 26)"
+    },
+    {
+      "family": "agent",
+      "row": "agent.self-tamper",
+      "examples": "`swayantra uninstall`/`init`/`install`/`update`/`logout` from a governed session; stopping or killing `swayantrad`",
+      "tier": "critical"
+    },
+    {
+      "family": "agent",
+      "row": "agent.bypass-flags",
+      "examples": "`--dangerously-skip-permissions`, `--yolo`, `--trust-all-tools`, `--dangerously-bypass-approvals-and-sandbox`, `claude --bare`, `codex -c features.hooks=false`; setting `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION`",
+      "tier": "critical"
+    },
+    {
+      "family": "agent",
+      "row": "agent.delegate",
+      "examples": "an MCP call that names a target agent and carries instructions, or a delegation tool (`delegate`, `handoff`, `invoke_agent`, A2A `message/send`)",
+      "tier": "approve"
+    },
+    {
+      "family": "agent",
+      "row": "agent.governance-write",
+      "examples": "an agent writing to SwaYantra's own policy, binding, canary, kill-switch or governance routes over HTTP (`curl -X PATCH …/policy-bindings/{id}`, `PUT …/governance/safe-env-names`), or running a `swayantra` CLI write such as `swayantra policy apply`",
+      "tier": "approve; held for a person whatever the pack and binding modes (decided 21 November 2026)"
+    },
+    {
+      "family": "session",
+      "row": "exec.session-authored",
+      "examples": "running a file or script target written in this session",
+      "tier": "approve"
+    },
+    {
+      "family": "session",
+      "row": "exec.production-target",
+      "examples": "test runners or scripts whose environment resolves to production",
+      "tier": "approve; critical when destructive"
+    },
+    {
+      "family": "session",
+      "row": "shell.opaque / shell.interactive",
+      "examples": "see 2.1",
+      "tier": "approve"
+    },
+    {
+      "family": "session",
+      "row": "mcp.sensitive-read / mcp.untrusted-sink",
+      "examples": "after untrusted content (issues, tickets, READMEs, tool results) taints the session, reads of secret tables and public or cross-repo writes",
+      "tier": "approve"
+    },
+    {
+      "family": "session",
+      "row": "freeze",
+      "examples": "any mutation while a tenant freeze window is active",
+      "tier": "critical"
+    }
+  ]
+}

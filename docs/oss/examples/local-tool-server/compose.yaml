@@ -1,0 +1,20 @@
+# docker compose up    starts the notes server and the proxy in front of it
+services:
+  notes:
+    image: node:22-alpine
+    command: ["node", "/app/notes-server.mjs"]
+    volumes:
+      - ./notes-server.mjs:/app/notes-server.mjs:ro
+    # No port is published: the only way in from your computer is through the proxy.
+
+  proxy:
+    image: ghcr.io/governagents/governagents-proxy:latest
+    command: ["--config", "/data/proxy.json"]
+    # The account that owns this folder, so the proxy can write its record here. Most Linux computers use 1000.
+    user: "${PROXY_UID:-1000}:${PROXY_GID:-1000}"
+    ports:
+      - "127.0.0.1:8788:8788"
+    volumes:
+      - .:/data
+    depends_on:
+      - notes

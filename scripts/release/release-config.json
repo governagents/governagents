@@ -1,0 +1,39 @@
+{
+  "$comment": "The one place for the release's account-specific values. Every value below is an obviously fake placeholder until the real accounts exist: scripts/release/config.mjs refuses to sign while any value it needs still contains PLACEHOLDER, so CI builds and tests unsigned and nothing is published. Secrets (the Developer ID certificate, the App Store Connect API key, the GPG private key) never go here: they live in the protected release environment's secrets (docs/dev/release.md).",
+  "apple": {
+    "developerIdIdentity": "Developer ID Application: PLACEHOLDER NOT A REAL IDENTITY (PLACEHOLDER)",
+    "teamId": "PLACEHOLDER",
+    "notaryKeychainProfile": "swayantra-notary-PLACEHOLDER"
+  },
+  "linux": {
+    "gpgKeyId": "PLACEHOLDER-GPG-KEY-ID",
+    "gpgKeyFingerprint": "PLACEHOLDER-GPG-FINGERPRINT",
+    "packageMaintainer": "Govern Agents Releases <releases@PLACEHOLDER.invalid>"
+  },
+  "publish": {
+    "$comment": "Read (scripts/release/stage.mjs, build-npm.mjs, publish.mjs and the publish job). repositoryUrl must be exactly the GitHub repository the release workflow runs in (npm trusted publishing); npm generates provenance only from a public repository. The site is an S3 bucket behind the install domain, written through a role the publish job assumes with GitHub OIDC (no stored key). The Homebrew tap token is the release environment's HOMEBREW_TAP_TOKEN secret, not here.",
+    "$channels": "channels: where a release goes (scripts/release/config.mjs releaseChannels). [\"npm\"] is an npm-only release: no install domain, no Apple notarization (an ad-hoc signature on macOS), no Linux GPG key; the Ed25519 manifest signature and trusted publishing stay. Add \"installSite\" and \"homebrew\" for install.sh, install.ps1, governagents update and Homebrew once the install domain and the signing accounts exist. provenance: \"auto\" publishes with npm provenance when the release workflow's repository is public, and without it (a warning) when it is not.",
+    "channels": [
+      "npm"
+    ],
+    "provenance": "auto",
+    "npmScope": "@governagents",
+    "installDomain": "get.PLACEHOLDER.invalid",
+    "homebrewTap": "PLACEHOLDER-org/homebrew-PLACEHOLDER",
+    "repositoryUrl": "git+https://github.com/governagents/governagents.git",
+    "siteBucket": "PLACEHOLDER-install-site-bucket",
+    "siteRegion": "PLACEHOLDER-aws-region",
+    "siteRoleArn": "arn:aws:iam::000000000000:role/PLACEHOLDER-swayantra-release-site"
+  },
+  "windows": {
+    "$comment": "See docs/dev/windows.md, Release signing. publisherSubject is the exact Subject of the Authenticode certificate from the release account, as Get-AuthenticodeSignature prints it (SignerCertificate.Subject); smoke-windows.ps1 pins it and stage.mjs and check-windows-unpublished.mjs publish a Windows binary only with a production signature by it. signingMethod is how signtool reaches the key store the certificate comes with: csp (the vendor's CSP or KSP), store (a certificate the vendor's middleware puts in a store) or dlib (a signing service's digest-signing library); never a .pfx. timestampUrl is the RFC 3161 timestamp authority (the copied desktop-agent script's default; use the vendor's if names one). The credentials are protected-environment secrets, never here.",
+    "publisherSubject": "CN=PLACEHOLDER NOT A REAL PUBLISHER",
+    "signingMethod": "PLACEHOLDER",
+    "timestampUrl": "http://timestamp.digicert.com"
+  },
+  "manifest": {
+    "$comment": "Read. signingKid names the release key in packages/cli/src/release/keys.ts that signs the next manifest; the private key is offline or in an HSM/KMS and never in CI or this repository (docs/dev/release.md, key custody). lifetimeDays is how long a signed manifest stays valid before it must be renewed (re-signed); update and install.sh refuse an expired one.",
+    "signingKid": "srm-2026-12-a",
+    "lifetimeDays": 60
+  }
+}

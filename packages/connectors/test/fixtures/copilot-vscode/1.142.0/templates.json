@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "runtime": "copilot-vscode",
+  "version": "1.142.0",
+  "description": "One hook payload per VS Code event that carries a kind of call, with placeholders for the call (test/equivalence.ts). Taken from the payloads the vendors document (test/copilot-vscode-documented-payloads.ts) until the first capture of this version; a capture then becomes each template's source. A template holds only fields its source holds. The shell template is the Agent Host's: it runs Copilot's SDK hooks, so its shell call is Copilot's Bash tool with tool_input.command (no tool_use_id). The Local harness has no shell, file, web or MCP template: VS Code documents none of its Local tool names ('Tool names and input schemas differ between harnesses'), so capabilities.json records those kinds as unverified and a Local tool call fails closed as an unknown tool until a capture records the name. The prompt template is the Local harness's UserPromptSubmit. This directory holds templates only; captures are filed under <VS Code version>-<Copilot Chat version>/.",
+  "templates": [
+    {
+      "id": "shell:agent-host.PreToolUse:Bash",
+      "kind": "shell",
+      "source": "documented:agent-host.PreToolUse:Bash",
+      "note": "The Agent Host's PascalCase payload names bash and powershell both Bash (Copilot's Claude-format mapping), so one template carries every shell dialect; the classifier reads a PowerShell or cmd command by its text here.",
+      "payload": {
+        "hook_event_name": "PreToolUse",
+        "session_id": "{{sessionId}}",
+        "timestamp": "2026-10-17T09:00:00.000Z",
+        "cwd": "{{cwd}}",
+        "tool_name": "Bash",
+        "tool_input": { "command": "{{command}}" }
+      }
+    },
+    {
+      "id": "prompt:local.UserPromptSubmit",
+      "kind": "prompt",
+      "source": "documented:local.UserPromptSubmit",
+      "note": "The Local harness documents only the common output for UserPromptSubmit, so a deny is exit 2 (a blocking error); the files Govern Agents writes do not register the event. The decision is still the same.",
+      "payload": {
+        "timestamp": "2026-10-17T09:00:00.000Z",
+        "cwd": "{{cwd}}",
+        "session_id": "{{sessionId}}",
+        "hook_event_name": "UserPromptSubmit",
+        "prompt": "{{prompt}}"
+      }
+    }
+  ]
+}

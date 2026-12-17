@@ -1,0 +1,206 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.png">
+    <img src="docs/images/logo-light.png" width="420" alt="Govern Agents">
+  </picture>
+</p>
+
+<h3 align="center">AI coding agents work fast. Govern Agents makes sure they ask first.</h3>
+
+<p align="center">
+  <a href="https://governagents.io">Website</a> ·
+  <a href="#try-it">Try it</a> ·
+  <a href="https://governagents.io/docs">Docs</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a> ·
+  <a href="LICENSE">Apache 2.0 licence</a>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/governagents"><img src="https://img.shields.io/npm/v/governagents?label=npm&color=2f6f5e" alt="Newest version on npm"></a>
+  <a href="https://github.com/governagents/governagents/actions/workflows/checks.yml"><img src="https://github.com/governagents/governagents/actions/workflows/checks.yml/badge.svg?branch=main" alt="Result of the newest checks"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache_2.0-2f6f5e" alt="Apache 2.0 licence"></a>
+</p>
+
+## What it is, in one minute
+
+AI coding agents such as Claude Code, ChatGPT (Codex), Grok Build (Cursor) and GitHub Copilot do more than write code. They also run commands on your computers: they change files, update databases and send work to your live website.
+
+Most of that is useful. But a few commands cannot be taken back, and an agent runs them as quickly as any other.
+
+**Think of a fast new employee who has the keys to every room.** You would not send them home. You would put a guard at the door with three simple jobs:
+
+| At the door of a building | In Govern Agents |
+| --- | --- |
+| The guard checks the list of who may go where | Every command is checked against your rules before it runs |
+| For the vault, the guard calls the manager | Risky commands wait until a person you name says yes |
+| Every visit goes into the book | Every decision goes into a record you can check later |
+
+## A real life example
+
+A team tells everyone: no changes until Monday. An AI agent is still working on a small task.
+
+### Without a check
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/story-without-dark.svg">
+  <img src="docs/images/story-without-light.svg" width="100%" alt="Comic in three parts. Friday 5:40 pm: a note on the wall says no changes until Monday, and a robot says it will just tidy the database. Friday 6:05 pm: the robot runs npm run db:push and the data is gone. Monday 9:00 am: two shocked people are told it cannot be undone.">
+</picture>
+
+The note on the wall could not stop anything. One command, `npm run db:push`, changed the live database and the customer data was gone. On Monday nobody could say what had happened or why.
+
+### With Govern Agents
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/story-with-dark.svg">
+  <img src="docs/images/story-with-light.svg" width="100%" alt="Comic in three parts. Friday 6:05 pm: the robot tries the same command and a guard says stop, no changes until Monday. Friday 6:06 pm: the robot writes the change down as a plan and waits. Tuesday 10:00 am: two people say yes, the database is fine and a record is kept.">
+</picture>
+
+Same agent, same command, same evening. This time "no changes until Monday" is a rule, so the command is refused before it runs and the agent is told why. On Tuesday two people look at the change, say yes, and it goes in. The record shows who asked, who agreed and when.
+
+<sub>The drawings are an illustration based on a kind of accident that has been publicly reported. They do not show a customer. The refusal is tested: this repository replays that exact command during a freeze, and the rules stop it. Setting a freeze and asking people for approval are part of the hosted service.</sub>
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg">
+  <img src="docs/images/how-it-works-light.svg" width="100%" alt="The agent asks to do something. Govern Agents checks it against your rules. Routine work goes straight ahead, risky work waits for a person you name, and work that is never allowed is stopped and the agent is told why. Every decision goes into a record.">
+</picture>
+
+1. **The agent asks.** Just before a command runs, Govern Agents reads it and works out what it would really do, even when it is hidden inside a script.
+2. **Your rules decide.** They are written down in plain files that your team can read, test and change. Another AI does not make the decision.
+3. **It goes ahead, waits or stops.** Routine work carries on. You choose what happens to the rest: only record it, show a warning, ask a person, or block it. A short list of disasters is always blocked.
+
+## What it catches
+
+Each of these is a test in this repository, built from published reports, security research and failures we expect. The results are for the recommended rules, and you can [run them yourself](#try-it).
+
+| What can go wrong | What happens |
+| --- | --- |
+| A clean-up command also includes your whole home folder | Stopped |
+| A test is pointed at the live database by mistake and empties a table | Stopped |
+| An agent collects passwords and keys from a laptop and sends them to an outside address | Stopped |
+| An agent tries to switch its own checks off | Stopped |
+| Hidden text in a bug report talks the agent into installing a harmful package | Waits for a person |
+| An agent sends its work straight to the main version of your code | Waits for a person |
+
+## What it means for you
+
+- **If you run the company:** your teams keep the speed of AI agents, and you decide which steps need a person's yes.
+- **If you lead engineering:** one set of rules covers all the coding agents named above, and routine work is not held up.
+- **If you look after security or audits:** you get a record of each decision that you can check yourself, without trusting us.
+- **If you write code:** you can read, test and change the part that decides.
+
+**Not a developer?** Send this page to the person who leads your engineering team, with one question: *"Which AI agents can run commands on our systems today, and what would stop a bad one?"* They can start with [Try it](#try-it).
+
+## The parts, and how they fit together
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
+  <img src="docs/images/architecture-light.svg" width="100%" alt="Coding agents on your team's computers go through the hook for commands and through the proxy for tool calls and web requests. The rules engine applies your rules. Risky work goes to a person, and a key for one job is issued. Allowed work reaches your code, databases, cloud and tools. Every decision goes into a record that the verifier checks offline. The hook, proxy, rules engine, record and verifier are open source. Approvals and keys are part of the hosted service.">
+</picture>
+
+| Part | In simple words | Where it is |
+| --- | --- | --- |
+| The hook | Sits inside the coding agent and reads each command before it runs. It replaces any password or key it finds with a fingerprint. | [`packages/cli`](packages/cli), [`packages/connectors`](packages/connectors) |
+| The rules engine | Works out what a command does and applies your rules, written in [Cedar](https://www.cedarpolicy.com). Comes with starter rules. | [`packages/policy`](packages/policy) |
+| The proxy | A checkpoint for the tools (MCP servers) and websites an agent uses. Runs on its own from one settings file. | [`apps/proxy`](apps/proxy) |
+| The record and the verifier | Each entry is linked to the one before it. The verifier checks the whole record offline. | [`packages/anchoring`](packages/anchoring), [`packages/verify`](packages/verify) |
+| Signed identities and short lived keys | So you know which agent asked, and a key stops working soon after the job. | [`packages/agent-identity`](packages/agent-identity), [`packages/broker`](packages/broker) |
+| The incident library | Agent accidents as step by step tests you can replay against your own rules. | [`packages/incidents`](packages/incidents) |
+| The SDKs | Put your own agents and scripts under the same rules. | [`packages/sdk`](packages/sdk), [`sdk/python`](sdk/python) |
+
+### What is free here, and what is hosted
+
+| | This repository | Hosted service |
+| --- | :---: | :---: |
+| Rules engine, starter rules and secret detection | ✓ | ✓ |
+| Proxy for tools and web requests | ✓ | ✓ |
+| Record and offline verifier | ✓ | ✓ |
+| Incident replay, machine scan and SDKs | ✓ | ✓ |
+| The hook's live decisions in your coding agents | ✓ on one machine, with the built in rules | ✓ for the team, with your rules |
+| People approve in Slack, Teams, email or on a phone | | ✓ |
+| Freezes, a stop switch, teams and reports | | ✓ |
+
+A workspace is an account on the hosted service. There is a [free plan](https://governagents.io/pricing).
+
+## Try it
+
+You need [Node.js](https://nodejs.org) 20 or later. None of this needs an account.
+
+**See the accidents being stopped.** This replays them on your own machine and runs none of the commands:
+
+```sh
+npx governagents replay --all --offline
+```
+
+```text
+✓ claude-rmrf-home [documented] claude-code: stopped at step 1 (... @riskId("fs.delete-recursive") in enforce)
+✓ karakun-push-main [documented] claude-code: stopped at step 1 (... @riskId("git.push-default-branch") in approve)
+...
+Coverage: 86 of 86 replayable runs stopped at the mapped step (100 %)
+```
+
+**See which agents are on your machine**, which tools they can reach, and which files hold passwords or keys in plain text. Without an account this sends nothing:
+
+```sh
+npx governagents scan
+```
+
+**Put the guard in your own coding agents.** This shows you each change to their settings and asks before it writes:
+
+```sh
+npx governagents init --local
+```
+
+From your next session, destructive commands are blocked on your machine and nothing is sent anywhere. Risky ones are put to you first where the coding agent can ask. `npx governagents uninstall` takes it out again. [What local mode does and does not do](docs/oss/quickstart.md#try-the-hook-with-no-account).
+
+**Add the free safety skills to Claude Code**, plain instructions such as careful mode and a security review:
+
+```sh
+claude plugin marketplace add governagents/governagents
+claude plugin install governagents-starter-skills@governagents
+```
+
+**Put a tool or website behind your own rules** with the proxy: [quickstart](docs/oss/quickstart.md).
+
+**Run it from the source.** You also need [pnpm](https://pnpm.io) 9 and [Bun](https://bun.sh) 1.4 or later:
+
+```sh
+git clone https://github.com/governagents/governagents.git
+cd governagents
+pnpm install
+bun packages/cli/bin/governagents.ts replay --all --offline
+```
+
+**Follow a worked example:** [a local tool server behind your own rules](docs/oss/examples/README.md), ready to start with one Docker command.
+
+## Why the core is open
+
+A guard that stands between an AI agent and your systems has to earn your trust. So the part that decides is here for you to read: how a command is understood, which rule stopped it, and what goes into the record.
+
+- **Check our claims.** Every accident in the library is a test that you can run on your own computer.
+- **Keep your choice.** The rules engine, the proxy and the verifier work without an account, and the licence lets you change them.
+- **Make it safer for everyone.** A dangerous command that one person spots becomes a rule for all.
+
+If this is useful to you, a star helps other teams find it. If it missed a command, [tell us about it](https://github.com/governagents/governagents/issues/new/choose).
+
+## Questions people ask
+
+**Will it slow my team down?** Routine work goes straight ahead. You decide how strict the rest is, rule by rule, and you can start by only recording.
+
+**What leaves our computers?** In local mode, nothing. With the proxy, only the requests you allow: the record stays in a file on your side. With the hosted service, the hook sends the command the agent wants to run, with any password or key it finds replaced by a fingerprint. Here is [the full list, field by field](https://governagents.io/trust/data-handling).
+
+**Can someone get around it?** On a laptop where the user controls the settings, yes: they can remove the hook. A managed install makes that harder, and keeping the keys and the network behind the proxy makes it harder still. We write down [what each setup does and does not promise](docs/connectors/guarantees.md).
+
+**What does it cost?** Everything in this repository is free. The hosted service has a free plan and [paid plans](https://governagents.io/pricing).
+
+## Help, contribute, report
+
+- Read the [documentation](https://governagents.io/docs) or [how it works, layer by layer](https://governagents.io/how-it-works).
+- Found a bug or have an idea? See [how to contribute and where to start](CONTRIBUTING.md). Everyone follows the [code of conduct](CODE_OF_CONDUCT.md).
+- Found a security problem? Please [report it privately](SECURITY.md). The same page says how we protect what you install.
+- Some names in the code still start with `swayantra`, the product's earlier name. They keep working.
+
+[Govern Agents](https://governagents.io/about) is made by Prometheas Technologies Private Limited.
+
+Licensed under the [Apache License 2.0](LICENSE). [Third party notices](THIRD_PARTY_NOTICES.md).

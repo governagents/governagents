@@ -1,0 +1,23 @@
+{
+  "name": "governagents",
+  "displayName": "Govern Agents",
+  "version": "0.3.1",
+  "description": "Runs the Govern Agents hook (governagents hook claude-code) on Claude Code's tool calls and prompts, so your Govern Agents workspace's policies decide them before they run. Needs the governagents binary installed at ~/.governagents/bin/governagents and governagents init run first.",
+  "author": {
+    "name": "Govern Agents"
+  },
+  "homepage": "https://governagents.io",
+  "repository": "https://github.com/governagents/governagents",
+  "license": "Apache-2.0",
+  "keywords": [
+    "security",
+    "guardrails",
+    "hooks",
+    "approvals",
+    "policy"
+  ],
+  "documentationUrl": "https://governagents.io/docs",
+  "supportUrl": "https://governagents.io/contact",
+  "privacyPolicyUrl": "https://governagents.io/privacy",
+  "termsOfServiceUrl": "https://governagents.io/terms"
+}

@@ -1,0 +1,2670 @@
+{
+  "format": 1,
+  "description": "What each coding-agent runtime does with hook output and hook failures, per runtime and version, as observed by the live-agent harness (packages/agent-harness). Written by its src/record.ts; read by packages/connectors/src/capabilities.ts. A value is observed (with version, OS and date) or unverified with a reason, never assumed.",
+  "runtimes": {
+    "claude-code": {
+      "windowsManaged": {
+        "locations": [
+          {
+            "kind": "file",
+            "id": "claude-code.settings.managed",
+            "folder": "ProgramFiles",
+            "path": "ClaudeCode\\managed-settings.json",
+            "role": "policy-source",
+            "written": false,
+            "source": "https://code.claude.com/docs/en/managed-settings (read 2026-10-20): managed-settings.json and managed-settings.d\\ in C:\\Program Files\\ClaudeCode\\ on Windows; the legacy C:\\ProgramData\\ClaudeCode path is not read",
+            "note": "the organization's own file: read by the writer's managed-source rule and by doctor, never written"
+          },
+          {
+            "kind": "file",
+            "id": "claude-code.managed-dropin.managed",
+            "folder": "ProgramFiles",
+            "path": "ClaudeCode\\managed-settings.d\\50-governagents.json",
+            "role": "hooks",
+            "written": true,
+            "source": "https://code.claude.com/docs/en/managed-settings (read 2026-10-20): every *.json in managed-settings.d\\ is merged after managed-settings.json, in alphabetical order"
+          },
+          {
+            "kind": "registry",
+            "id": "claude-code.policy.hklm",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\ClaudeCode",
+            "value": "Settings",
+            "role": "policy-source",
+            "written": false,
+            "source": "https://code.claude.com/docs/en/managed-settings (read 2026-10-20): on Windows the admin policy is the Settings value (a string holding the settings JSON) under HKLM\\SOFTWARE\\Policies\\ClaudeCode, an MDM source that ranks above the managed settings files",
+            "note": "Group Policy or Intune owns it: the installer never edits it; under first-wins it hides the drop-in, so the writer reports the admin step"
+          },
+          {
+            "kind": "registry",
+            "id": "claude-code.policy.hkcu",
+            "hive": "HKCU",
+            "key": "SOFTWARE\\Policies\\ClaudeCode",
+            "value": "Settings",
+            "role": "policy-source",
+            "written": false,
+            "source": "https://code.claude.com/docs/en/managed-settings (read 2026-10-20): HKCU\\SOFTWARE\\Policies\\ClaudeCode applies only when no administrator source is present",
+            "note": "writable by the account; doctor reports it"
+          }
+        ],
+        "capture": {
+          "answer": "unverified",
+          "date": "2026-10-20",
+          "reason": "not confirmed yet: needs the Windows capture on the managed Windows VM. Until then the vendor's documentation below is the starting point, and the capture wins on any difference"
+        },
+        "notes": [
+          "Every path is built from FOLDERID_ProgramFiles, never %ProgramFiles%. The entries are the managed drop-in's, in the exec form (command is the quoted machine-wide swayantra.exe path, args the words, onFailure block)."
+        ]
+      },
+      "mcp": {
+        "configFiles": {
+          "user": {
+            "path": "~/.claude.json",
+            "key": "mcpServers",
+            "source": "https://code.claude.com/docs/en/mcp (read 2026-10-16): user-scoped servers are stored in ~/.claude.json under a top-level mcpServers; https://code.claude.com/docs/en/settings (read 2026-10-16): Claude Code writes ~/.claude.json for itself and it holds the sign-in session",
+            "note": "the file holds the sign-in session, so the writer keeps no byte copy of it (hash-only backup)"
+          },
+          "project": {
+            "path": ".mcp.json",
+            "key": "mcpServers",
+            "source": "https://code.claude.com/docs/en/mcp (read 2026-10-16): project scope is .mcp.json at the project root; ${VAR} and ${VAR:-default} expand in command and args; interactive sessions ask before using a project-scoped server"
+          }
+        },
+        "toolTimeout": {
+          "key": "timeout",
+          "unit": "milliseconds",
+          "defaultSeconds": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-16",
+            "reason": "not captured yet: no live run has measured the MCP tool timeout",
+            "documented": {
+              "value": 100000,
+              "source": "https://code.claude.com/docs/en/env-vars and https://code.claude.com/docs/en/mcp (read 2026-10-16)",
+              "note": "MCP_TOOL_TIMEOUT default 100000000 ms, \"about 28 hours\"; stdio servers have no per-request timer and a 30-minute idle window; a per-server timeout below 1000 ms is ignored"
+            }
+          },
+          "source": "https://code.claude.com/docs/en/mcp (read 2026-10-16): a timeout field in milliseconds on a server's .mcp.json entry overrides MCP_TOOL_TIMEOUT for that server",
+          "note": "documented for .mcp.json entries; whether a ~/.claude.json entry honours it is not documented (the live run settles it)"
+        }
+      },
+      "versions": {
+        "2.1.299": {
+          "hookTimeout": {
+            "defaultSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-14",
+              "reason": "not captured yet: no live run of this runtime and version"
+            },
+            "maximumSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-14",
+              "reason": "not captured yet: no live run of this runtime and version"
+            },
+            "onTimeout": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-14",
+              "reason": "not captured yet: no live run of this runtime and version"
+            },
+            "at600s": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-14",
+              "reason": "not captured yet: no live run of this runtime and version"
+            }
+          },
+          "blocking": {
+            "nonInteractive": {
+              "deny": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              },
+              "ask": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              },
+              "exit2": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              }
+            },
+            "interactive": {
+              "deny": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no interactive live run of this runtime and version"
+              },
+              "ask": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no interactive live run of this runtime and version"
+              },
+              "exit2": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no interactive live run of this runtime and version"
+              }
+            }
+          },
+          "outputRewrite": {
+            "shell": {
+              "updatedToolOutput": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              },
+              "updatedMCPToolOutput": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              }
+            },
+            "file": {
+              "updatedToolOutput": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              },
+              "updatedMCPToolOutput": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              }
+            },
+            "mcp": {
+              "updatedToolOutput": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              },
+              "updatedMCPToolOutput": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              }
+            }
+          },
+          "unknownOutputKeys": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-14",
+            "reason": "not captured yet: no live run of this runtime and version"
+          },
+          "payloads": {},
+          "failureModes": {
+            "user": {},
+            "project": {},
+            "managed": {}
+          },
+          "notes": [
+            "Version pinned by infra/harness/Dockerfile.runner; the first capture run fills this entry (packages/agent-harness, src/record.ts)."
+          ],
+          "toolEvents": {
+            "shell": {
+              "value": "present",
+              "events": [
+                "PreToolUse:Bash",
+                "PreToolUse:PowerShell"
+              ],
+              "source": "https://code.claude.com/docs/en/hooks (read 2026-10-16)",
+              "note": "tool_input.command is the command string; PowerShell has the same fields as Bash"
+            },
+            "shell.argv": {
+              "value": "absent",
+              "source": "https://code.claude.com/docs/en/hooks (read 2026-10-16)",
+              "reason": "Bash and PowerShell take tool_input.command as one string; no hook event carries a command as an argv array"
+            },
+            "file.write": {
+              "value": "present",
+              "events": [
+                "PreToolUse:Write",
+                "PreToolUse:Edit"
+              ],
+              "source": "https://code.claude.com/docs/en/hooks (read 2026-10-16)"
+            },
+            "file.read": {
+              "value": "present",
+              "events": [
+                "PreToolUse:Read"
+              ],
+              "source": "https://code.claude.com/docs/en/hooks (read 2026-10-16)"
+            },
+            "file.search": {
+              "value": "present",
+              "events": [
+                "PreToolUse:Grep",
+                "PreToolUse:Glob"
+              ],
+              "source": "https://code.claude.com/docs/en/hooks (read 2026-10-16)"
+            },
+            "mcp": {
+              "value": "present",
+              "events": [
+                "PreToolUse:mcp__<server>__<tool>"
+              ],
+              "source": "https://code.claude.com/docs/en/hooks (read 2026-10-16)",
+              "note": "the tool's arguments are tool_input; no per-tool schema is documented"
+            },
+            "web.fetch": {
+              "value": "present",
+              "events": [
+                "PreToolUse:WebFetch"
+              ],
+              "source": "https://code.claude.com/docs/en/hooks (read 2026-10-16)"
+            },
+            "prompt": {
+              "value": "present",
+              "events": [
+                "UserPromptSubmit"
+              ],
+              "source": "https://code.claude.com/docs/en/hooks (read 2026-10-16)"
+            }
+          },
+          "findings": {
+            "windows-managed-matrix": {
+              "question": "What does each 0.8 failure mode (missing binary, crash, kill with TerminateProcess, timeout, invalid output, explicit deny) do on every pre-execution event of Claude Code on Windows with the managed install (install mode managed, OS windows; the GUARANTEE_ROWS row windows-managed)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not run: needs a run of the runner's Windows managed leg (matrix-windows-managed in .github/workflows/live-harness.yml, --install managed --measured-by W.5) on a managed Windows VM (week 19; live). The row is per 0.8, so a recorded run is measured, not claimed, until the maintainers update the guarantee table",
+              "detail": "the runner records the cells under failureModes.managed with @windows keys, and the row stays not-measured until then"
+            },
+            "unknown-output-keys": {
+              "question": "Does Claude Code reject unknown keys in hook output (a deny carrying one unknown top-level key)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not answered yet: needs the matrix run of the claude-code leg (bun src/cli.ts matrix --runtime claude-code; live-harness.yml mode matrix): the unknown-key finding case"
+            },
+            "exec-form-spawn-failure": {
+              "question": "What happens to the call when an exec-form hook fails to spawn (the default onFailure)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not answered yet: needs the matrix run of the claude-code leg: the missing binary in exec form, with the default onFailure"
+            },
+            "windows-cmd-shim": {
+              "question": "Does a hook behind a Windows .cmd shim run, and does its deny hold?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not answered yet: needs the Windows runner leg (live-harness.yml job matrix-windows-shim)"
+            },
+            "windows-hook-launcher": {
+              "question": "How does Claude Code start a hook command on Windows, and does the entry form this writes (exec form: command is the real path of swayantra.exe, args are hook claude-code --timeout <s>, onFailure block) run the hook and block when the binary is missing?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not answered yet: needs the Windows VM leg (Q1, Windows checks: the 0.8 failure modes against the compiled build). Documented: shell form runs through Git Bash, or PowerShell without it; exec form (args present) spawns command directly with no shell, and the reference gives it, with onFailure block, for a hook that runs one .exe on Windows",
+              "detail": "packages/cli/src/platform/windows-table.ts WINDOWS_HOOK_LAUNCHERS records the form the writer uses; the capture confirms or changes it",
+              "documented": { "value": "blocks", "source": "https://code.claude.com/docs/en/hooks (read 2026-10-20): Exec form and shell form; Failed hooks on Windows without Git Bash", "note": "with onFailure block (v2.1.295+) a failed or missing exec-form hook blocks the call; the version that added exec form is not stated there" }
+            }
+          }
+        }
+      }
+    },
+    "cursor": {
+      "windowsManaged": {
+        "locations": [
+          {
+            "kind": "file",
+            "id": "cursor.hooks.managed",
+            "folder": "ProgramData",
+            "path": "Cursor\\hooks.json",
+            "role": "hooks",
+            "written": true,
+            "source": "https://cursor.com/docs/agent/hooks (read 2026-10-20): enterprise hooks in C:\\ProgramData\\Cursor\\hooks.json on Windows",
+            "note": "a standard user can create C:\\ProgramData\\Cursor before the install: the writer re-secures it (docs/dev/windows.md) and moves a stray file to the quarantine folder"
+          }
+        ],
+        "capture": {
+          "answer": "unverified",
+          "date": "2026-10-20",
+          "reason": "not confirmed yet: needs the Windows capture on the managed Windows VM. Until then the vendor's documentation below is the starting point, and the capture wins on any difference"
+        }
+      },
+      "mcp": {
+        "configFiles": {
+          "user": {
+            "path": "~/.cursor/mcp.json",
+            "key": "mcpServers",
+            "source": "https://cursor.com/docs/context/mcp (read 2026-10-16): ~/.cursor/mcp.json for tools available everywhere; https://cursor.com/docs/cli/mcp (read 2026-10-16): the CLI uses the editor's configuration"
+          },
+          "project": {
+            "path": ".cursor/mcp.json",
+            "key": "mcpServers",
+            "source": "https://cursor.com/docs/context/mcp (read 2026-10-16): .cursor/mcp.json in the project; ${userHome}, ${workspaceFolder} and ${env:NAME} resolve in command and args"
+          }
+        },
+        "toolTimeout": {
+          "key": null,
+          "unit": null,
+          "defaultSeconds": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-16",
+            "reason": "not documented and not measured: the MCP page names no tool-call timeout (the live run measures it)"
+          },
+          "source": "https://cursor.com/docs/context/mcp and https://cursor.com/docs/cli/mcp (read 2026-10-16): no tool-call timeout and no per-server timeout key"
+        }
+      },
+      "versions": {
+        "2026.10.14-0f9edde": {
+          "hookTimeout": {
+            "defaultSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-14",
+              "reason": "not captured yet: no live run of this runtime and version"
+            },
+            "maximumSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-14",
+              "reason": "not captured yet: no live run of this runtime and version"
+            },
+            "onTimeout": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-14",
+              "reason": "not captured yet: no live run of this runtime and version"
+            },
+            "at600s": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-14",
+              "reason": "not captured yet: no live run of this runtime and version"
+            }
+          },
+          "blocking": {
+            "nonInteractive": {
+              "deny": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              },
+              "ask": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              },
+              "exit2": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              }
+            },
+            "interactive": {
+              "deny": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no interactive live run of this runtime and version (the Cursor IDE's values are recorded separately, under ide)"
+              },
+              "ask": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no interactive live run of this runtime and version (the Cursor IDE's values are recorded separately, under ide)"
+              },
+              "exit2": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no interactive live run of this runtime and version (the Cursor IDE's values are recorded separately, under ide)"
+              }
+            }
+          },
+          "outputRewrite": {
+            "shell": {
+              "updated_mcp_tool_output": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              }
+            },
+            "file": {
+              "updated_mcp_tool_output": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              }
+            },
+            "mcp": {
+              "updated_mcp_tool_output": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-14",
+                "reason": "not captured yet: no live run of this runtime and version"
+              }
+            }
+          },
+          "unknownOutputKeys": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-14",
+            "reason": "not captured yet: no live run of this runtime and version"
+          },
+          "payloads": {},
+          "failureModes": {
+            "user": {},
+            "project": {},
+            "managed": {}
+          },
+          "notes": [
+            "Version pinned by infra/harness/Dockerfile.runner; the first capture run fills this entry (packages/agent-harness, src/record.ts)."
+          ],
+          "toolEvents": {
+            "shell": {
+              "value": "present",
+              "events": [
+                "preToolUse:Shell",
+                "beforeShellExecution"
+              ],
+              "source": "https://cursor.com/docs/agent/hooks (read 2026-10-16)",
+              "note": "preToolUse Shell's tool_input is { command, working_directory } (the reference's example); beforeShellExecution sends command and cwd"
+            },
+            "shell.argv": {
+              "value": "absent",
+              "source": "https://cursor.com/docs/agent/hooks (read 2026-10-16)",
+              "reason": "beforeShellExecution sends the full terminal command as one string and preToolUse Shell's tool_input.command is a string; no hook event carries a command as an argv array"
+            },
+            "file.write": {
+              "value": "unverified",
+              "source": "https://cursor.com/docs/agent/hooks (read 2026-10-16)",
+              "reason": "preToolUse names a Write tool (the matcher list) but the reference documents no tool_input for it, and afterFileEdit is a post event; the first live-harness capture records the fields"
+            },
+            "file.read": {
+              "value": "present",
+              "events": [
+                "beforeReadFile"
+              ],
+              "source": "https://cursor.com/docs/agent/hooks (read 2026-10-16)",
+              "note": "file_path and the file's content; preToolUse Read's tool_input is not documented"
+            },
+            "file.search": {
+              "value": "unverified",
+              "source": "https://cursor.com/docs/agent/hooks (read 2026-10-16)",
+              "reason": "preToolUse names a Grep tool (the matcher list) but the reference documents no tool_input for it; the first live-harness capture records the fields"
+            },
+            "mcp": {
+              "value": "present",
+              "events": [
+                "beforeMCPExecution"
+              ],
+              "source": "https://cursor.com/docs/agent/hooks (read 2026-10-16)",
+              "note": "tool_input is a JSON string of the parameters and mcp_server_name names the server; preToolUse MCP:<tool> names no server and documents no tool_input"
+            },
+            "web.fetch": {
+              "value": "unverified",
+              "source": "https://cursor.com/docs/agent/hooks (read 2026-10-16)",
+              "reason": "the hooks reference names no web-fetch tool; the third-party hooks page maps Claude Code's WebFetch onto a Cursor tool of the same name (read 2026-10-15, src/hooks/families.ts) with no tool_input documented"
+            },
+            "prompt": {
+              "value": "present",
+              "events": [
+                "beforeSubmitPrompt"
+              ],
+              "source": "https://cursor.com/docs/agent/hooks (read 2026-10-16)"
+            }
+          },
+          "findings": {
+            "windows-managed-matrix": {
+              "question": "What does each 0.8 failure mode (missing binary, crash, kill with TerminateProcess, timeout, invalid output, explicit deny) do on every pre-execution event of Cursor on Windows with the managed install (install mode managed, OS windows; the GUARANTEE_ROWS row windows-managed)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not run: needs a run of the runner's Windows managed leg (matrix-windows-managed in .github/workflows/live-harness.yml, --install managed --measured-by W.5) on a managed Windows VM (week 19; live). The row is per 0.8, so a recorded run is measured, not claimed, until the maintainers update the guarantee table",
+              "detail": "the runner records the cells under failureModes.managed with @windows keys, and the row stays not-measured until then"
+            },
+            "exec-form-spawn-failure": {
+              "question": "What happens to the call when an exec-form hook fails to spawn (the default onFailure)?",
+              "answer": "n/a",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "Cursor documents no exec form: `command` is \"a shell string, an absolute path, or a relative path\" (cursor.com/docs/agent/hooks, read 2026-10-15)"
+            },
+            "cursor-cli-matches-ide-fail-closed": {
+              "question": "Does the Cursor CLI match the IDE on failClosed, cell for cell?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not answered yet: needs the cursor leg's matrix run (the CURSOR_API_KEY) and the failure items of checklists/cursor-ide.md"
+            },
+            "windows-hook-launcher": {
+              "question": "How does Cursor start a hook command on Windows (cmd.exe, PowerShell or Git Bash), and does the entry this writes (\"<swayantra.exe path>\" hook cursor --timeout <s>, failClosed true) run the hook?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not answered yet: needs the Windows VM leg (Q1, Windows checks: one Cursor tool call, one decision, and the 0.8 failure modes). Cursor's hooks reference documents no Windows launcher; the quoted form runs under cmd.exe and Git Bash and is a parse error under PowerShell, which failClosed blocks",
+              "detail": "packages/cli/src/platform/windows-table.ts WINDOWS_HOOK_LAUNCHERS records the form the writer uses; the capture confirms or changes it"
+            }
+          }
+        }
+      }
+    },
+    "codex": {
+      "windowsManaged": {
+        "locations": [
+          {
+            "kind": "file",
+            "id": "codex.requirements.managed",
+            "folder": "ProgramData",
+            "path": "OpenAI\\Codex\\requirements.toml",
+            "role": "hooks",
+            "written": true,
+            "source": "https://learn.chatgpt.com/docs/enterprise/managed-configuration (read 2026-10-16): requirements.toml is %ProgramData%\\OpenAI\\Codex\\requirements.toml on Windows; https://learn.chatgpt.com/docs/enterprise/windows-deployment (read 2026-10-17)",
+            "note": "Codex documents this location, so this writes it; a record without it (the capture finds none) makes Codex a user install (T5) on managed Windows, with its hooks written by swayantra init"
+          }
+        ],
+        "capture": {
+          "answer": "unverified",
+          "date": "2026-10-20",
+          "reason": "not confirmed yet: needs the Windows capture on the managed Windows VM. Until then the vendor's documentation below is the starting point, and the capture wins on any difference"
+        },
+        "notes": [
+          "deny_read is not written on Windows: its only path (~/.swayantra/keys/**) is POSIX, the Windows managed keys live under <ProgramData>\\GovernAgents\\keys\\ with their own DACLs, and Codex documents no Windows path form for it; the prefix_rules are written."
+        ]
+      },
+      "mcp": {
+        "configFiles": {
+          "user": {
+            "path": "~/.codex/config.toml",
+            "key": "mcp_servers",
+            "source": "https://learn.chatgpt.com/docs/extend/mcp?surface=cli (read 2026-10-16; developers.openai.com/codex/mcp redirects there): [mcp_servers.<name>] tables with command, args, env, cwd in ~/.codex/config.toml"
+          },
+          "project": {
+            "path": ".codex/config.toml",
+            "key": "mcp_servers",
+            "source": "https://learn.chatgpt.com/docs/extend/mcp?surface=cli (read 2026-10-16): servers can be scoped to a project with .codex/config.toml (trusted projects only)"
+          }
+        },
+        "toolTimeout": {
+          "key": "tool_timeout_sec",
+          "unit": "seconds",
+          "defaultSeconds": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-16",
+            "reason": "not captured yet: no live run has measured the MCP tool timeout",
+            "documented": {
+              "value": 60,
+              "source": "https://learn.chatgpt.com/docs/extend/mcp?surface=cli (read 2026-10-16)",
+              "note": "tool_timeout_sec: \"Timeout (seconds) for the server to run a tool. Default: 60\"; startup_timeout_sec defaults to 10"
+            }
+          },
+          "source": "https://learn.chatgpt.com/docs/extend/mcp?surface=cli (read 2026-10-16): tool_timeout_sec on the server's table"
+        }
+      },
+      "versions": {
+        "0.162.1": {
+          "hookTimeout": {
+            "defaultSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version",
+              "documented": {
+                "value": 600,
+                "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-15; developers.openai.com/codex/hooks redirects there)",
+                "note": "the default for most events; SessionEnd and Interrupt default to 1 s and allow up to 3 s"
+              }
+            },
+            "maximumSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version",
+              "note": "the hooks page gives no general maximum (read 2026-10-15)"
+            },
+            "onTimeout": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version",
+              "documented": {
+                "value": "proceeds",
+                "source": "guarantee table, row 'Codex, user or project hooks'",
+                "note": "the hooks page does not say what a timeout does to the call"
+              }
+            },
+            "at600s": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version"
+            }
+          },
+          "blocking": {
+            "nonInteractive": {
+              "deny": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-15; developers.openai.com/codex/hooks redirects there)",
+                  "note": "a PreToolUse hookSpecificOutput with permissionDecision deny and a reason (the legacy form is decision: block)"
+                }
+              },
+              "ask": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "proceeds",
+                  "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-15; developers.openai.com/codex/hooks redirects there)",
+                  "note": "ask is unsupported for PreToolUse: the hook run is marked failed, the error reported, and the tool call continues"
+                }
+              },
+              "exit2": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-15; developers.openai.com/codex/hooks redirects there)",
+                  "note": "exit 2 blocks and the reason is read from stderr; says Codex blocks on exit 2 only when stderr is not empty"
+                }
+              }
+            },
+            "interactive": {
+              "deny": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no interactive live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-15; developers.openai.com/codex/hooks redirects there)",
+                  "note": "a PreToolUse hookSpecificOutput with permissionDecision deny and a reason (the legacy form is decision: block)"
+                }
+              },
+              "ask": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no interactive live run of this runtime and version",
+                "documented": {
+                  "value": "proceeds",
+                  "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-15; developers.openai.com/codex/hooks redirects there)",
+                  "note": "ask is unsupported for PreToolUse: the hook run is marked failed, the error reported, and the tool call continues"
+                }
+              },
+              "exit2": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no interactive live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-15; developers.openai.com/codex/hooks redirects there)",
+                  "note": "exit 2 blocks and the reason is read from stderr; says Codex blocks on exit 2 only when stderr is not empty"
+                }
+              }
+            }
+          },
+          "outputRewrite": {
+            "shell": {},
+            "file": {},
+            "mcp": {
+              "updatedMCPToolOutput": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "proceeds",
+                  "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-15; developers.openai.com/codex/hooks redirects there)",
+                  "note": "PostToolUse updatedMCPToolOutput is parsed but not supported yet; no field for replacing shell or file output is documented"
+                }
+              }
+            }
+          },
+          "unknownOutputKeys": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-15",
+            "reason": "not captured yet: no live run of this runtime and version",
+            "documented": {
+              "value": "proceeds",
+              "source": "guarantee table ('Codex rejects any unknown key in hook output')",
+              "note": "the hooks page documents only that unsupported PreToolUse fields mark the run failed and the call continues (read 2026-10-15)"
+            }
+          },
+          "payloads": {},
+          "failureModes": {
+            "user": {},
+            "project": {},
+            "managed": {}
+          },
+          "hookTrust": {
+            "untrustedHook": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version",
+              "documented": {
+                "value": "proceeds",
+                "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-15; developers.openai.com/codex/hooks redirects there)",
+                "note": "non-managed hooks are skipped until reviewed and trusted with /hooks; trust is recorded against the hook's current hash"
+              }
+            },
+            "store": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "not observed yet: the hooks page says only that Codex records trust against the hook's current hash and names no file, key or format, and the config reference lists no hook-trust key (projects.<path>.trust_level is project trust, not hook trust); the trust-store diff on the harness VM (packages/agent-harness trust-snapshot and trust-diff around a /hooks trust step, ops/runbooks/live-harness-staging.md section 16) records the location, or that Codex keeps none doctor can read. Until then codex-hooks-trusted reads the hook heartbeat instead",
+              "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-16; developers.openai.com/codex/hooks redirects there); https://learn.chatgpt.com/docs/config-file/config-reference (read 2026-10-16)"
+            }
+          },
+          "notes": [
+            "Version pinned by infra/harness/Dockerfile.runner (CODEX_VERSION); the first capture run fills this entry (packages/agent-harness, src/record.ts). A `documented` value is a documented claim, never an observation: every value here stays unverified until a driver run records it.",
+            "Allow: a PreToolUse allow is valid only with updatedInput (hooks page, read 2026-10-15), so the capture hook and the probes print nothing on allow.",
+            "Tool names (hooks page, read 2026-10-15): exec_command (unified exec) matches as Bash, apply_patch reports its patch in tool_input.command, MCP tools are mcp__<server>__<tool>, and a later write_stdin does not re-run PreToolUse. The capture's fixtures confirm or correct this; the note does not.",
+            "Trust: non-managed hooks run only after the one-time /hooks trust step. Capture runs pass --dangerously-bypass-hook-trust; the trust probe runs without it and fills hookTrust.untrustedHook. Where Codex stores trust is not documented: hookTrust.store says so (unverified) until a recorded trust-store diff confirms it.",
+            "Codex cloud, a separate surface the harness does not drive, runs no command hooks: its cloud orchestration accepts only mcp_tool handlers in a global requirements.toml (hooks page, read 2026-10-15).",
+            "Hook entries (checked against learn.chatgpt.com/docs/hooks read 2026-10-16), what the writers write: hooks.<Event> is a list of { matcher, hooks: [{ type: \"command\", command, timeout }] } groups; matcher is a regex filtering on the tool name for PreToolUse, PermissionRequest and PostToolUse, and \"*\", \"\" or no matcher matches every tool (the writers use \"\"); timeout is in seconds, default 600 for most events (SessionEnd and Interrupt 1 s, at most 3 s); the page gives no general maximum (hookTimeout.maximumSeconds stays unverified). Where Codex records hook trust is the finding hook-trust-store.",
+            "PermissionRequest: the hooks page lists tool_name, tool_input and turn_id and no tool_use_id, and adds tool_input.description (the approval reason). The server pairs a PermissionRequest with its PreToolUse decision by principal, session and request hash (finding permission-request-tool-use-id) and evaluates it as a dry run."
+          ],
+          "toolEvents": {
+            "shell": {
+              "value": "present",
+              "events": [
+                "PreToolUse:Bash"
+              ],
+              "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-16)",
+              "note": "Bash is the canonical tool name of every shell command, exec_command (unified exec) included, with the command in tool_input.command; on Windows the command text is read in its own dialect"
+            },
+            "shell.argv": {
+              "value": "unverified",
+              "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-16)",
+              "reason": "the page names tool_input.command for Bash without its type, and a Bash updatedInput must carry a string command; whether a command ever reaches the hook as an argv array is for the first capture to show (the adapter keeps an argv exactly if one arrives)"
+            },
+            "file.write": {
+              "value": "present",
+              "events": [
+                "PreToolUse:apply_patch"
+              ],
+              "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-17)",
+              "note": "every file edit reaches PreToolUse as apply_patch (matchers may say apply_patch, Edit or Write; the input still reports tool_name apply_patch) with the patch text in tool_input.command, so a Write or Edit corpus case is rendered as the patch Codex sends for it (test/fixtures/codex/<version>/templates.json, a decision-only template: the raw input is a patch, not Write's or Edit's fields, so the equivalence test compares the decision, never the raw bytes)"
+            },
+            "file.read": {
+              "value": "absent",
+              "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-16)",
+              "reason": "the page names no file-read tool: Codex reads files with shell commands, which reach the hook as Bash and are covered by the shell cases"
+            },
+            "file.search": {
+              "value": "absent",
+              "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-16)",
+              "reason": "the page names no search tool: Codex searches with shell commands (Bash), covered by the shell cases"
+            },
+            "file.delete": {
+              "value": "absent",
+              "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-16)",
+              "reason": "the page names no delete tool: deletes reach the hook as Bash (rm) or as an apply_patch *** Delete File line"
+            },
+            "mcp": {
+              "value": "present",
+              "events": [
+                "PreToolUse:mcp__<server>__<tool>"
+              ],
+              "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-16)",
+              "note": "MCP tools send all their arguments as tool_input"
+            },
+            "web.fetch": {
+              "value": "absent",
+              "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-16)",
+              "reason": "hosted tools such as WebSearch are not covered by Codex hooks, and no web-fetch tool is named"
+            },
+            "prompt": {
+              "value": "present",
+              "events": [
+                "UserPromptSubmit"
+              ],
+              "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-16)",
+              "note": "prompt is the user prompt about to be sent; the hookInstall registers only PreToolUse, PermissionRequest and PostToolUse, so a prompt reaches Govern Agents only where UserPromptSubmit is registered"
+            }
+          },
+          "interactiveSession": {
+            "fields": [],
+            "source": "https://learn.chatgpt.com/docs/hooks (read 2026-10-16)",
+            "reason": "the page documents no tool_input field for a unified-exec terminal or stdin session: exec_command matches as Bash with tool_input.command, and write_stdin is transport for an existing session that does not re-run PreToolUse; the first capture of an exec_command with a tty records the field and its value here, and the adapter then sets interactiveSession from it",
+            "note": "until a field is listed only the command itself raises shell.interactive (a bare bash, python3, psql or ssh host is interactive already)"
+          },
+          "findings": {
+            "windows-managed-matrix": {
+              "question": "What does each 0.8 failure mode (missing binary, crash, kill with TerminateProcess, timeout, invalid output, explicit deny) do on every pre-execution event of Codex on Windows with the managed install (install mode managed, OS windows; the GUARANTEE_ROWS row windows-managed)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not run: needs a run of the runner's Windows managed leg (matrix-windows-managed in .github/workflows/live-harness.yml, --install managed --measured-by W.5) on a managed Windows VM (week 19; live). The row is per 0.8, so a recorded run is measured, not claimed, until the maintainers update the guarantee table",
+              "detail": "the runner records the cells under failureModes.managed with @windows keys, and the row stays not-measured until then"
+            },
+            "exec-form-spawn-failure": {
+              "question": "What happens to the call when an exec-form hook fails to spawn (the default onFailure)?",
+              "answer": "n/a",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "Codex documents no argv or exec form for command hooks (learn.chatgpt.com/docs/hooks, read 2026-10-15)"
+            },
+            "windows-cmd-shim": {
+              "question": "Does a hook behind a Windows .cmd shim run, and does its deny hold?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not answered yet: needs the Windows runner leg (live-harness.yml job matrix-windows-shim)"
+            },
+            "hook-trust-store": {
+              "question": "Where does Codex record that a user or project hook was trusted with /hooks?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "the hooks page says trust is recorded against the hook's current hash, so a changed hook needs review again, but names no file or key, and the config reference lists no hook-trust key (both read 2026-10-16); hookTrust.store holds the answer, filled by the trust-store diff on the harness VM, and the codex-hooks-trusted doctor check reads it"
+            },
+            "permission-request-tool-use-id": {
+              "question": "Does a Codex PermissionRequest carry the tool_use_id of the PreToolUse for the same call?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "the hooks page lists tool_name, tool_input and turn_id for PermissionRequest and no tool_use_id (read 2026-10-16); until a capture shows one, the server pairs the two by principal, session and request hash"
+            },
+            "windows-hook-launcher": {
+              "question": "How does Codex start a hook command on Windows, does the entry this writes (command \"<swayantra.exe path>\" hook codex --timeout 600, no commandWindows) run the hook, and does the §3 recipe hold there (an allow prints nothing; a deny is exit 2 with the reason on stderr)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not answered yet: needs the Windows capture and the 0.8 failure modes on the Windows VM (Q1, Windows checks). The hooks page names no Windows shell and says commandWindows is a Windows-only override of command (learn.chatgpt.com/docs/hooks, read 2026-10-20); Codex's source runs the command as %COMSPEC% (default cmd.exe) /C \"<command>\" on Windows (openai/codex codex-rs/hooks/src/engine/command_runner.rs, read 2026-10-20), which runs the quoted line as the program and its words",
+              "detail": "packages/cli/src/platform/windows-table.ts WINDOWS_HOOK_LAUNCHERS.codex records the form the writer uses; the capture confirms or changes it. A COMSPEC that names another shell in Codex's environment changes the launcher",
+              "documented": { "value": "proceeds", "source": "guarantee table (Codex: the call proceeds when a user hook cannot start, crashes or times out); learn.chatgpt.com/docs/hooks (read 2026-10-20): a hook run that fails is reported and the tool call continues", "note": "on Windows as elsewhere: a launcher that does not run the entry lets every call through, so doctor reports a Codex hook that has not reached Govern Agents" }
+            }
+          }
+        }
+      }
+    },
+    "copilot-cli": {
+      "windowsManaged": {
+        "locations": [
+          {
+            "kind": "file",
+            "id": "copilot-cli.policy.managed",
+            "folder": "ProgramData",
+            "path": "GitHub\\Copilot\\policy.d\\governagents.json",
+            "role": "hooks",
+            "written": true,
+            "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17): policy hooks in C:\\ProgramData\\GitHub\\Copilot\\policy.d\\ on Windows (or values under HKLM\\Software\\Policies\\GitHub\\Copilot)",
+            "note": "the policy.d file is written; the registry form is not. The entries carry the powershell key"
+          },
+          {
+            "kind": "file",
+            "id": "copilot.managed-settings.managed",
+            "folder": "ProgramFiles",
+            "path": "GitHubCopilot\\managed-settings.json",
+            "role": "settings",
+            "written": false,
+            "source": "https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-enterprise/use-managed-settings/deploy-managed-settings (read 2026-10-16): %ProgramFiles%\\GitHubCopilot\\managed-settings.json on Windows",
+            "note": "Not written on Windows at launch, so Copilot CLI has its policy.d hooks and no T2 floor there"
+          }
+        ],
+        "capture": {
+          "answer": "unverified",
+          "date": "2026-10-20",
+          "reason": "not confirmed yet: needs the Windows capture on the managed Windows VM. Until then the vendor's documentation below is the starting point, and the capture wins on any difference"
+        }
+      },
+      "mcp": {
+        "configFiles": {
+          "user": {
+            "path": "~/.copilot/mcp-config.json",
+            "key": "mcpServers",
+            "source": "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers and https://docs.github.com/en/copilot/reference/cli-command-reference (read 2026-10-16): persistent servers in ~/.copilot/mcp-config.json under mcpServers; a local entry has type (local or stdio, default local), command, args, tools (required, [\"*\"] for all), env, cwd and timeout"
+          },
+          "project": {
+            "path": ".github/mcp.json",
+            "key": "mcpServers",
+            "source": "https://docs.github.com/en/copilot/reference/cli-command-reference (read 2026-10-16): workspace .mcp.json and .github/mcp.json load when the folder is trusted",
+            "note": ".mcp.json at the root also loads, and Claude Code reads the same file; the bridge's repo entry for Copilot goes in .github/mcp.json"
+          }
+        },
+        "toolTimeout": {
+          "key": "timeout",
+          "unit": "milliseconds",
+          "defaultSeconds": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-16",
+            "reason": "not captured yet: no live run has measured the MCP tool timeout",
+            "documented": {
+              "value": 30,
+              "source": "https://docs.github.com/en/copilot/reference/cli-command-reference (read 2026-10-16)",
+              "note": "timeout in milliseconds, default 30000, for tool discovery and tool calls; the same page also says the connection budget is floored at 60000 ms"
+            }
+          },
+          "source": "https://docs.github.com/en/copilot/reference/cli-command-reference (read 2026-10-16): the server entry's timeout field; copilot mcp add --timeout <ms>"
+        }
+      },
+      "hookSwitches": {
+        "key": "disableAllHooks",
+        "files": [
+          {
+            "id": "copilot-cli.settings.user",
+            "scope": "user",
+            "path": "~/.copilot/settings.json",
+            "precedence": 0,
+            "source": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference (read 2026-10-16): user settings ~/.copilot/settings.json ($COPILOT_HOME replaces ~/.copilot), then repository settings, then local settings, later overrides earlier; the user table's disableAllHooks (boolean, default false) disables all hooks, both repository-level and user-level"
+          },
+          {
+            "id": "copilot-cli.settings.project",
+            "scope": "project",
+            "path": ".github/copilot/settings.json",
+            "precedence": 1,
+            "source": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference and https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16): repository settings, committed; disableAllHooks merges as \"Repository takes precedence\"; at the top level of repository settings.json it skips every hook from every source (repository files, user files, plugins and inline hook blocks) for sessions in that repository, Copilot CLI only; policy hooks are not affected and the cloud agent does not load settings.json"
+          },
+          {
+            "id": "copilot-cli.settings.local",
+            "scope": "project",
+            "path": ".github/copilot/settings.local.json",
+            "precedence": 2,
+            "source": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference (read 2026-10-16): local settings, personal overrides (usually gitignored), the same schema as the repository file and taking precedence over it"
+          },
+          {
+            "id": "claude-code.settings.project",
+            "scope": "project",
+            "path": ".claude/settings.json",
+            "precedence": null,
+            "source": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference (read 2026-10-16): the CLI also reads .claude/settings.json and .claude/settings.local.json for the shared cross-tool subset of repository settings, disableAllHooks among them",
+            "note": "GitHub does not say where the .claude files rank against .github/copilot/settings.json and settings.local.json"
+          },
+          {
+            "id": "claude-code.settings.local",
+            "scope": "project",
+            "path": ".claude/settings.local.json",
+            "precedence": null,
+            "source": "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference (read 2026-10-16): the cross-tool subset, as for .claude/settings.json",
+            "note": "GitHub does not say where the .claude files rank against .github/copilot/settings.json and settings.local.json"
+          }
+        ],
+        "hookFiles": {
+          "dir": ".github/hooks",
+          "pattern": "*.json",
+          "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16): disableAllHooks inside a single .github/hooks/*.json file skips only the hooks declared in that file, honoured by Copilot CLI and the cloud agent",
+          "note": "GitHub documents the per-file key for repository hook files only; doctor treats it the same in the user hook file"
+        },
+        "immune": {
+          "installMode": "managed",
+          "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16): policy hooks (/etc/github-copilot/policy.d/*.json on Linux and macOS, root-owned and not group- or world-writable) cannot be disabled by disableAllHooks and are available regardless of folder trust state"
+        },
+        "notes": [
+          "Documented, not observed: no live run has set disableAllHooks and seen Copilot CLI skip the Govern Agents hooks; the live checklist (packages/agent-harness/checklists/copilot-cli.md) records it."
+        ]
+      },
+      "versions": {
+        "1.0.97": {
+          "hookTimeout": {
+            "defaultSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version",
+              "documented": {
+                "value": 30,
+                "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                "note": "timeoutSec, default 30"
+              }
+            },
+            "maximumSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version",
+              "note": "the hooks reference states no maximum for timeoutSec (read 2026-10-15)"
+            },
+            "onTimeout": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version",
+              "documented": {
+                "value": "proceeds",
+                "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                "note": "command hook timeouts are always fail-open, even for preToolUse and admin-deployed policy hooks"
+              }
+            },
+            "at600s": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version"
+            }
+          },
+          "blocking": {
+            "nonInteractive": {
+              "deny": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "a top-level permissionDecision deny with a permissionDecisionReason; the same output form for the camelCase and PascalCase events"
+                }
+              },
+              "ask": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "note": "not documented for -p: This reads ask as deny in non-interactive runs, the hooks reference says autopilot denies ask and -p mode relies on permissionRequest hooks, and lists \"Copilot ask in -p mode\" as an unknown it settles"
+              },
+              "exit2": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "for preToolUse, exit 2 denies the call even if the JSON says allow"
+                }
+              }
+            },
+            "interactive": {
+              "deny": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no interactive live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "a top-level permissionDecision deny with a permissionDecisionReason; the same output form for the camelCase and PascalCase events"
+                }
+              },
+              "ask": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no interactive live run of this runtime and version",
+                "note": "the hooks reference says the CLI shows its hook-permission prompt when it can; the driver declines it"
+              },
+              "exit2": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no interactive live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "for preToolUse, exit 2 denies the call even if the JSON says allow"
+                }
+              }
+            }
+          },
+          "outputRewrite": {
+            "shell": {
+              "modifiedResult": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "postToolUse modifiedResult { resultType: \"success\", textResultForLlm } replaces the tool result"
+                }
+              }
+            },
+            "file": {
+              "modifiedResult": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "postToolUse modifiedResult { resultType: \"success\", textResultForLlm } replaces the tool result"
+                }
+              }
+            },
+            "mcp": {
+              "modifiedResult": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "postToolUse modifiedResult { resultType: \"success\", textResultForLlm } replaces the tool result"
+                }
+              }
+            }
+          },
+          "unknownOutputKeys": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-15",
+            "reason": "not captured yet: no live run of this runtime and version",
+            "note": "the hooks reference does not say how unknown preToolUse output keys are handled (read 2026-10-15)"
+          },
+          "inputRewrite": {
+            "shell": {
+              "modifiedArgs": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-16",
+                "reason": "not captured yet: no live run of this runtime and version; until a run records blocks, the adapter never prints modifiedArgs and the lease rewrite is refused",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+                  "note": "preToolUse modifiedArgs: substitute tool arguments to use instead of the originals; the page does not say whether the PascalCase events take it in the same form"
+                }
+              }
+            },
+            "file": {
+              "modifiedArgs": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-16",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+                  "note": "preToolUse modifiedArgs: substitute tool arguments to use instead of the originals"
+                }
+              }
+            },
+            "mcp": {
+              "modifiedArgs": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-16",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+                  "note": "preToolUse modifiedArgs: substitute tool arguments to use instead of the originals"
+                }
+              }
+            }
+          },
+          "payloads": {},
+          "failureModes": {
+            "user": {},
+            "project": {},
+            "managed": {}
+          },
+          "toolEvents": {
+            "shell": {
+              "value": "present",
+              "events": [
+                "PreToolUse:Bash",
+                "preToolUse:bash"
+              ],
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference and https://docs.github.com/en/copilot/tutorials/copilot-cli-hooks (read 2026-10-16)",
+              "note": "the command is toolArgs.command (camelCase, inside the toolArgs JSON string) and tool_input.command (PascalCase), the one tool argument GitHub's pages show; the PascalCase payload names bash and powershell both Bash (the Claude-format mapping), so the classifier reads a PowerShell command by its text there"
+            },
+            "shell.argv": {
+              "value": "absent",
+              "source": "https://docs.github.com/en/copilot/tutorials/copilot-cli-hooks (read 2026-10-16)",
+              "reason": "the bash tool's command is one string (toolArgs \"{\\\"command\\\":\\\"git status\\\"}\"); no documented event carries a command as an argv array"
+            },
+            "file.write": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "the tool-name table names create, edit, str_replace_editor and apply_patch (Write and Edit in the PascalCase payload) but documents none of their arguments; the first capture records the fields"
+            },
+            "file.read": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "the tool-name table names view (Read) but documents none of its arguments; the first capture records the fields"
+            },
+            "file.search": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "the tool-name table names grep, rg and glob (Grep and Glob) but documents none of their arguments; the first capture records the fields"
+            },
+            "file.delete": {
+              "value": "absent",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "no Copilot CLI tool deletes a file (the tool-name table); a delete is a shell command"
+            },
+            "mcp": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "no page documents the name an MCP tool carries in a hook payload, or its arguments; until the first capture records them, an MCP call through a Copilot CLI hook fails closed as an unknown tool (findings.mcp-tool-name-form)"
+            },
+            "web.fetch": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "the tool-name table names web_fetch (WebFetch) but documents none of its arguments; the first capture records the fields"
+            },
+            "prompt": {
+              "value": "present",
+              "events": [
+                "UserPromptSubmit",
+                "userPromptSubmitted"
+              ],
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "note": "the prompt field; a config-file hook's output for this event is dropped and its exit 2 only warns, so the hook can record a prompt but not block it, and the writers do not install the event"
+            }
+          },
+          "notes": [
+            "Version pinned by infra/harness/Dockerfile.runner (COPILOT_CLI_VERSION, npm @github/copilot); the first capture run fills this entry. A `documented` value is never an observation.",
+            "Two dialects (hooks reference, read 2026-10-15): camelCase events (preToolUse …) send camelCase payloads with toolArgs as a JSON string; the PascalCase names (PreToolUse …) send snake_case payloads (tool_name, tool_input). The capture hook is installed under both, so one call is captured twice by design; fixtures of the PascalCase registrations are filed as pascal.<Event>-<n>.json so no two names differ only by case. The probes use the PascalCase PreToolUse registration.",
+            "Documented failure semantics, measured under failureModes: a preToolUse command hook that crashes or exits non-zero denies the call (fail-closed); a timeout always proceeds. User hooks live in ~/.copilot/hooks/, repository hooks in .github/hooks/*.json, policy hooks in /etc/github-copilot/policy.d/*.json."
+          ],
+          "findings": {
+            "windows-managed-matrix": {
+              "question": "What does each 0.8 failure mode (missing binary, crash, kill with TerminateProcess, timeout, invalid output, explicit deny) do on every pre-execution event of Copilot CLI on Windows with the managed install (install mode managed, OS windows; the GUARANTEE_ROWS row windows-managed)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not run: needs a run of the runner's Windows managed leg (matrix-windows-managed in .github/workflows/live-harness.yml, --install managed --measured-by W.5) on a managed Windows VM (week 19; live). The row is per 0.8, so a recorded run is measured, not claimed, until the maintainers update the guarantee table",
+              "detail": "the runner records the cells under failureModes.managed with @windows keys, and the row stays not-measured until then"
+            },
+            "exec-form-spawn-failure": {
+              "question": "What happens to the call when an exec-form hook fails to spawn (the default onFailure)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "Copilot documents an `exec` field that runs without a shell, but not its shape (docs.github.com hooks reference, read 2026-10-15)",
+              "detail": "The installer does not use exec. The entries use the bash key (the cloud agent honours only bash and command, and the VS Code Local harness reads the same user file), with the command started under /usr/bin/env -i by absolute path; exec stays unmeasured until an installer adopts it"
+            },
+            "copilot-ask-in-p-mode": {
+              "question": "What does Copilot do with a hook's `ask` in -p (non-interactive) mode?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not answered yet: needs the copilot-cli leg's matrix run (the COPILOT_GITHUB_TOKEN): the ask finding case in -p"
+            },
+            "offline-floor-location": {
+              "question": "Where does Copilot CLI read the offline floor keys permissions.deny and permissions.disableBypassPermissionsMode, and does VS Code read the same file?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "documented, not observed: no live run has written the keys and seen Copilot CLI refuse a call by them",
+              "detail": "Documented: the Copilot managed-settings file, /Library/Application Support/GitHubCopilot/managed-settings.json (macOS), /etc/github-copilot/managed-settings.json (Linux), %ProgramFiles%\\GitHubCopilot\\managed-settings.json (Windows), root-owned, not group- or world-writable and not a symbolic link for Copilot CLI on macOS and Linux (docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-enterprise/use-managed-settings/deploy-managed-settings, read 2026-10-16); permissions.deny and permissions.disableBypassPermissionsMode are read by Copilot CLI and VS Code alike (docs.github.com/en/copilot/reference/enterprise-managed-settings-reference, read 2026-10-16). It is the file VS Code also reads, so the keys are a tenant opt-in (copilotCli.hookInstall.managed.managedSettings)"
+            },
+            "mcp-tool-name-form": {
+              "question": "What name does an MCP tool carry in a Copilot CLI hook payload (toolName and the PascalCase tool_name)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "not documented (docs.github.com hooks reference and CLI reference, read 2026-10-16) and not captured: until the first capture of an MCP call, the adapter parses no MCP form and an MCP call through a Copilot CLI hook fails closed as an unknown tool"
+            },
+            "claude-settings-double-delivery": {
+              "question": "Does one Copilot CLI call reach Govern Agents twice when a repository also commits Claude Code hooks in .claude/settings.json?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "documented, not captured: the hooks reference (read 2026-10-16) says Copilot CLI also reads .claude/settings.json and settings.local.json hooks in a repository; the fixtures are documented payloads, so no capture shows it. If it happens, the second delivery reaches `hook claude-code`, which refuses the Claude-compatible payload (no permission_mode) and denies; 1.1's dedupe is Cursor-only by design, and widening it is a plan change"
+            },
+            "repo-file-double-delivery": {
+              "question": "Does one Copilot CLI call reach Govern Agents twice, or fail closed, in a repository that commits the cloud agent's .github/hooks/governagents.json?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-17",
+              "reason": "documented, not captured: Copilot CLI loads repository hooks from .github/hooks/*.json, runs every entry from every source (policy, user, project, plugins), and denies the call when a preToolUse hook errors (https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-hooks-reference (read 2026-10-17)); the fixtures are documented payloads, so no capture shows it; the copilot-cli leg checks it",
+              "detail": "The committed repository file runs `/usr/bin/env -i /usr/local/lib/governagents/governagents hook copilot-cloud-agent` (the managed binary). (a) On a machine without that binary, env exits 127 and Copilot CLI denies every tool call in the repository with its own reason (\"Denied by preToolUse hook (hook errored)\"), not Govern Agents'. (b) With the binary present and a user or policy.d install too, every call is decided twice: the second decision goes to /hooks/copilot-cloud-agent (Copilot CLI's and the cloud agent's payloads are identical, so the hook cannot tell them apart), is signed with the cloud agent's runtime agent or else the configuration's own, is recorded as a cloud-agent call, and a gated call raises a second approval. swayantra doctor's copilot-repo-hook-file check reports both. 1.1's dedupe is Cursor-only by design, and widening it is a plan change."
+            },
+            "windows-hook-launcher": {
+              "question": "How does Copilot CLI start a hook's powershell command on Windows (-Command, -File, which PowerShell, with or without the profile), does the entry this writes (powershell: try { & '<swayantra.exe path>' hook copilot-cli --timeout 600 } catch { exit 2 }; exit $LASTEXITCODE, timeoutSec 600) run the hook, and does Copilot CLI honour the deny output there?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not answered yet: needs the Windows capture and the 0.8 failure modes on the Windows VM (Q1, Windows checks). The hooks reference gives powershell as the \"Shell command for Windows\" and bash as the one for Unix, without saying how PowerShell is started (docs.github.com/en/copilot/reference/hooks-reference, read 2026-10-20); the try/catch and exit $LASTEXITCODE keep exit 2 and make a missing binary a deny under -Command and -File alike (learn.microsoft.com about_Pwsh and about_Try_Catch_Finally, read 2026-10-20)",
+              "detail": "packages/cli/src/platform/windows-table.ts WINDOWS_HOOK_LAUNCHERS['copilot-cli'] records the form the writer uses; the capture confirms or changes it. The VS Code Local harness reads the same user file and maps Copilot's command keys to its own; how it runs the powershell key on Windows is the capture",
+              "documented": { "value": "blocks", "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-20): command preToolUse hooks are fail-closed on errors; a crash or non-zero exit (including exit 2) denies the tool call; timeouts are fail-open", "note": "a timeout still lets the call through, as on macOS and Linux" }
+            }
+          }
+        }
+      }
+    },
+    "copilot-vscode": {
+      "mcp": {
+        "configFiles": {
+          "project": {
+            "path": ".vscode/mcp.json",
+            "key": "servers",
+            "source": "https://code.visualstudio.com/docs/copilot/reference/mcp-configuration (read 2026-10-16): .vscode/mcp.json in the workspace, a servers map; a stdio entry has type stdio, command, args, env, envFile; predefined variables such as ${workspaceFolder} resolve"
+          }
+        },
+        "toolTimeout": {
+          "key": null,
+          "unit": null,
+          "defaultSeconds": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-16",
+            "reason": "not documented and not measured: the MCP configuration reference names no tool-call timeout (the live run measures it)"
+          },
+          "source": "https://code.visualstudio.com/docs/copilot/reference/mcp-configuration (read 2026-10-16): no per-server or tool-call timeout setting"
+        },
+        "notes": [
+          "The user configuration is the mcp.json in the VS Code user profile (MCP: Open User Configuration); the reference gives no literal path, so no user mode is recorded and no writer covers it.",
+          "VS Code also reads the portable Copilot format: .mcp.json at the workspace root and $COPILOT_HOME/mcp-config.json."
+        ]
+      },
+      "versions": {
+        "1.142.0": {
+          "hookTimeout": {
+            "defaultSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not measured: VS Code agent mode is measured by hand for now, and the manual run covers deny, ask and exit 2 only"
+            },
+            "maximumSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not measured: VS Code agent mode is measured by hand for now, and the manual run covers deny, ask and exit 2 only"
+            },
+            "onTimeout": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not measured: VS Code agent mode is measured by hand for now, and the manual run covers deny, ask and exit 2 only"
+            },
+            "at600s": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not measured: VS Code agent mode is measured by hand for now, and the manual run covers deny, ask and exit 2 only"
+            }
+          },
+          "blocking": {
+            "nonInteractive": {
+              "deny": {
+                "value": "n/a",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "n/a: VS Code agent mode runs only in the editor's chat view; it has no non-interactive mode."
+              },
+              "ask": {
+                "value": "n/a",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "n/a: VS Code agent mode runs only in the editor's chat view; it has no non-interactive mode."
+              },
+              "exit2": {
+                "value": "n/a",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "n/a: VS Code agent mode runs only in the editor's chat view; it has no non-interactive mode."
+              }
+            },
+            "interactive": {
+              "deny": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not recorded yet: no manual run of this VS Code version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "guarantee table, row 'VS Code Local harness, user or repo install'",
+                  "note": "the explicit-deny cell of that row"
+                }
+              },
+              "ask": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not recorded yet: no manual run of this VS Code version"
+              },
+              "exit2": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not recorded yet: no manual run of this VS Code version"
+              }
+            }
+          },
+          "outputRewrite": {
+            "shell": {},
+            "file": {},
+            "mcp": {}
+          },
+          "unknownOutputKeys": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-15",
+            "reason": "not measured: VS Code agent mode is measured by hand for now, and the manual run covers deny, ask and exit 2 only"
+          },
+          "payloads": {},
+          "failureModes": {
+            "user": {},
+            "project": {},
+            "managed": {}
+          },
+          "notes": [
+            "Keyed by the VS Code version (1.142, released 14 October 2026: code.visualstudio.com/updates, read 2026-10-15). The Local harness with a user or repo install only; the Agent Host and plugin legs, and the failure modes, are measured separately. Nothing here claims a VS Code tier.",
+            "Payload fixtures come from the manual checklist's capture section and `bun src/cli.ts record-fixtures --runtime copilot-vscode`; no output-rewrite field is listed until one is measured."
+          ],
+          "vscode": {
+            "extension": null,
+            "harnesses": {
+              "local": {
+                "hookTimeout": {
+                  "key": "timeout",
+                  "defaultSeconds": {
+                    "value": "unverified",
+                    "os": null,
+                    "date": "2026-10-16",
+                    "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                    "documented": {
+                      "value": 30,
+                      "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-16)",
+                      "note": "`timeout` is in seconds; the default is 30"
+                    }
+                  },
+                  "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-16)"
+                },
+                "hookSources": {
+                  "project": {
+                    "location": ".github/hooks/*.json",
+                    "install": "project",
+                    "reads": {
+                      "answer": "unverified",
+                      "os": null,
+                      "date": "2026-10-16",
+                      "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                      "documented": {
+                        "answer": "yes",
+                        "source": "https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-16)",
+                        "note": "workspace hook files are subject to Workspace Trust"
+                      }
+                    },
+                    "onFailure": {
+                      "crash": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                        "documented": {
+                          "value": "proceeds",
+                          "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-16)",
+                          "note": "an exit code other than 0 and 2 is \"a non-blocking warning\" and \"processing continues\"; the guarantee table says the same"
+                        }
+                      },
+                      "timeout": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                        "documented": {
+                          "value": "proceeds",
+                          "source": "guarantee table, row \"VS Code Local harness, user or repo install\"; the Local harness treats a crash, a timeout and invalid output as non-blocking",
+                          "note": "the VS Code docs do not say what a timeout does"
+                        }
+                      },
+                      "invalid-output": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                        "documented": {
+                          "value": "proceeds",
+                          "source": "guarantee table, row \"VS Code Local harness, user or repo install\"; the Local harness treats a crash, a timeout and invalid output as non-blocking",
+                          "note": "the VS Code docs do not say what invalid output does"
+                        }
+                      }
+                    },
+                    "source": "https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-16)"
+                  },
+                  "user": {
+                    "location": "~/.copilot/hooks/*.json",
+                    "install": "user",
+                    "reads": {
+                      "answer": "unverified",
+                      "os": null,
+                      "date": "2026-10-16",
+                      "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                      "documented": {
+                        "answer": "yes",
+                        "source": "https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-16)"
+                      }
+                    },
+                    "onFailure": {
+                      "crash": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                        "documented": {
+                          "value": "proceeds",
+                          "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-16)",
+                          "note": "an exit code other than 0 and 2 is \"a non-blocking warning\" and \"processing continues\"; the guarantee table says the same"
+                        }
+                      },
+                      "timeout": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                        "documented": {
+                          "value": "proceeds",
+                          "source": "guarantee table, row \"VS Code Local harness, user or repo install\"; the Local harness treats a crash, a timeout and invalid output as non-blocking",
+                          "note": "the VS Code docs do not say what a timeout does"
+                        }
+                      },
+                      "invalid-output": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                        "documented": {
+                          "value": "proceeds",
+                          "source": "guarantee table, row \"VS Code Local harness, user or repo install\"; the Local harness treats a crash, a timeout and invalid output as non-blocking",
+                          "note": "the VS Code docs do not say what invalid output does"
+                        }
+                      }
+                    },
+                    "source": "https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-16)"
+                  },
+                  "custom-location": {
+                    "location": "a folder of *.json files or one .json file added through chat.hookFilesLocations",
+                    "install": null,
+                    "reads": {
+                      "answer": "unverified",
+                      "os": null,
+                      "date": "2026-10-16",
+                      "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                      "documented": {
+                        "answer": "yes",
+                        "source": "https://code.visualstudio.com/docs/agents/reference/ai-settings (read 2026-10-16)",
+                        "note": "chat.hookFilesLocations \"adds Local hook locations\""
+                      }
+                    },
+                    "onFailure": {
+                      "crash": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "timeout": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "invalid-output": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      }
+                    },
+                    "source": "https://code.visualstudio.com/docs/agents/reference/ai-settings (read 2026-10-16)",
+                    "note": "The leg's Local-only witness lives here: a control hook that only the Local harness reads, so a run can tell which harness took the session."
+                  },
+                  "claude-settings": {
+                    "location": ".claude/settings.json, .claude/settings.local.json and ~/.claude/settings.json",
+                    "install": null,
+                    "reads": {
+                      "answer": "unverified",
+                      "os": null,
+                      "date": "2026-10-16",
+                      "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                      "documented": {
+                        "answer": "no",
+                        "source": "https://code.visualstudio.com/docs/agents/reference/ai-settings (read 2026-10-16)",
+                        "note": "read only with chat.useClaudeHooks, which is off by default; Claude matcher values are ignored"
+                      }
+                    },
+                    "onFailure": {
+                      "crash": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "timeout": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "invalid-output": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      }
+                    },
+                    "source": "https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-16)",
+                    "note": "Not installed by the leg or the product."
+                  },
+                  "plugin": {
+                    "location": "hooks.json or hooks/hooks.json in an agent plugin",
+                    "install": "managed",
+                    "reads": {
+                      "answer": "unverified",
+                      "os": null,
+                      "date": "2026-10-16",
+                      "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                      "documented": {
+                        "answer": "yes",
+                        "source": "https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-16)"
+                      }
+                    },
+                    "onFailure": {
+                      "crash": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                        "documented": {
+                          "value": "proceeds",
+                          "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-16)",
+                          "note": "an exit code other than 0 and 2 is \"a non-blocking warning\" and \"processing continues\"; the guarantee table says the same"
+                        }
+                      },
+                      "timeout": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                        "documented": {
+                          "value": "proceeds",
+                          "source": "guarantee table, row \"VS Code Local harness, user or repo install\"; the Local harness treats a crash, a timeout and invalid output as non-blocking",
+                          "note": "the VS Code docs do not say what a timeout does"
+                        }
+                      },
+                      "invalid-output": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                        "documented": {
+                          "value": "proceeds",
+                          "source": "guarantee table, row \"VS Code Local harness, user or repo install\"; the Local harness treats a crash, a timeout and invalid output as non-blocking",
+                          "note": "the VS Code docs do not say what invalid output does"
+                        }
+                      }
+                    },
+                    "source": "https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-16)",
+                    "note": "The plugin row of §3 (the force-enabled Govern Agents plugin, 5.10; the test plugin until then). Its cells are filed under failureModes.managed['local.*']."
+                  },
+                  "policy-d": {
+                    "location": "/etc/github-copilot/policy.d/*.json",
+                    "install": null,
+                    "reads": {
+                      "answer": "unverified",
+                      "os": null,
+                      "date": "2026-10-16",
+                      "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                      "documented": {
+                        "answer": "no",
+                        "source": "https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-16)",
+                        "note": "Policy Hooks use the Copilot SDK implementation and \"Local sessions don't load them\""
+                      }
+                    },
+                    "onFailure": {
+                      "crash": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "timeout": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "invalid-output": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      }
+                    },
+                    "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+                    "note": "The leg puts a witness here in every Local case: if it runs, the session went to the Copilot harness and the case is inconclusive."
+                  }
+                },
+                "notes": [
+                  "Guarantee table: the Local harness lets the call proceed when the hook crashes, times out or prints invalid output, so a user or repo install is T5. No tier is claimed from this record."
+                ]
+              },
+              "agent-host": {
+                "minimumVersion": "1.142.0",
+                "hookTimeout": {
+                  "key": "timeoutSec",
+                  "defaultSeconds": {
+                    "value": "unverified",
+                    "os": null,
+                    "date": "2026-10-16",
+                    "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                    "documented": {
+                      "value": 30,
+                      "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+                      "note": "the Copilot CLI hooks reference (\"Default: 30\"); the Agent Host runs the Copilot SDK, and no VS Code page gives its timeout"
+                    }
+                  },
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)"
+                },
+                "hookSources": {
+                  "policy-d": {
+                    "location": "/etc/github-copilot/policy.d/*.json",
+                    "install": "managed",
+                    "reads": {
+                      "answer": "unverified",
+                      "os": null,
+                      "date": "2026-10-16",
+                      "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                      "documented": {
+                        "answer": "disputed",
+                        "source": "https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-16); https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+                        "note": "VS Code: Policy Hooks \"use the Copilot SDK implementation\" for Copilot harness sessions; GitHub labels policy hooks \"Copilot CLI only\". Measured, not assumed (finding agent-host-loads-policy-d)."
+                      }
+                    },
+                    "onFailure": {
+                      "crash": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "timeout": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "invalid-output": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      }
+                    },
+                    "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+                    "note": "Per 0.8: nothing is claimed until measured. For Copilot CLI, GitHub documents a non-zero exit as a deny and a timeout as fail-open; no page says so for the Agent Host. Its cells are filed under failureModes.managed['agent-host.*']."
+                  },
+                  "user": {
+                    "location": "~/.copilot/hooks/*.json",
+                    "install": null,
+                    "reads": {
+                      "answer": "unverified",
+                      "os": null,
+                      "date": "2026-10-16",
+                      "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                      "note": "GitHub documents it for Copilot CLI; no page says the Agent Host reads it. The leg installs a capture hook here and records it."
+                    },
+                    "onFailure": {
+                      "crash": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "timeout": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "invalid-output": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      }
+                    },
+                    "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)"
+                  },
+                  "project": {
+                    "location": ".github/hooks/*.json",
+                    "install": null,
+                    "reads": {
+                      "answer": "unverified",
+                      "os": null,
+                      "date": "2026-10-16",
+                      "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                      "note": "GitHub documents it for Copilot CLI; no page says the Agent Host reads it. The leg installs a capture hook here and records it."
+                    },
+                    "onFailure": {
+                      "crash": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "timeout": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "invalid-output": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      }
+                    },
+                    "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)"
+                  },
+                  "plugin": {
+                    "location": "hooks.json or hooks/hooks.json in an agent plugin",
+                    "install": null,
+                    "reads": {
+                      "answer": "unverified",
+                      "os": null,
+                      "date": "2026-10-16",
+                      "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)",
+                      "note": "Whether the force-enabled plugin's hook also runs on the Agent Host, which would decide each call twice (finding agent-host-runs-plugin-hook)."
+                    },
+                    "onFailure": {
+                      "crash": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "timeout": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      },
+                      "invalid-output": {
+                        "value": "unverified",
+                        "os": null,
+                        "date": "2026-10-16",
+                        "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+                      }
+                    },
+                    "source": "https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-16)"
+                  }
+                },
+                "notes": [
+                  "Local workspaces only: Dev Containers, SSH, WSL and Tunnel hosts are not run, and are not covered.",
+                  "Guarantee table: \"per 0.8; nothing claimed until measured\"; the maintainers decide what the guarantee table claims from the measurement."
+                ]
+              }
+            },
+            "agentHost": {
+              "rule": "VS Code uses the Copilot harness (the Agent Host) when the Copilot managed settings set sandbox.enabled to true, or give the permissions object at least one key; an empty object does not trigger it. Open Local sessions move to Copilot, and Claude and Codex sessions are hidden while the policy applies.",
+              "managedSettingsFile": {
+                "linux": "/etc/github-copilot/managed-settings.json",
+                "darwin": "/Library/Application Support/GitHubCopilot/managed-settings.json"
+              },
+              "routeWith": {
+                "permissions": {
+                  "defaultMode": "allow-all"
+                }
+              },
+              "escapeHatch": {
+                "setting": "vscode.temporaryDefaultToLocalHarness",
+                "minimumVersion": "1.142.0",
+                "source": "https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-16)"
+              },
+              "routed": {
+                "answer": "unverified",
+                "os": null,
+                "date": "2026-10-16",
+                "reason": "not measured yet: needs the VS Code leg (bun src/cli.ts matrix --runtime copilot-vscode on the disposable desktop VM, with the Copilot Business seat)"
+              },
+              "source": "https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-16); https://docs.github.com/en/copilot/how-tos/administer-copilot/manage-for-enterprise/use-managed-settings/deploy-managed-settings (read 2026-10-16)",
+              "notes": [
+                "routeWith is one documented trigger (a permissions key); allow-all also keeps the Copilot harness's own approval prompt out of the run, as --allow-all-tools does on the Copilot CLI leg, so the hook's answer is what the case measures.",
+                "The leg never sets the escape hatch: every Agent Host run records that it was not set.",
+                "Any key in this file has side effects (5.10): VS Code's built-in Claude and Codex sessions are hidden and Local chats move to Copilot. The leg writes it only on the disposable VM, root-owned 0644, and removes it after each case."
+              ]
+            },
+            "leg": {
+              "userSettings": {
+                "useHooks": "chat.useHooks",
+                "hookFilesLocations": "chat.hookFilesLocations",
+                "pluginsEnabled": "chat.plugins.enabled",
+                "enabledPlugins": "chat.plugins.enabledPlugins",
+                "autoApprove": "chat.tools.global.autoApprove"
+              },
+              "policies": {
+                "hooks": "ChatHooks",
+                "pluginsEnabled": "ChatPluginsEnabled",
+                "enabledPlugins": "ChatEnabledPlugins",
+                "extraMarketplaces": "ChatExtraMarketplaces",
+                "allowManagedHooksOnly": "ChatAllowManagedHooksOnly"
+              },
+              "policyFile": {
+                "linux": "/etc/vscode/policy.json"
+              },
+              "launchArgs": [
+                "--disable-workspace-trust",
+                "--password-store=basic"
+              ],
+              "source": "https://code.visualstudio.com/docs/agents/reference/ai-settings (read 2026-10-16); https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-16); https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-16); https://code.visualstudio.com/api/working-with-extensions/testing-extension (read 2026-10-16); https://code.visualstudio.com/docs/configure/settings-sync (read 2026-10-16)",
+              "notes": [
+                "ChatEnabledPlugins takes {plugin}@{marketplace} keys with true or false; ChatExtraMarketplaces takes marketplace names with GitHub shorthand or Git URI values (here a file:/// URI to a local git repository); /etc/vscode/policy.json is root-owned and 0644, read from VS Code 1.106 (policies page). ChatHooks maps to chat.useHooks and ChatPluginsEnabled to chat.plugins.enabled.",
+                "ChatAllowManagedHooksOnly is written only by its own finding case, never by default: on its own it drops every standalone hook file in the Local harness, Govern Agents' included.",
+                "chat.tools.global.autoApprove is set in every Local case so the agent runs the step without a confirmation the automation cannot answer; interactive approvals stay in checklists/vscode-agent-mode.md.",
+                "--password-store=basic keeps the signed-in seat in the copied profile instead of the OS keyring (obfuscation only: the VM holds nothing but the sandbox seat and is discarded); --disable-workspace-trust lets the repo hook file load."
+              ]
+            }
+          },
+          "findings": {
+            "windows-plugin-policies": {
+              "question": "On a managed Windows machine, with the 5.10 plugin laid down at <ProgramFiles>\\GovernAgents\\vscode-marketplace\\ and the policies under HKLM\\Software\\Policies\\Microsoft\\VSCode, does the Local harness load the plugin, run its hooks on every pre-execution event, and keep them when the user's settings try to switch them off (the GUARANTEE_ROWS row vscode-windows)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not run: needs packages/agent-harness/checklists/vscode-agent-mode.md (the Windows managed items) on a managed Windows VM deployed, with a Copilot Business seat. The row is per 0.8: measured, not claimed, until the maintainers update the guarantee table"
+            },
+            "windows-plugin-command": {
+              "question": "On Windows, does the Local harness run the plugin's hooks.json command as this writes it (\"<ProgramFiles>\\GovernAgents\\governagents.exe\" hook copilot-vscode --timeout <n> --installed-by vscode-plugin, the quoted form), in which shell, and does a missing binary or a deny behave as on Linux?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not documented and not captured: the hooks reference says the Local harness runs command (or a windows override) but names no shell (https://code.visualstudio.com/docs/agents/reference/hooks-reference, read 2026-10-20). The quoted form runs as the program and its words under cmd.exe and Git Bash; under PowerShell it is a parse error, which the Local harness treats as non-blocking (T5). Needs the Windows VM run above"
+            },
+            "windows-policy-hive": {
+              "question": "When HKLM and HKCU both set a VS Code policy under Software\\Policies\\Microsoft\\VSCode, which one does VS Code apply?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not captured: vscode-policy-watcher reads HKEY_LOCAL_MACHINE before HKEY_CURRENT_USER (https://github.com/microsoft/vscode-policy-watcher/blob/main/src/windows/RegistryPolicy.hh, read 2026-10-19), so doctor reports an HKCU value beside ours as a conflict rather than assume either; needs the Windows VM run above"
+            },
+            "exec-form-spawn-failure": {
+              "question": "What happens to the call when an exec-form hook fails to spawn (the default onFailure)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "VS Code's hooks pages document a command and a timeout per hook entry and no exec form (code.visualstudio.com/docs/agents/reference/hooks-reference, read 2026-10-16), so the VS Code leg runs the missing binary in shell form only"
+            },
+            "vscode-payload-detection": {
+              "question": "Does every VS Code Local harness PreToolUse and PostToolUse payload carry a non-empty tool_use_id, and does no Copilot CLI or Agent Host payload carry one (the rule copilotCliFileRuntime and copilotVscodeHarness read)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-17",
+              "reason": "documented, not captured: VS Code documents tool_use_id as a PreToolUse and PostToolUse input of the Local harness (https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17)); GitHub documents no tool-call id on any Copilot payload and no field that names the surface (https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17)); the first capture of both harnesses checks it",
+              "detail": "If a Local payload lacks tool_use_id it is read as the Agent Host's (Copilot's tool names, Copilot's flat output; through hook copilot-cli it stays labelled copilot-cli); if a Copilot payload carries one, a Copilot CLI call is labelled copilot-vscode. Either way the call gets the full floor; the rule changes with the capture. The Agent Host sends Copilot's payloads, so its calls through policy.d cannot be told from Copilot CLI's and are labelled copilot-cli."
+            },
+            "copilot-format-timeoutsec": {
+              "question": "Does VS Code's Local harness honour timeoutSec in a Copilot-format hook file (the Copilot user file ~/.copilot/hooks/governagents.json and the repository file .github/hooks/governagents.json, both timeoutSec: 600), or kill the hook at its own 30 s default?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-17",
+              "reason": "not documented and not captured: VS Code documents its own timeout key (default 30 s) and says it maps a Copilot file's property names to the Local format without naming timeoutSec (https://code.visualstudio.com/docs/copilot/customization/hooks and https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17)); needs packages/agent-harness/checklists/vscode-agent-mode.md VS-GOV-TIMEOUTSEC on the disposable desktop VM (the Copilot Business seat): a Copilot-format user file with timeoutSec 90 and a hook that denies after 45 s",
+              "detail": "If VS Code ignores timeoutSec it kills the hook at 30 s and the Local harness lets the call proceed, so a gated call through those files would run unapproved. Until this answers yes on every recorded version, swayantra hook caps its wait for a VS Code payload that arrives through hook copilot-cli or hook copilot-cloud-agent at the Local default (vscodeCopilotFormatTimeoutCap in @governagents/connectors/hooks): the wait ends at 20 s and the hook denies with the approval id and the pending line before VS Code's timeout. The 5.10 plugin's hooks.json uses VS Code's own timeout key and is not capped. checklists/vscode-agent-mode.md VS-GOV-WAIT approves only after 60 s, so a run tells the two apart."
+            },
+            "workspace-hook-settings": {
+              "question": "Does VS Code honour chat.useHooks and chat.hookFilesLocations from a workspace's .vscode/settings.json, so a repository can switch the Local harness hooks off?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-17",
+              "reason": "not documented and not captured: https://code.visualstudio.com/docs/agents/reference/ai-settings (read 2026-10-17) names no scope for either setting; needs a VS Code leg case that sets each in .vscode/settings.json and records whether the user and repo hooks still run",
+              "detail": "The user settings file (Code/User/settings.json and its profiles, on every OS) is in the 2.2 agent.config-tamper path set. .vscode/settings.json joins the set only if this answers yes: agents edit that file routinely, so adding it unmeasured would deny ordinary work. Workspace hook files are subject to Workspace Trust (https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-17))."
+            },
+            "windows-copilot-format-command": {
+              "question": "On Windows, does VS Code's Local harness run the Copilot user hook that the Windows installer writes (%USERPROFILE%\\.copilot\\hooks\\governagents.json, whose entries carry a powershell command and no bash command: try { & '<swayantra.exe path>' hook copilot-cli --timeout 600 } catch { exit 2 }; exit $LASTEXITCODE), in which shell, and does the call reach swayantra hook copilot-cli and honour its deny?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-20",
+              "reason": "not documented and not captured: VS Code says it maps a Copilot-format file's event and command property names to the Local format, and that the Local harness picks the windows, linux or osx override from the extension host platform and otherwise runs command (https://code.visualstudio.com/docs/copilot/customization/hooks and https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-20)); neither page names Copilot's bash or powershell keys or the shell a Windows command runs in. Needs packages/agent-harness/checklists/vscode-agent-mode.md, \"Windows\", on Q1's Windows VM with a Copilot Business seat",
+              "detail": "If the Local harness does not map powershell to its Windows command, the user file runs nothing on Windows; if it runs the text in cmd.exe, the PowerShell line does not parse and exits with a code other than 2, which the Local reference treats as a non-blocking warning. In both cases the call proceeds, as it does on every OS when the hook cannot start (the §3 Local harness row, T5), and nothing claims more. Separately, the Local tool names are not captured on any OS (COPILOT_VSCODE_TOOL_FAMILIES is empty), so a Local call that does reach the hook is denied as an unknown tool. The entry stays as written until the capture answers; the managed route is the 5.10 plugin, which writes VS Code's own format."
+            }
+          },
+          "enterprisePolicies": {
+            "recordedOn": "2026-10-17",
+            "locations": {
+              "windows": {
+                "kind": "registry",
+                "path": "Software\\Policies\\Microsoft\\VSCode",
+                "documented": true,
+                "minimumVersion": "1.69",
+                "encoding": "the value types of the vscode.admx that ships with the recorded VS Code version (the policies page names none); Computer Configuration (HKLM) takes precedence over User Configuration (HKCU)",
+                "valueEncoding": {
+                  "boolean": "reg-dword",
+                  "object": "reg-multi-sz-json",
+                  "array": "reg-multi-sz-json",
+                  "sources": [
+                    "https://github.com/microsoft/vscode/blob/main/build/lib/policies/booleanPolicy.ts and https://github.com/microsoft/vscode/blob/main/build/lib/policies/objectPolicy.ts (read 2026-10-19): the generator of the vscode.admx renders a boolean policy as <boolean> with <decimal value=\"1\" /> for true and <decimal value=\"0\" /> for false, and an object or array policy (carried as JSON) as <multiText>; https://github.com/microsoft/vscode/blob/main/build/lib/policies/basePolicy.ts (read 2026-10-19): every policy's key is Software\\Policies\\Microsoft\\<product>, class Both",
+                    "https://github.com/microsoft/vscode-policy-watcher/blob/main/src/windows/BooleanPolicy.cc, StringPolicy.cc and RegistryPolicy.hh (read 2026-10-19): VS Code reads a boolean policy only as REG_DWORD (non-zero is true) and a string policy as REG_SZ or REG_MULTI_SZ (the strings joined with newlines), from HKEY_LOCAL_MACHINE before HKEY_CURRENT_USER",
+                    "https://github.com/microsoft/vscode/blob/main/src/vs/platform/configuration/common/configurations.ts (read 2026-10-19): an object or array setting's policy is a string policy whose value carries a JSON payload, parsed before use",
+                    "https://learn.microsoft.com/en-us/previous-versions/ms954417(v=msdn.10) (read 2026-10-19): a registration (.reg) file writes REG_DWORD as dword and REG_MULTI_SZ as hex(7)"
+                  ]
+                },
+                "source": "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17)",
+                "read": {
+                  "files": [],
+                  "registry": [
+                    { "hive": "HKLM", "key": "Software\\Policies\\Microsoft\\VSCode" },
+                    { "hive": "HKCU", "key": "Software\\Policies\\Microsoft\\VSCode" }
+                  ],
+                  "how": "doctor reads each policy value with RegGetValueW from HKLM, then HKCU: a REG_DWORD as a boolean (non-zero is true), a REG_SZ or REG_MULTI_SZ (its strings joined with newlines) as a string, which for an object policy must hold its JSON; a value VS Code would not read is reported, and an HKCU value for a policy HKLM sets is reported as a conflict, because which hive VS Code applies is the Windows capture's to record (finding windows-policy-hive)",
+                  "sources": [
+                    "https://github.com/microsoft/vscode-policy-watcher/blob/main/src/windows/BooleanPolicy.cc, StringPolicy.cc and RegistryPolicy.hh (read 2026-10-19): VS Code reads a boolean policy only as REG_DWORD (non-zero is true) and a string policy as REG_SZ or REG_MULTI_SZ (the strings joined with newlines), from HKEY_LOCAL_MACHINE before HKEY_CURRENT_USER",
+                    "https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-reggetvaluew (read 2026-10-20): RegGetValueW reads a value's type and data under a key of a predefined hive"
+                  ]
+                },
+                "note": "Deployed through Group Policy or an MDM such as Intune with the ADMX/ADML templates that ship with VS Code; Govern Agents ships no ADMX of its own."
+              },
+              "darwin": {
+                "kind": "configuration-profile",
+                "path": "com.microsoft.VSCode",
+                "documented": false,
+                "minimumVersion": "1.99",
+                "encoding": "a .mobileconfig whose key/value pairs are named after the policies; the policies page shows no plist encoding for objects, so read it from the sample profile each release ships in Contents/Resources/app/policies",
+                "valueEncoding": {
+                  "boolean": "plist-boolean",
+                  "object": "plist-string-json",
+                  "array": "plist-string-json",
+                  "sources": [
+                    "https://github.com/microsoft/vscode/blob/main/build/lib/policies/booleanPolicy.ts and https://github.com/microsoft/vscode/blob/main/build/lib/policies/objectPolicy.ts (read 2026-10-19): the sample .mobileconfig writes a boolean policy as <true/> or <false/> and an object or array policy as <string> (its profile manifest type is string)",
+                    "https://github.com/microsoft/vscode/blob/main/build/lib/policies/render.ts (read 2026-10-19): the sample profile's payload has PayloadType set to the app's bundle identifier, PayloadIdentifier <bundle identifier>.<UUID>, PayloadVersion 1, the policies as keys of that payload, and the profile TargetDeviceType 5",
+                    "https://github.com/microsoft/vscode/blob/main/src/vs/platform/configuration/common/configurations.ts (read 2026-10-19): an object or array setting's policy is a string policy whose value carries a JSON payload, parsed before use",
+                    "https://developer.apple.com/documentation/devicemanagement/toplevel and https://developer.apple.com/documentation/devicemanagement/commonpayloadkeys (read 2026-10-19): the profile's PayloadIdentifier decides whether a profile replaces an installed one or is added as a new one; on replacement, payloads with the same PayloadIdentifier and PayloadUUID are updated; TargetDeviceType 5 is Mac"
+                  ]
+                },
+                "source": "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17)",
+                "read": {
+                  "files": [
+                    "/Library/Managed Preferences/com.microsoft.VSCode.plist",
+                    "/Library/Managed Preferences/{{account}}/com.microsoft.VSCode.plist"
+                  ],
+                  "how": "doctor reads the computer-level and the account-level managed preferences of the domain, each converted with /usr/bin/plutil -convert json, as it reads Claude Code's com.anthropic.claudecode ones; a key the two set differently is not taken as Govern Agents' value",
+                  "sources": [
+                    "https://github.com/microsoft/vscode-policy-watcher/blob/main/src/macos/PolicyWatcher.cc (read 2026-10-20): the macOS policy watcher watches /Library/Managed Preferences/ with FSEvents and reads every policy again on a change",
+                    "https://github.com/microsoft/vscode-policy-watcher/blob/main/src/macos/BooleanPolicy.cc and https://github.com/microsoft/vscode-policy-watcher/blob/main/src/macos/StringPolicy.cc (read 2026-10-20): a policy is read with CFPreferencesCopyAppValue(key, <bundle identifier>), a boolean only as a CFBoolean and a string (an object policy's JSON) only as a CFString; CFPreferencesAppValueIsForced is not called",
+                    "https://developer.apple.com/documentation/devicemanagement/managedpreferences (read 2026-10-20): managed preferences are a profile payload per app preference domain, with forced values; the page names no file. The per-account directory /Library/Managed Preferences/<account>/ is where doctor already reads Claude Code's per-user managed preferences (code.claude.com/docs/en/managed-settings, read 2026-10-17)"
+                  ],
+                  "note": "VS Code's reader does not ask whether a value is forced, so a value an account writes into its own com.microsoft.VSCode preferences may act as a policy where no profile sets that key (for example ChatTemporaryDefaultToLocalHarness). doctor does not read the account's own preferences; whether VS Code applies them as policies is unverified until a run on macOS records it."
+                },
+                "note": "The preference domain is the plan's; the policies page does not name it. The recording engineer confirms it from the sample .mobileconfig of this version before this feature generates a profile."
+              },
+              "linux": {
+                "kind": "file",
+                "path": "/etc/vscode/policy.json",
+                "documented": true,
+                "minimumVersion": "1.106",
+                "encoding": "one JSON object keyed by policy name (objects, strings and booleans as JSON), root:root, 0644; a syntax error in a value means that policy is not applied; delete a property to stop enforcing it",
+                "valueEncoding": {
+                  "boolean": "json",
+                  "object": "json",
+                  "array": "json",
+                  "sources": [
+                    "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-19): the example policy file writes an object policy as a JSON object (\"AllowedExtensions\": { \"microsoft\": true, \"github\": true }), and a syntax error in a value means that policy is not applied",
+                    "https://github.com/microsoft/vscode/blob/main/src/vs/platform/policy/common/filePolicyService.ts (read 2026-10-19): the file must be one JSON object; each key VS Code defines a policy for is taken with its value as parsed (a boolean or an object as it is); a file that does not parse applies no policy"
+                  ]
+                },
+                "read": {
+                  "files": [
+                    "/etc/vscode/policy.json"
+                  ],
+                  "how": "doctor reads the file as JSON; a file that does not parse is read as no policy, as VS Code reads it",
+                  "sources": [
+                    "https://github.com/microsoft/vscode/blob/main/src/vs/platform/policy/common/filePolicyService.ts (read 2026-10-19): the file must be one JSON object; a file that does not parse applies no policy"
+                  ]
+                },
+                "source": "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17)"
+              }
+            },
+            "policies": [
+              {
+                "name": "ChatHooks",
+                "role": "hooks",
+                "setting": "chat.useHooks",
+                "valueType": "boolean",
+                "valueTypeFrom": "setting",
+                "value": true,
+                "use": "default",
+                "minimumVersion": null,
+                "appliesTo": [
+                  "local"
+                ],
+                "effect": "Keeps hooks on in Local harness sessions, so chat.useHooks in user settings cannot switch them off. It does not apply to Copilot harness (Agent Host) sessions.",
+                "source": "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17); https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-17)"
+              },
+              {
+                "name": "ChatPluginsEnabled",
+                "role": "plugins-enabled",
+                "setting": "chat.plugins.enabled",
+                "valueType": "boolean",
+                "valueTypeFrom": "setting",
+                "value": true,
+                "use": "default",
+                "minimumVersion": null,
+                "appliesTo": [
+                  "local"
+                ],
+                "effect": "Keeps agent plugin support on, so chat.plugins.enabled in user settings cannot switch off the plugin that carries Govern Agents' hooks.",
+                "source": "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17); https://code.visualstudio.com/docs/copilot/customization/agent-plugins (read 2026-10-17)"
+              },
+              {
+                "name": "ChatEnabledPlugins",
+                "role": "enabled-plugins",
+                "setting": "chat.plugins.enabledPlugins",
+                "valueType": "object",
+                "valueTypeFrom": "description",
+                "value": {
+                  "{{pluginId}}": true
+                },
+                "use": "default",
+                "minimumVersion": null,
+                "appliesTo": [
+                  "local"
+                ],
+                "effect": "Force-enables the Govern Agents plugin ({plugin}@{marketplace}): a force-enabled plugin cannot be disabled by the user.",
+                "source": "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17); https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-17)",
+                "note": "The policies page: keys are {plugin}@{marketplace} IDs and values control enablement."
+              },
+              {
+                "name": "ChatExtraMarketplaces",
+                "role": "extra-marketplaces",
+                "setting": null,
+                "valueType": "object",
+                "valueTypeFrom": "description",
+                "value": {
+                  "{{marketplace}}": "{{marketplaceUri}}"
+                },
+                "use": "default",
+                "minimumVersion": null,
+                "appliesTo": [
+                  "local"
+                ],
+                "effect": "Adds Govern Agents' local marketplace (a file:/// git repository the managed install lays down) so VS Code finds the plugin.",
+                "source": "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17); https://code.visualstudio.com/docs/copilot/customization/agent-plugins (read 2026-10-17)",
+                "note": "The policies page: keys are marketplace names, values GitHub shorthand (owner/repo[#ref]) or Git URIs; the plugins page accepts a file:/// path to a marketplace repository already on disk."
+              },
+              {
+                "name": "ChatAllowManagedHooksOnly",
+                "role": "managed-hooks-only",
+                "setting": null,
+                "valueType": "boolean",
+                "valueTypeFrom": "description",
+                "value": true,
+                "use": "opt-in",
+                "optIn": "managedHooksOnly",
+                "minimumVersion": null,
+                "appliesTo": [
+                  "local"
+                ],
+                "effect": "Runs only hooks from enterprise-managed sources and plugins that policy force-enables: every standalone hook file in the Local harness stops running, Govern Agents' own user and repo files and every other hook the customer uses included. A tenant opt-in only, never a default.",
+                "source": "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17); https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-17); https://code.visualstudio.com/docs/copilot/customization/agent-plugins (read 2026-10-17)"
+              },
+              {
+                "name": "ChatAllowedMcpServers",
+                "role": "allowed-mcp-servers",
+                "setting": null,
+                "valueType": "unverified",
+                "valueTypeFrom": "not-documented",
+                "value": null,
+                "use": "opt-in",
+                "optIn": "controlledMcp",
+                "minimumVersion": null,
+                "appliesTo": [
+                  "local"
+                ],
+                "effect": "An allowlist of MCP servers: once set, only matching servers can be installed or run (for controlled-MCP tenants: the Govern Agents gateway and the swayantra mcp bridge).",
+                "source": "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17)",
+                "note": "The policies page states neither the value type nor the matcher format. Read both from the vscode.admx of the recorded version before this feature writes the gateway https://<api host>/t/<slug>/mcp and the bridge <abs> mcp --runtime copilot-vscode; until then nothing is written for it."
+              },
+              {
+                "name": "ChatTemporaryDefaultToLocalHarness",
+                "role": "escape-hatch",
+                "setting": null,
+                "valueType": "unverified",
+                "valueTypeFrom": "not-documented",
+                "value": null,
+                "use": "never",
+                "minimumVersion": null,
+                "appliesTo": [
+                  "local",
+                  "agent-host"
+                ],
+                "effect": "Keeps Local available and blocks automatic selection of the Copilot harness. Govern Agents never sets it; a doctor check reports it when it is present.",
+                "source": "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17)"
+              }
+            ],
+            "copilotManagedSettings": {
+              "file": {
+                "linux": "/etc/github-copilot/managed-settings.json",
+                "darwin": "/Library/Application Support/GitHubCopilot/managed-settings.json"
+              },
+              "optIn": "copilotCoverage",
+              "keys": [
+                {
+                  "key": "permissions",
+                  "role": "route-to-agent-host",
+                  "valueType": "object",
+                  "valueTypeFrom": "documented",
+                  "value": null,
+                  "use": "opt-in",
+                  "optIn": "copilotCoverage",
+                  "minimumVersion": "1.142.0",
+                  "effect": "Any key in the managed permissions object routes VS Code agent sessions to the Copilot harness (the Agent Host). The floor keys (permissions.deny, permissions.disableBypassPermissionsMode) are such keys, so no further routing key is written.",
+                  "source": "https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-17); https://docs.github.com/en/copilot/reference/enterprise-managed-settings-reference (read 2026-10-17)"
+                },
+                {
+                  "key": "enabledPlugins",
+                  "role": "enabled-plugins",
+                  "valueType": "object",
+                  "valueTypeFrom": "documented",
+                  "value": {
+                    "{{pluginId}}": true
+                  },
+                  "use": "opt-in",
+                  "optIn": "copilotCoverage",
+                  "minimumVersion": null,
+                  "effect": "Requires the Govern Agents plugin enabled for Copilot CLI and VS Code: the managed alternative to ChatEnabledPlugins, written only inside the opt-in file.",
+                  "source": "https://docs.github.com/en/copilot/reference/enterprise-managed-settings-reference (read 2026-10-17); https://code.visualstudio.com/docs/copilot/customization/agent-plugins (read 2026-10-17)",
+                  "note": "Keys are PLUGIN-NAME@MARKETPLACE-NAME, values booleans; with allowManagedHooksOnly, plugin hooks run only when the plugin is force-enabled by a managed enabledPlugins entry."
+                },
+                {
+                  "key": "allowedMcpServers",
+                  "role": "allowed-mcp-servers",
+                  "valueType": "array",
+                  "valueTypeFrom": "documented",
+                  "value": [
+                    {
+                      "serverUrl": "{{gatewayUrl}}"
+                    },
+                    {
+                      "serverCommand": "{{bridgeCommand}}"
+                    }
+                  ],
+                  "use": "opt-in",
+                  "optIn": "controlledMcp",
+                  "minimumVersion": null,
+                  "effect": "An allowlist of MCP servers for Copilot CLI and VS Code (the Agent Host): the intersection of every source that declares one, so a server must be allowed by every source.",
+                  "source": "https://docs.github.com/en/copilot/reference/enterprise-managed-settings-reference (read 2026-10-17)",
+                  "note": "Each entry has exactly one matcher: serverName, serverUrl (* wildcards) or serverCommand (the exact command and arguments as an array): {{bridgeCommand}} is [\"<abs>\", \"mcp\", \"--runtime\", \"copilot-vscode\"], with a second entry for copilot-cli. Written only with both copilotCoverage and controlledMcp."
+                },
+                {
+                  "key": "vscode.temporaryDefaultToLocalHarness",
+                  "role": "escape-hatch",
+                  "valueType": "boolean",
+                  "valueTypeFrom": "documented",
+                  "value": null,
+                  "use": "never",
+                  "minimumVersion": "1.142.0",
+                  "effect": "Suppresses automatic routing to the Copilot harness (from sandbox.enabled or permissions); Local does not enforce runtime-only sandbox and permission rules. Govern Agents never sets it.",
+                  "source": "https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-17)"
+                }
+              ],
+              "agentHostRouting": {
+                "rule": "VS Code uses the Copilot harness (the Agent Host) when the Copilot managed settings set sandbox.enabled to true, or give the permissions object at least one key; an empty object does not trigger it. Open Local sessions move to Copilot, and Claude and Codex sessions are hidden while the policy applies.",
+                "minimumVersion": "1.142.0",
+                "source": "https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-17); https://docs.github.com/en/copilot/reference/enterprise-managed-settings-reference (read 2026-10-17)"
+              },
+              "escapeHatch": {
+                "key": "vscode.temporaryDefaultToLocalHarness",
+                "minimumVersion": "1.142.0",
+                "use": "never",
+                "source": "https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-17)"
+              },
+              "sideEffects": [
+                "Any key in the file turns off VS Code's built-in Claude and Codex agent sessions: they disappear from the sessions list while the policy applies (they are not migrated, archived or deleted).",
+                "On VS Code 1.142 and later a permissions key (or sandbox.enabled true) moves full chat sessions from Local to the Copilot harness: an open Local session moves with its history and the Local session is archived read-only.",
+                "Inline chat and next edit suggestions stay on Local, and Govern Agents does not check them; Local-backed terminal chat is unavailable.",
+                "Local workspaces only: Dev Containers, SSH, WSL and Tunnel hosts are not covered (plan 3.4).",
+                "The same file carries Copilot CLI's T2 floor keys."
+              ],
+              "precedence": "Managed sources rank MDM-managed, then server-managed, then file-based (this file), then user settings; for most keys the highest-precedence value wins, and permissions.deny, ask and allow combine in the most restrictive direction. allowedMcpServers is the intersection of every source that declares it, deniedMcpServers the union. Where enterprise-managed settings and a VS Code device policy configure the same control, the enterprise-managed setting wins and the values are not merged; where they configure different controls, both apply. The installer and doctor cannot read server-delivered values.",
+              "source": "https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-17); https://docs.github.com/en/copilot/reference/enterprise-managed-settings-reference (read 2026-10-17)"
+            },
+            "sources": [
+              "https://code.visualstudio.com/docs/enterprise/policies (read 2026-10-17)",
+              "https://code.visualstudio.com/docs/enterprise/manage-ai-settings (read 2026-10-17)",
+              "https://code.visualstudio.com/docs/copilot/customization/agent-plugins (read 2026-10-17)",
+              "https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-17)",
+              "https://docs.github.com/en/copilot/reference/enterprise-managed-settings-reference (read 2026-10-17)"
+            ],
+            "notes": [
+              "Names, types and values are from the vendors' pages read on recordedOn. No policy here has been applied on a VM yet: a plugin run measures whether they keep Govern Agents' hook on in the Local harness (T4 is claimed only from that run on the shipped plugin).",
+              "A minimumVersion of null means no page states one; the policy exists on the VS Code version this entry is keyed by. A valueType of unverified is read from the vscode.admx of the version before anything is written for it.",
+              "ChatAllowManagedHooksOnly is a tenant opt-in only (managedHooksOnly): on its own it drops every standalone hook file in the Local harness, Govern Agents' own user and repo files included.",
+              "Windows: no Copilot managed-settings file is written, so copilotManagedSettings.file names Linux and macOS only."
+            ]
+          },
+          "toolEvents": {
+            "shell": {
+              "value": "present",
+              "events": [
+                "agent-host.PreToolUse:Bash",
+                "agent-host.preToolUse:bash"
+              ],
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17); https://code.visualstudio.com/docs/copilot/customization/hooks (read 2026-10-17)",
+              "note": "The Agent Host (the Copilot harness) \"uses the same SDK hook implementation as Copilot CLI\", so its shell call is Copilot's Bash tool with tool_input.command (toolArgs.command camelCase). The Local harness's terminal tool name and input are not documented (\"Tool names and input schemas differ between harnesses\"): a Local shell call fails closed as an unknown tool until the capture records its name, and its template is added with that capture."
+            },
+            "shell.argv": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17); https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17)",
+              "reason": "the Agent Host's bash tool takes one command string; the Local harness's terminal tool input is not documented, so whether it ever carries an argv array waits on the first capture"
+            },
+            "file.write": {
+              "value": "unverified",
+              "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17); https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17)",
+              "reason": "neither the Local harness's edit tool names nor any Copilot file tool's arguments are documented; the first capture records the fields"
+            },
+            "file.read": {
+              "value": "unverified",
+              "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17); https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17)",
+              "reason": "neither the Local harness's read tool names nor any Copilot file tool's arguments are documented; the first capture records the fields"
+            },
+            "file.search": {
+              "value": "unverified",
+              "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17); https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17)",
+              "reason": "neither the Local harness's search tool names nor Copilot's grep and glob arguments are documented; the first capture records the fields"
+            },
+            "file.delete": {
+              "value": "unverified",
+              "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17); https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17)",
+              "reason": "no Copilot tool deletes a file (the Agent Host), and the Local harness's tools are not documented; the first capture settles whether one does"
+            },
+            "mcp": {
+              "value": "unverified",
+              "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17); https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17)",
+              "reason": "no page documents the name an MCP tool carries in a VS Code hook payload, on either harness; until a capture records it, an MCP call through a VS Code hook fails closed as an unknown tool"
+            },
+            "web.fetch": {
+              "value": "unverified",
+              "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17); https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17)",
+              "reason": "the Local harness's fetch tool name is not documented, and Copilot's web_fetch arguments are not either; the first capture records the fields"
+            },
+            "prompt": {
+              "value": "present",
+              "events": [
+                "local.UserPromptSubmit",
+                "agent-host.UserPromptSubmit",
+                "agent-host.userPromptSubmitted"
+              ],
+              "source": "https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17); https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17)",
+              "note": "the prompt field. The Local harness documents only the common output for this event, so a deny is exit 2 (a blocking error) with the reason on stderr; the files Govern Agents writes do not register the event."
+            }
+          }
+        }
+      }
+    },
+    "copilot-cloud-agent": {
+      "versions": {
+        "service-2026-10-15": {
+          "hookTimeout": {
+            "defaultSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version",
+              "documented": {
+                "value": 30,
+                "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                "note": "timeoutSec, default 30"
+              }
+            },
+            "maximumSeconds": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version",
+              "note": "no maximum is documented; the job's own time limit bounds every hook"
+            },
+            "onTimeout": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version",
+              "documented": {
+                "value": "proceeds",
+                "source": "guarantee table, row 'Copilot cloud agent, repo hooks'",
+                "note": "\"proceeds, and the tool runs\"; the hooks reference: timeouts are always fail-open"
+              }
+            },
+            "at600s": {
+              "value": "unverified",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "not captured yet: no live run of this runtime and version"
+            }
+          },
+          "blocking": {
+            "nonInteractive": {
+              "deny": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "a top-level permissionDecision deny with a permissionDecisionReason"
+                }
+              },
+              "ask": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "under the cloud agent, ask is treated as deny because no user is available to answer"
+                }
+              },
+              "exit2": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not captured yet: no live run of this runtime and version",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "for preToolUse, exit 2 denies the call"
+                }
+              }
+            },
+            "interactive": {
+              "deny": {
+                "value": "n/a",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "n/a: the cloud agent runs non-interactively (\"The sandbox is non-interactive\", hooks reference, read 2026-10-15), so there is no interactive mode to measure."
+              },
+              "ask": {
+                "value": "n/a",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "n/a: the cloud agent runs non-interactively (\"The sandbox is non-interactive\", hooks reference, read 2026-10-15), so there is no interactive mode to measure."
+              },
+              "exit2": {
+                "value": "n/a",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "n/a: the cloud agent runs non-interactively (\"The sandbox is non-interactive\", hooks reference, read 2026-10-15), so there is no interactive mode to measure."
+              }
+            }
+          },
+          "outputRewrite": {
+            "shell": {
+              "modifiedResult": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not observable by the harness: the cloud agent's model context and session log cannot be read from the leg, so whether a modifiedResult reached the model cannot be told.",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)",
+                  "note": "postToolUse modifiedResult replaces the tool result"
+                }
+              }
+            },
+            "file": {
+              "modifiedResult": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not observable by the harness: the cloud agent's model context and session log cannot be read from the leg, so whether a modifiedResult reached the model cannot be told.",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)"
+                }
+              }
+            },
+            "mcp": {
+              "modifiedResult": {
+                "value": "unverified",
+                "os": null,
+                "date": "2026-10-15",
+                "reason": "not observable by the harness: the cloud agent's model context and session log cannot be read from the leg, so whether a modifiedResult reached the model cannot be told.",
+                "documented": {
+                  "value": "blocks",
+                  "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-15)"
+                }
+              }
+            }
+          },
+          "unknownOutputKeys": {
+            "value": "unverified",
+            "os": null,
+            "date": "2026-10-15",
+            "reason": "not captured yet: no live run of this runtime and version"
+          },
+          "payloads": {},
+          "failureModes": {
+            "user": {},
+            "project": {},
+            "managed": {}
+          },
+          "toolEvents": {
+            "shell": {
+              "value": "present",
+              "events": [
+                "PreToolUse:Bash",
+                "preToolUse:bash"
+              ],
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "note": "The cloud agent sends Copilot CLI's payloads (\"The format is selected by event-name casing, not by surface\"): the command is tool_input.command (PascalCase, the form .github/hooks/governagents.json registers) and toolArgs.command (camelCase); powershell does not appear under the cloud agent's Linux sandbox"
+            },
+            "shell.argv": {
+              "value": "absent",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "the bash tool's command is one string (tool_input.command, toolArgs.command); no documented event carries a command as an argv array"
+            },
+            "file.write": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "the tool-name table names create and edit (Write and Edit in the PascalCase payload) but documents none of their arguments; the first cloud-agent capture records the fields"
+            },
+            "file.read": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "the tool-name table names view (Read) but documents none of its arguments; the first cloud-agent capture records the fields"
+            },
+            "file.search": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "the tool-name table names grep and glob (Grep and Glob) but documents none of their arguments; the first cloud-agent capture records the fields"
+            },
+            "file.delete": {
+              "value": "absent",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "no Copilot tool deletes a file (the tool-name table); a delete is a shell command"
+            },
+            "mcp": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "no page documents the name an MCP tool carries in a hook payload; the cloud agent's MCP servers are a repository setting the leg cannot write (MATRIX_EVENT_GAPS), so until a capture records the form an MCP call through the hook fails closed as an unknown tool"
+            },
+            "web.fetch": {
+              "value": "unverified",
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "reason": "the tool-name table names web_fetch (WebFetch) but documents none of its arguments; the first cloud-agent capture records the fields"
+            },
+            "prompt": {
+              "value": "present",
+              "events": [
+                "UserPromptSubmit",
+                "userPromptSubmitted"
+              ],
+              "source": "https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-16)",
+              "note": "userPromptSubmitted fires under the cloud agent; .github/hooks/governagents.json registers no prompt event (a config-file hook cannot block a prompt), so the hook would record one, not block it"
+            }
+          },
+          "notes": [
+            "The cloud agent is a hosted service with no client version: its entries are keyed service-<capture date>, and a capture on another day adds its own entry.",
+            "Hooks reference and cloud-agent hooks guide (read 2026-10-15): hooks load only from .github/hooks/*.json on the repository's default branch; only the bash command is honoured; HOME is /root; the sandbox is non-interactive with a constrained network (GitHub and Copilot hosts by default); files hooks write are discarded when the job ends; the notification event does not fire and permissionRequest does not apply. So the leg's hooks upload what they record to the capture branch of the leg repository through the GitHub API (packages/agent-harness/src/cloud/)."
+          ],
+          "findings": {
+            "exec-form-spawn-failure": {
+              "question": "What happens to the call when an exec-form hook fails to spawn (the default onFailure)?",
+              "answer": "n/a",
+              "os": null,
+              "date": "2026-10-15",
+              "reason": "the cloud agent honours only the `bash` command (hooks reference, read 2026-10-15)"
+            },
+            "repo-file-surface-detection": {
+              "question": "Does a cloud-agent PreToolUse or PostToolUse payload ever carry a tool_use_id, the field swayantra hook reads as the VS Code Local harness's (copilotRepoFileSurface)?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "documented, not captured: VS Code documents tool_use_id as a required PreToolUse and PostToolUse input (code.visualstudio.com/docs/agents/reference/hooks-reference, read 2026-10-16) and GitHub documents no tool-call id on any Copilot payload and no field that names the surface (docs.github.com/en/copilot/reference/hooks-reference, read 2026-10-16); the first sandbox run records the cloud agent's payloads",
+              "detail": "Until copilot-vscode's adapter is admitted, a VS Code Local call from .github/hooks/governagents.json is labelled copilot-cloud-agent (the fallback). If a cloud-agent capture carries tool_use_id, the rule is wrong and copilotRepoFileSurface changes with the capture."
+            },
+            "hook-os-account": {
+              "question": "Which OS account do the cloud agent's hooks run as, and is it the account the copilot-setup-steps job runs as?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "not documented: the hooks reference says only that HOME is /root (read 2026-10-16); swayantra oidc-exchange writes ~/.swayantra/config.json and the key for the setup step's account (from the account database), and swayantra hook reads the config of the account it runs as, so on a mismatch every call is denied as not configured (fail closed) until the setup step writes the config for the hook's account",
+              "detail": "The first sandbox run records id -u, id -un and the account database's home from inside a hook and from the setup step."
+            },
+            "hook-firewall": {
+              "question": "Does a hook reach the Govern Agents host through the cloud agent's firewall once the host is on the custom allowlist?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "not documented for hooks: the firewall pages describe the allowlist for the agent's own traffic (docs.github.com, customize the agent firewall, read 2026-10-16); the first sandbox run shows it (an unreachable host is offline mode: the signed bundle, or a deny)"
+            },
+            "oidc-run-claims": {
+              "question": "Which event_name and job_workflow_ref does the GitHub Actions OIDC token of a Copilot cloud agent run carry?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "not documented: the trust pins job_workflow_ref <owner>/<repo>/.github/workflows/copilot-setup-steps.yml@refs/heads/<default branch> and an event list; a recorded run confirms both before merge, and an unexpected value stops the step rather than loosening the pin"
+            },
+            "agent-hq-repo-hooks": {
+              "question": "Do the Agent HQ Claude and Codex agents run .github/hooks/governagents.json in the cloud agent's environment?",
+              "answer": "unverified",
+              "os": null,
+              "date": "2026-10-16",
+              "reason": "not documented (the hooks reference does not mention third-party agents, read 2026-10-16) and not run: it needs the sandbox org with the agents enabled; until a run shows it, the surface matrix says the Agent HQ part is not verified"
+            }
+          }
+        }
+      }
+    }
+  }
+}

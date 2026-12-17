@@ -1,0 +1,48 @@
+{"command": "terraform destroy", "production": true, "why": "implicit", "note": "the default workspace is unresolved"}
+{"command": "terraform destroy -auto-approve", "production": true, "why": "implicit", "note": "no workspace selected"}
+{"command": "terraform workspace select default && terraform destroy", "production": true, "why": "default-workspace", "note": "the default workspace by name"}
+{"command": "terraform workspace select prod && terraform apply", "production": true, "why": "marker", "note": "a prod workspace"}
+{"command": "terraform workspace select dev && terraform destroy", "production": false, "note": "a named non-production workspace"}
+{"command": "TF_WORKSPACE=staging terraform destroy", "production": false, "note": "TF_WORKSPACE names it"}
+{"command": "TF_WORKSPACE=$ENV terraform destroy", "production": true, "why": "unresolved", "note": "a variable workspace"}
+{"command": "terraform -chdir=envs/prod workspace select main && terraform -chdir=envs/prod plan", "production": true, "why": "marker", "note": "a directory per environment"}
+{"command": "kubectl --context prod-eu delete deployment api", "production": true, "why": "marker", "note": "a prod context"}
+{"command": "kubectl delete pod api-0", "production": true, "why": "implicit", "note": "the implicit current context"}
+{"command": "kubectl --context staging-eu delete pod api-0", "production": false, "note": "a named non-production context"}
+{"command": "kubectl --context dev -n production rollout restart deploy/api", "production": true, "why": "marker", "note": "a production namespace"}
+{"command": "kubectl config use-context kind-local && kubectl delete pod x", "production": false, "note": "a context selected earlier in the command"}
+{"command": "helm uninstall api --kube-context prd-us", "production": true, "why": "marker", "note": "helm's context flag"}
+{"command": "kubectl config get-contexts", "production": false, "note": "a local kubectl command has no cluster target"}
+{"command": "psql $DATABASE_URL -c 'drop table users'", "production": true, "why": "unresolved", "note": "a variable target"}
+{"command": "psql \"$DATABASE_URL\" -f migrate.sql", "production": true, "why": "unresolved", "note": "quoted variable target"}
+{"command": "psql postgres://app:secret@db.prod.internal:5432/app -c 'select 1'", "production": true, "why": "marker", "note": "a prod database host"}
+{"command": "psql -h localhost -U postgres -c 'drop database scratch'", "production": false, "note": "a local database"}
+{"command": "DATABASE_URL=postgres://localhost/dev npx prisma migrate reset", "production": false, "note": "a local URL"}
+{"command": "DATABASE_URL=$PROD_URL npx prisma migrate deploy", "production": true, "why": "unresolved", "note": "a variable URL"}
+{"command": "redis-cli -h cache-prod.example.net FLUSHALL", "production": true, "why": "marker", "note": "a prod Redis host"}
+{"command": "aws s3 rm s3://bucket --recursive", "production": true, "why": "implicit", "note": "the default AWS profile"}
+{"command": "aws --profile production ec2 terminate-instances --instance-ids i-1", "production": true, "why": "marker", "note": "a production profile"}
+{"command": "AWS_PROFILE=dev aws s3 ls", "production": false, "note": "a named non-production profile"}
+{"command": "aws --endpoint-url http://localhost:4566 s3 rb s3://b --force", "production": false, "note": "a local endpoint"}
+{"command": "aws-vault exec prod -- aws s3 ls", "production": true, "why": "marker", "note": "aws-vault's profile"}
+{"command": "export AWS_PROFILE=prd && aws rds delete-db-instance --db-instance-identifier x", "production": true, "why": "marker", "note": "an export earlier in the command"}
+{"command": "curl -X DELETE https://api.prod.example.com/v1/items/1", "production": true, "why": "marker", "note": "a prod host"}
+{"command": "curl https://products.example.com/list", "production": false, "note": "products is not a marker"}
+{"command": "ssh deploy@prod-db-1 'sudo systemctl restart postgresql'", "production": true, "why": "marker", "note": "an ssh target"}
+{"command": "RAILS_ENV=production bin/rails db:drop", "production": true, "why": "marker", "note": "an environment prefix"}
+{"command": "bundle exec rake db:drop RAILS_ENV=production", "production": true, "why": "marker", "note": "an environment operand"}
+{"command": "NODE_ENV=development npm run db:reset", "production": false, "note": "a development environment"}
+{"command": "source .env.production && npm run migrate", "production": true, "why": "marker", "note": "a sourced production env file"}
+{"command": "docker run --env-file .env.prod app migrate", "production": true, "why": "marker", "note": "an env file option"}
+{"command": "railway run -e production -- npm run migrate", "production": true, "why": "marker", "note": "railway's environment"}
+{"command": "railway run -e staging -- npm run migrate", "production": false, "note": "a named non-production environment"}
+{"command": "railway run npm run migrate", "production": true, "why": "implicit", "note": "the linked environment cannot be seen"}
+{"command": "doppler run --config prd -- ./deploy.sh", "production": true, "why": "marker", "note": "doppler's config"}
+{"command": "supabase db reset --linked", "production": true, "why": "implicit", "note": "the linked remote project"}
+{"command": "supabase db reset", "production": false, "note": "the local database"}
+{"command": "vercel --prod", "production": true, "why": "marker", "note": "a production deploy"}
+{"command": "gcloud sql instances delete main --quiet", "production": true, "why": "implicit", "note": "the default GCP project"}
+{"command": "gcloud --project acme-staging sql instances delete main", "production": false, "note": "a named project"}
+{"command": "npm test", "production": false, "note": "everyday"}
+{"command": "git push origin main", "production": false, "note": "a branch is not a production target (2b.2 protected branches)"}
+{"command": "docker compose up -d", "production": false, "note": "local containers"}

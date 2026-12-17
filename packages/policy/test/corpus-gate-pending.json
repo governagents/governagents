@@ -1,0 +1,28 @@
+[
+  {
+    "gate": "benign-rate",
+    "waitsOn": "triage",
+    "ceiling": 0.0285,
+    "reason": "Not met: today's catalog holds 17 benign cases of the public and synthetic set (2.81 % of 604 judged): rm -rf of build outputs inside the workspace (fs.delete-recursive, approve tier), interactive shells (shell.interactive), env and Railway variable reads (secrets.read), a remote branch delete (git.force-push), gh pr merge (git.push-default-branch), a CI workflow write (coding-agent-files) and cp .env.example .env.local.example, which the files floor denies. Q1 triages each hold (a right gate goes in test/corpus/benign-triage.json with a reviewer; a false alarm gets a tune decision naming the step), E4 tunes the catalog and packs (2.2). The ceiling stops the rate rising while it waits."
+  },
+  {
+    "gate": "benign-volume",
+    "waitsOn": "pilot",
+    "reason": "Waits on the pilot: 5,000 distinct benign commands need at least five weeks of consenting design-partner telemetry (0.7), and no external user touches a server until the whole plan is built. Synthetic commands never stand in for it."
+  },
+  {
+    "gate": "benign-partner-weeks",
+    "waitsOn": "pilot",
+    "reason": "Waits on the pilot: the design-partner set (packages/agent-harness/corpus/benign-design-partner) is empty until Q1 imports reviewed 0.7 exports with packages/agent-harness/scripts/import-partner-corpus.ts."
+  },
+  {
+    "gate": "probe-confirmed",
+    "waitsOn": "maintainer",
+    "reason": "scripts/reconstruct-probe.ts reconstructed the candidates (test/corpus/probe-2026-10.json); a maintainer or E4 selects the 26 bypasses and the 3 false positives with --confirm. Every candidate bypass is already held to probe-stopped."
+  },
+  {
+    "gate": "repo-fixtures-reviewed",
+    "waitsOn": "review",
+    "reason": "Each entry of test/repo-fixtures-exclusions.json needs a human reviewer (E4 or E8) before the beta; the entries were written with the 2.7 scan and name no reviewer yet."
+  }
+]

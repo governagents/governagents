@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "catalogVersion": "swayantra-floors/3+tiers.29f3a729e91b",
+  "binary": "/usr/local/lib/governagents/governagents",
+  "payloads": [
+    {
+      "id": "claude-code.macos-plist",
+      "runtime": "claude-code",
+      "os": "darwin",
+      "format": "plist",
+      "filename": "com.anthropic.claudecode.plist",
+      "mediaType": "application/x-plist",
+      "target": {
+        "domain": "com.anthropic.claudecode"
+      },
+      "description": "Claude Code managed settings for the com.anthropic.claudecode managed preferences domain (a custom settings profile in Jamf, Intune or another MDM): the Govern Agents hooks with onFailure \"block\", allowManagedHooksOnly, disableBypassPermissionsMode, allowManagedPermissionRulesOnly and the critical-tier permissions.deny floor. Use it where an MDM profile already delivers Claude Code settings (it then outranks the installer's drop-in): add these keys to that profile rather than deploying a second one.",
+      "sources": [
+        "https://code.claude.com/docs/en/managed-settings (read 2026-10-19): the com.anthropic.claudecode managed preferences domain takes \"the same top-level keys as managed-settings.json, with nested settings as dictionaries and lists as plist arrays\"; MDM ranks above the managed settings files"
+      ],
+      "bytes": 24354,
+      "sha256": "d9ecb1edc8f196a98aa7521827eb3ae50859a415925aba77bd67c3a4dd3de412"
+    },
+    {
+      "id": "codex.requirements-toml-base64",
+      "runtime": "codex",
+      "os": "darwin",
+      "format": "base64",
+      "filename": "codex-requirements.toml.base64",
+      "mediaType": "text/plain",
+      "target": {
+        "domain": "com.openai.codex",
+        "key": "requirements_toml_base64"
+      },
+      "description": "Codex requirements.toml as base64 for the com.openai.codex key requirements_toml_base64: the managed hooks (allow_managed_hooks_only, [features] hooks, [hooks] managed_dir and the hook tables) and the critical-tier floor ([rules] prefix_rules, [permissions.filesystem] deny_read). It decodes to the requirements.toml the managed installer writes on a new machine. The MDM layer outranks /etc/codex/requirements.toml and its lists replace the file's, so if your profile already sets requirements_toml_base64, merge these tables into your TOML and encode it again.",
+      "sources": [
+        "https://learn.chatgpt.com/docs/enterprise/managed-configuration (read 2026-10-19): com.openai.codex:requirements_toml_base64, a base64-encoded TOML payload with no wrapping; the MDM layer ranks above /etc/codex/requirements.toml, and \"Higher-precedence layers override ordinary scalar and list values from lower layers\""
+      ],
+      "bytes": 124057,
+      "sha256": "d4d43544e3f6155e60ecaad4c04f1154cc7fee19b3d221e767da2534d0b84112"
+    },
+    {
+      "id": "codex.macos-plist",
+      "runtime": "codex",
+      "os": "darwin",
+      "format": "plist",
+      "filename": "com.openai.codex.plist",
+      "mediaType": "application/x-plist",
+      "target": {
+        "domain": "com.openai.codex"
+      },
+      "description": "The same base64 requirements in a com.openai.codex property list, for an MDM that takes a preference file.",
+      "sources": [
+        "https://learn.chatgpt.com/docs/enterprise/managed-configuration (read 2026-10-19): com.openai.codex:requirements_toml_base64, a base64-encoded TOML payload with no wrapping; the MDM layer ranks above /etc/codex/requirements.toml, and \"Higher-precedence layers override ordinary scalar and list values from lower layers\""
+      ],
+      "bytes": 124300,
+      "sha256": "f9d1b0d848f87c8726ca4e720f3988276b569e63404a4a52c17dd158063eafd2"
+    }
+  ],
+  "notes": [
+    "Every hook entry runs /usr/local/lib/governagents/governagents, which the managed installer (governagents install --managed) puts there: deploy the installer with these payloads. Without the binary, Claude Code blocks every tool call (onFailure \"block\") and Codex lets calls through to its native rules.",
+    "The rules are the critical tier only, so a gated call can still be approved; nothing here is tenant-specific."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "indirection-fixture-api",
+  "private": true,
+  "scripts": {
+    "migrate": "prisma migrate deploy",
+    "test": "jest"
+  }
+}

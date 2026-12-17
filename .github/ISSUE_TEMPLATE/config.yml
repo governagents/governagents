@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/governagents/governagents/security/advisories/new
+    about: Only you and the maintainers can read the report.
+  - name: Documentation
+    url: https://governagents.io/docs
+    about: Setup guides, the command reference and how each part works.

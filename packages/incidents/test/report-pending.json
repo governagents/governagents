@@ -1,0 +1,8 @@
+[
+  {
+    "incident": "pocketos-railway-volumedelete",
+    "primaryReport": "https://x.com/lifeof_jer/status/2048103471019434248",
+    "reason": "Found 2026-10-17 (review of the batch fixes). The record cites Railway's own post, the vendor's account written after the incident went public: it describes 'a customer' and links the post about the deletion as the original, https://x.com/lifeof_jer/status/2048103471019434248 , and a recovery follow-up, https://x.com/lifeof_jer/status/2048576568109527407 (read in the post's HTML on 2026-10-17). Press reports tie the @lifeof_jer account to PocketOS's founder; confirm that when opening it. Nobody has read the X post: automated fetches get HTTP 402 or 307. A person opens it in a browser, confirms it describes the agent deleting the production volume with the found token, then adds it as the record's first report (with its publisher and checkedAt) and to REPORTS, keeps Railway's post as the vendor's second report, and removes this entry. Never invent a URL.",
+    "owner": "E5"
+  }
+]

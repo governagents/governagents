@@ -1,0 +1,46 @@
+{
+  "name": "@governagents/policy",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Policy engine: Cedar policy sets, the Govern Agents entity model, evaluation, simulation, starter packs.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./destination": "./src/destination.ts",
+    "./contract": "./src/contract.ts",
+    "./commands": "./src/commands/index.ts",
+    "./classify": "./src/classify.ts",
+    "./floors": "./src/floors/index.ts",
+    "./cedar-engine": "./src/cedar-engine.ts",
+    "./web": "./src/cedar-web.ts",
+    "./starter-packs": "./src/starter-packs.ts",
+    "./hook-local": "./src/hook-local.ts",
+    "./offline": "./src/offline.ts",
+    "./data-masking": "./src/data-masking.ts",
+    "./standing-keys": "./src/standing-keys.ts",
+    "./safety-copies": "./src/safety-copies.ts",
+    "./coverage": "./src/coverage.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cedar-policy/cedar-wasm": "4.12.0",
+    "unbash": "5.0.0"
+  },
+  "devDependencies": {
+    "bun-types": "^1.1.0",
+    "fast-check": "4.10.2",
+    "js-yaml": "5.4.2",
+    "smol-toml": "1.9.0",
+    "tree-sitter-bash": "0.25.1",
+    "typescript": "^5.5.0",
+    "web-tree-sitter": "0.27.0",
+    "yaml": "2.9.1"
+  }
+}

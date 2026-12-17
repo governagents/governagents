@@ -1,0 +1,10 @@
+{
+  "token": "change-me",
+  "policies": [
+    { "slug": "my-tools", "file": "./rules/tools.cedar", "mode": "enforce" },
+    { "slug": "no-secrets", "pack": "no-secrets-in-arguments", "mode": "enforce" }
+  ],
+  "upstreams": [{ "name": "notes", "url": "http://notes:3001/mcp" }],
+  "egress": { "enabled": false },
+  "evidence": { "file": "./evidence.jsonl", "keyId": "example" }
+}

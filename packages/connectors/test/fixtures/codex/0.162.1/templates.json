@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "runtime": "codex",
+  "version": "0.162.1",
+  "description": "One PreToolUse (or UserPromptSubmit) payload per kind of call Codex's hooks carry, in Codex's own shape, with placeholders for the call (test/equivalence.ts). Taken from the payloads learn.chatgpt.com/docs/hooks documents (test/codex-documented-payloads.ts, read 2026-10-16) until the first live-harness capture of this version; a capture then becomes each template's source. A template holds only fields its source holds. A Write or Edit case is rendered as the apply_patch call Codex sends for it ({{patch}}), a decision-only template because its raw input is the patch. File reads, searches, deletes through a delete tool and web fetches reach no Codex hook in that shape (capabilities.json toolEvents; the corpus cases of those kinds are in test/fixtures/not-expressible.json), and an argv-array command waits on the first capture.",
+  "templates": [
+    {
+      "id": "shell:Bash",
+      "kind": "shell",
+      "source": "documented:PreToolUse:Bash",
+      "note": "Codex reports every shell command as Bash (exec_command, unified exec, included), whatever shell runs it, so every dialect arrives here and is read in its own dialect.",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "/home/dev/.codex/sessions/equivalence.jsonl",
+        "cwd": "{{cwd}}",
+        "model": "model-equivalence",
+        "turn_id": "turn-equivalence",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": { "command": "{{command}}" },
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "file.write:apply_patch",
+      "kind": "file.write",
+      "tools": ["Write", "Edit"],
+      "decisionOnly": true,
+      "source": "documented:PreToolUse:apply_patch",
+      "note": "Every Codex file edit reaches PreToolUse as apply_patch (matched as apply_patch, Edit or Write; tool_name stays apply_patch) with the patch in tool_input.command. {{patch}} is the case's Write as an *** Add File and its Edit as an *** Update File hunk, at the path the case names (test/equivalence.ts patchOf). The raw input differs from Write's and Edit's by design, so the pure test compares everything but the raw input and arguments, and the decision test compares the decision but not the request hash.",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "/home/dev/.codex/sessions/equivalence.jsonl",
+        "cwd": "{{cwd}}",
+        "model": "model-equivalence",
+        "turn_id": "turn-equivalence",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "apply_patch",
+        "tool_input": { "command": "{{patch}}" },
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "mcp:mcp__server__tool",
+      "kind": "mcp",
+      "source": "documented:PreToolUse:mcp__github__create_issue",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "/home/dev/.codex/sessions/equivalence.jsonl",
+        "cwd": "{{cwd}}",
+        "model": "model-equivalence",
+        "turn_id": "turn-equivalence",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "mcp__{{mcpServer}}__{{mcpTool}}",
+        "tool_input": "{{mcpArgs}}",
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "prompt:UserPromptSubmit",
+      "kind": "prompt",
+      "source": "documented:UserPromptSubmit",
+      "note": "The installer registers only PreToolUse, PermissionRequest and PostToolUse; this is the payload Codex sends where UserPromptSubmit is registered.",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "/home/dev/.codex/sessions/equivalence.jsonl",
+        "cwd": "{{cwd}}",
+        "model": "model-equivalence",
+        "turn_id": "turn-equivalence",
+        "permission_mode": "default",
+        "hook_event_name": "UserPromptSubmit",
+        "prompt": "{{prompt}}"
+      }
+    }
+  ]
+}

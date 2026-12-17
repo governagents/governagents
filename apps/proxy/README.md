@@ -1,0 +1,59 @@
+# `@governagents/proxy`
+
+The open-source, single-tenant proxy runs an MCP server and governed HTTP
+egress from a JSON configuration file. It evaluates Cedar policies, accepts
+signed agent requests (or an optional configured local bearer token), applies
+secret redaction, and writes a hash-chained JSONL evidence log that
+`governagents-verify` can check offline. It has no database.
+
+This is not the hosted control plane: the proxy does not provide approvals,
+multi-tenant administration, TSA/Rekor anchoring, the credential broker,
+delegation chains, anomaly detection or compliance packets. In this proxy,
+`approve` mode does not create a human approval; it is treated as `enforce`.
+Use the control plane when an action must wait for an approver.
+
+## Run
+
+From this repository:
+
+```sh
+bun apps/proxy/src/main.ts --config ./swayantra-proxy.json
+```
+
+The default listener port is `8788`; `--port` or `PORT` can change it. The
+default config path is `./swayantra-proxy.json`, overridable with `--config` or
+`SWAYANTRA_PROXY_CONFIG`. See [the OSS quickstart](../../docs/oss/quickstart.md)
+for a complete minimal configuration, a governed call and offline evidence
+verification.
+
+The local routes are `/mcp`, `/egress`, `/healthz`, `/policies`,
+`/policies/reload`, `/evidence/bundle` and `/evidence/public-key`. Egress uses
+the shared destination guard, rejects redirects, and connects to vetted
+addresses. Its size limits come from the config file:
+`egress.maxRequestBodyBytes` (a larger request body answers 400 naming the
+setting) and `egress.maxResponseBytes` (a larger response is cut to it and
+marked `truncated`), 5 MiB each by default. The evidence log uses canonical hash version 2; its receipt is
+self-attested with the proxy signing key. Configure `evidence.signingKeyFile`
+to retain a stable key across restarts. A TSA is a control-plane feature.
+
+`/policies/reload` only re-compiles the policies already in force and cannot
+change them (`docs/dev/offline-mode.md`). To limit who can trigger it, set
+`reloadToken` in the config file (or `SWAYANTRA_PROXY_RELOAD_TOKEN`): the
+reload then needs `Authorization: Bearer <reloadToken>` and answers 401
+without it. Without a token it works as before and logs a warning.
+
+Optional hybrid mode pulls signed policy bundles from the control plane and
+pushes local evidence. Configure and pin the control plane bundle public keys
+in `controlPlane.bundlePublicKeys`; a missing or unusable key prevents startup.
+After a restart the proxy re-applies the bundle it saved, also one that expired
+meanwhile (marked stale on `/healthz` and in the log), until a fresh one
+arrives. Hybrid mode does not add approval handling.
+
+Run checks with:
+
+```sh
+pnpm --filter @governagents/proxy run typecheck
+pnpm --filter @governagents/proxy run test
+```
+
+Package source: `apps/proxy/src/`. License: Apache-2.0.

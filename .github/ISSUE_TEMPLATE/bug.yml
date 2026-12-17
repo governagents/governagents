@@ -1,0 +1,31 @@
+name: Something is broken
+description: A command, rule or guide that does not do what it says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove passwords, keys and customer details before you paste anything. For a security problem, use **Report a vulnerability** in the Security tab instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: The command you ran, or the steps you took
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `governagents --version` prints, or the commit you used
+  - type: input
+    id: system
+    attributes:
+      label: Computer and coding agent
+      placeholder: macOS 15, Claude Code

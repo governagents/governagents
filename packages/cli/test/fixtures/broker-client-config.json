@@ -1,0 +1,36 @@
+{
+  "sources": [
+    {
+      "name": "team-aws",
+      "provider": "aws-sts",
+      "delivery": "returned",
+      "targets": {
+        "hosts": [],
+        "repoOwner": null,
+        "awsProfile": "swayantra-team-aws",
+        "awsRegion": "eu-west-1",
+        "kubeContexts": [],
+        "server": null,
+        "caPem": null,
+        "namespace": null
+      },
+      "proxyEndpoint": null
+    },
+    {
+      "name": "team-kube",
+      "provider": "kubernetes-token",
+      "delivery": "returned",
+      "targets": {
+        "hosts": ["api.cluster.example"],
+        "repoOwner": null,
+        "awsProfile": null,
+        "awsRegion": null,
+        "kubeContexts": ["swayantra-team-kube", "production"],
+        "server": "https://api.cluster.example:6443",
+        "caPem": null,
+        "namespace": "agents"
+      },
+      "proxyEndpoint": null
+    }
+  ]
+}

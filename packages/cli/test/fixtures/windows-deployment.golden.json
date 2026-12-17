@@ -1,0 +1,150 @@
+{
+  "pinned": [
+    {
+      "id": "windows.install-ps1",
+      "runtime": "swayantra",
+      "os": "windows",
+      "format": "powershell",
+      "filename": "Install-GovernAgents.ps1",
+      "mediaType": "text/plain",
+      "target": {
+        "path": "<package folder>\\Install-GovernAgents.ps1"
+      },
+      "description": "The install script of the Windows managed install for acme: run as SYSTEM by an Intune Win32 app or a Group Policy computer startup script, it checks the packaged binary's Authenticode signature and SHA-256 before anything runs, then runs governagents install --managed with the fleet-token file when the folder has one. It pins governagents-windows-x64.exe 1.2.3 by SHA-256 024d01b0a9d7c13fe98390ea0913c012fc8cdcdea73851646e6ba7750665aeb7 and the publisher CN=Govern Agents Test Publisher, O=Govern Agents, C=US.",
+      "sources": [
+        "https://learn.microsoft.com/mem/intune/apps/apps-win32-app-management (Win32 app management: the Content Prep Tool, install behaviour System, custom detection scripts; read 2026-10-20)",
+        "https://learn.microsoft.com/powershell/module/microsoft.powershell.security/get-authenticodesignature (Get-AuthenticodeSignature; read 2026-10-20)"
+      ],
+      "bytes": 3547,
+      "sha256": "b216ed6d3fd583eba24fc540502b2f8c803621c07ce7e363916db20b01f44960"
+    },
+    {
+      "id": "windows.detect-ps1",
+      "runtime": "swayantra",
+      "os": "windows",
+      "format": "powershell",
+      "filename": "Detect-GovernAgents.ps1",
+      "mediaType": "text/plain",
+      "target": {
+        "path": "<package folder>\\Detect-GovernAgents.ps1"
+      },
+      "description": "An Intune custom detection script: exit 0 with one line when <ProgramFiles>\\GovernAgents\\governagents.exe is the pinned binary, signed by the pinned publisher.",
+      "sources": [
+        "https://learn.microsoft.com/mem/intune/apps/apps-win32-app-management (Win32 app management: the Content Prep Tool, install behaviour System, custom detection scripts; read 2026-10-20)",
+        "https://learn.microsoft.com/powershell/module/microsoft.powershell.security/get-authenticodesignature (Get-AuthenticodeSignature; read 2026-10-20)"
+      ],
+      "bytes": 2578,
+      "sha256": "fa72ad4acf8f40ba954454406053b903c5f43238230d8b81c6d0780407415cd9"
+    },
+    {
+      "id": "windows.uninstall-ps1",
+      "runtime": "swayantra",
+      "os": "windows",
+      "format": "powershell",
+      "filename": "Uninstall-GovernAgents.ps1",
+      "mediaType": "text/plain",
+      "target": {
+        "path": "<package folder>\\Uninstall-GovernAgents.ps1"
+      },
+      "description": "The uninstall script: the installed binary's uninstall --managed (the service, the sign-in task, the machine config, keys and fleet token, the binary; the quarantine folder stays).",
+      "sources": [
+        "https://learn.microsoft.com/mem/intune/apps/apps-win32-app-management (Win32 app management: the Content Prep Tool, install behaviour System, custom detection scripts; read 2026-10-20)",
+        "https://learn.microsoft.com/powershell/module/microsoft.powershell.security/get-authenticodesignature (Get-AuthenticodeSignature; read 2026-10-20)"
+      ],
+      "bytes": 2805,
+      "sha256": "ba112e762051482d04aff2620652f1b6b03645e9870b2f19fe69fdffa09439d3"
+    },
+    {
+      "id": "windows.readme",
+      "runtime": "swayantra",
+      "os": "windows",
+      "format": "markdown",
+      "filename": "README.md",
+      "mediaType": "text/plain",
+      "target": {
+        "path": "<package folder>\\README.md"
+      },
+      "description": "For the admin: how to deploy the folder through Intune (a Win32 app) or Group Policy (a computer startup script, never from SYSVOL), and the fleet token's cap, expiry and limits.",
+      "sources": [
+        "https://learn.microsoft.com/mem/intune/apps/apps-win32-app-management (Win32 app management: the Content Prep Tool, install behaviour System, custom detection scripts; read 2026-10-20)",
+        "https://learn.microsoft.com/powershell/module/microsoft.powershell.security/get-authenticodesignature (Get-AuthenticodeSignature; read 2026-10-20)"
+      ],
+      "bytes": 3891,
+      "sha256": "80387ab52e7e8ff43627bd1646c4d5b6f908dbc9f01f8f7c6fcb7c9b571c63fc"
+    }
+  ],
+  "unpinned": [
+    {
+      "id": "windows.install-ps1",
+      "runtime": "swayantra",
+      "os": "windows",
+      "format": "powershell",
+      "filename": "Install-GovernAgents.ps1",
+      "mediaType": "text/plain",
+      "target": {
+        "path": "<package folder>\\Install-GovernAgents.ps1"
+      },
+      "description": "The install script of the Windows managed install for acme: run as SYSTEM by an Intune Win32 app or a Group Policy computer startup script, it checks the packaged binary's Authenticode signature and SHA-256 before anything runs, then runs governagents install --managed with the fleet-token file when the folder has one. This copy carries no release pin (the console has no binary to vouch for), so it stops at its first check: build the package with governagents install --managed --print-mdm --os windows --out <folder>.",
+      "sources": [
+        "https://learn.microsoft.com/mem/intune/apps/apps-win32-app-management (Win32 app management: the Content Prep Tool, install behaviour System, custom detection scripts; read 2026-10-20)",
+        "https://learn.microsoft.com/powershell/module/microsoft.powershell.security/get-authenticodesignature (Get-AuthenticodeSignature; read 2026-10-20)"
+      ],
+      "bytes": 3600,
+      "sha256": "0e6177e6f0df7c796d2eeff97c8471c4cb938e866babd48b5a6d879462a35278"
+    },
+    {
+      "id": "windows.detect-ps1",
+      "runtime": "swayantra",
+      "os": "windows",
+      "format": "powershell",
+      "filename": "Detect-GovernAgents.ps1",
+      "mediaType": "text/plain",
+      "target": {
+        "path": "<package folder>\\Detect-GovernAgents.ps1"
+      },
+      "description": "An Intune custom detection script: exit 0 with one line when <ProgramFiles>\\GovernAgents\\governagents.exe is the pinned binary, signed by the pinned publisher. Without a pin it never detects.",
+      "sources": [
+        "https://learn.microsoft.com/mem/intune/apps/apps-win32-app-management (Win32 app management: the Content Prep Tool, install behaviour System, custom detection scripts; read 2026-10-20)",
+        "https://learn.microsoft.com/powershell/module/microsoft.powershell.security/get-authenticodesignature (Get-AuthenticodeSignature; read 2026-10-20)"
+      ],
+      "bytes": 2631,
+      "sha256": "8a6c6769196affa1d8598d95e0ff8224badfe09c92be9d485c978c71f74a6e8d"
+    },
+    {
+      "id": "windows.uninstall-ps1",
+      "runtime": "swayantra",
+      "os": "windows",
+      "format": "powershell",
+      "filename": "Uninstall-GovernAgents.ps1",
+      "mediaType": "text/plain",
+      "target": {
+        "path": "<package folder>\\Uninstall-GovernAgents.ps1"
+      },
+      "description": "The uninstall script: the installed binary's uninstall --managed (the service, the sign-in task, the machine config, keys and fleet token, the binary; the quarantine folder stays).",
+      "sources": [
+        "https://learn.microsoft.com/mem/intune/apps/apps-win32-app-management (Win32 app management: the Content Prep Tool, install behaviour System, custom detection scripts; read 2026-10-20)",
+        "https://learn.microsoft.com/powershell/module/microsoft.powershell.security/get-authenticodesignature (Get-AuthenticodeSignature; read 2026-10-20)"
+      ],
+      "bytes": 2858,
+      "sha256": "9681915142033eb875a475a0e3a2f138f51e3def7baba83dbd5f666ed8f0f85d"
+    },
+    {
+      "id": "windows.readme",
+      "runtime": "swayantra",
+      "os": "windows",
+      "format": "markdown",
+      "filename": "README.md",
+      "mediaType": "text/plain",
+      "target": {
+        "path": "<package folder>\\README.md"
+      },
+      "description": "For the admin: how to deploy the folder through Intune (a Win32 app) or Group Policy (a computer startup script, never from SYSVOL), and the fleet token's cap, expiry and limits.",
+      "sources": [
+        "https://learn.microsoft.com/mem/intune/apps/apps-win32-app-management (Win32 app management: the Content Prep Tool, install behaviour System, custom detection scripts; read 2026-10-20)",
+        "https://learn.microsoft.com/powershell/module/microsoft.powershell.security/get-authenticodesignature (Get-AuthenticodeSignature; read 2026-10-20)"
+      ],
+      "bytes": 3976,
+      "sha256": "aabe47c9d9fb61cdb3e5b7f581752e3b1326f193674498fe8f520732c4fcd271"
+    }
+  ]
+}

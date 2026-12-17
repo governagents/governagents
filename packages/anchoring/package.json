@@ -1,0 +1,22 @@
+{
+  "name": "@governagents/anchoring",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "External anchoring primitives: Merkle roots over audit-chain segments, RFC 3161 timestamp requests/responses (DER), self-attested receipts, optional Sigstore Rekor submission, and offline verification of exported evidence bundles. No runtime dependencies.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "bun-types": "^1.1.0",
+    "typescript": "^5.5.0"
+  }
+}

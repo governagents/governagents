@@ -1,0 +1,21 @@
+# Recipes for the fixture.
+set dotenv-load
+
+env := "dev"
+
+default: seed
+
+seed target=env:
+  @echo seeding {{target}}
+  ./seed.sh {{target}}
+
+migrate: build
+  npx prisma migrate deploy
+
+build:
+  tsc -p .
+
+script-recipe:
+  #!/usr/bin/env python3
+  import subprocess
+  subprocess.run(["npx", "drizzle-kit", "push"])

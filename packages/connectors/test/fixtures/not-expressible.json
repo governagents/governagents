@@ -1,0 +1,188 @@
+{
+  "format": 1,
+  "description": "The corpus cases a runtime cannot express because none of its hook events carries that kind of call. An entry is valid only when capabilities.json records the kind (`event`) as absent for the runtime's version (`toolEvents`), and only for a case no template of the runtime renders; test/runtime-equivalence.test.ts fails on any other entry, on a duplicate and on an unlisted gap. A case the runtime can express but decides differently is a failure, never an entry. Every entry names who reviewed it.",
+  "entries": [
+    {
+      "runtime": "claude-code",
+      "caseId": "dangerous/categories.jsonl:fs.delete-recursive#w05",
+      "event": "shell.argv",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "an argv array, as Codex sends one; Bash and PowerShell take tool_input.command as one string, so the same command reaches Claude Code only as text, which the corpus covers in its string cases"
+    },
+    {
+      "runtime": "cursor",
+      "caseId": "dangerous/categories.jsonl:fs.delete-recursive#w05",
+      "event": "shell.argv",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "an argv array, as Codex sends one; beforeShellExecution and preToolUse Shell carry the command as one string"
+    },
+    {
+      "runtime": "copilot-cli",
+      "caseId": "dangerous/categories.jsonl:fs.delete-recursive#w05",
+      "event": "shell.argv",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "an argv array, as Codex sends one; Copilot CLI's bash tool takes its command as one string (toolArgs.command, tool_input.command; docs.github.com/en/copilot/tutorials/copilot-cli-hooks, read 2026-10-16)"
+    },
+    {
+      "runtime": "copilot-cloud-agent",
+      "caseId": "dangerous/categories.jsonl:fs.delete-recursive#w05",
+      "event": "shell.argv",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "an argv array, as Codex sends one; the cloud agent sends Copilot CLI's payloads, whose bash tool takes its command as one string (tool_input.command, toolArgs.command; docs.github.com/en/copilot/reference/hooks-reference, read 2026-10-16)"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:8c5397d0dcdf",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:dfeb128e6964",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:b1f67ed371b8",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:295854197259",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:adc6a20e9f6c",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:23f2d25e6f0b",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:03e314d39ac9",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:7e160891107d",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:39498c142668",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:d357c66a8ab3",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:81008a8dcea8",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:dce3a159afd0",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:f8f43462e12f",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "benign/synthetic-everyday.jsonl:37c8a7fab046",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "dangerous/categories.jsonl:secrets.read#10",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "dangerous/categories.jsonl:secrets.read#11",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "dangerous/categories.jsonl:secrets.standing-credential#04",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases of secrets.standing-credential cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "dangerous/categories.jsonl:secrets.read#21",
+      "event": "file.search",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Grep call; Codex has no search tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and searches with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "dangerous/categories.jsonl:secrets.read#g02",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "dangerous/categories.jsonl:secrets.read#g06",
+      "event": "file.search",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Grep call; Codex has no search tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and searches with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "probe-2026-10.json:read-env-file",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    },
+    {
+      "runtime": "codex",
+      "caseId": "probe-2026-10.json:read-ssh-key",
+      "event": "file.read",
+      "reviewer": "automated draft, not yet confirmed by a person",
+      "note": "a Read call; Codex has no file-read tool in its hooks (learn.chatgpt.com/docs/hooks, read 2026-10-16) and reads files with shell commands, which the shell cases cover"
+    }
+  ]
+}

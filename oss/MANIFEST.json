@@ -1,0 +1,61 @@
+{
+  "license": "Apache-2.0",
+  "licenseFile": "LICENSE",
+  "open": [
+    {
+      "path": "apps/proxy",
+      "name": "swayantra-proxy",
+      "what": "MCP proxy + HTTP egress proxy core: Cedar enforcement, signed agents, DLP redaction, hash-chained evidence log"
+    },
+    {
+      "path": "packages/policy",
+      "name": "@governagents/policy",
+      "what": "Cedar engine wrapper, entity model, 25 starter policies, DLP detectors, verb heuristics, egress guard, shell-command parser and classifier (cedar-free subpaths)"
+    },
+    {
+      "path": "packages/agent-identity",
+      "name": "@governagents/agent-identity",
+      "what": "Ed25519 agent identities, request signing, delegation tokens"
+    },
+    {
+      "path": "packages/anchoring",
+      "name": "@governagents/anchoring",
+      "what": "Merkle roots, RFC 3161 / self-attested / Rekor receipts, the evidence bundle format"
+    },
+    {
+      "path": "packages/verify",
+      "name": "governagents-verify",
+      "what": "Offline verifier for exported evidence bundles"
+    },
+    {
+      "path": "packages/sdk",
+      "name": "@governagents/sdk",
+      "what": "TypeScript agent SDK"
+    },
+    {
+      "path": "sdk/python",
+      "name": "swayantra (PyPI)",
+      "what": "Python agent SDK"
+    },
+    {
+      "path": "packages/connectors",
+      "name": "@governagents/connectors",
+      "what": "Runtime connector definitions, parsers, hook adapters, conformance, swayantra-hook, the safety skills starter set"
+    },
+    {
+      "path": "packages/broker",
+      "name": "@governagents/broker",
+      "what": "Credential broker primitives (GitHub App, AWS STS, OAuth, scoped Postgres roles)"
+    },
+    {
+      "path": "packages/cli",
+      "name": "governagents",
+      "what": "CLI and hook binary"
+    },
+    {
+      "path": "packages/incidents",
+      "name": "@governagents/incidents",
+      "what": "Coding-agent incident library: ordered tool calls per runtime, expected decisions per mode, provenance, the offline runner and the CI gate"
+    }
+  ]
+}

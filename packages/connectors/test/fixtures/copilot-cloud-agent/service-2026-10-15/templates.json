@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "runtime": "copilot-cloud-agent",
+  "version": "service-2026-10-15",
+  "description": "One hook payload per Copilot cloud agent event that carries a kind of call, in the Claude-compatible PascalCase shape .github/hooks/governagents.json registers, with placeholders for the call (test/equivalence.ts). Taken from the payloads docs.github.com/en/copilot/reference/hooks-reference documents (test/copilot-cloud-agent-documented-payloads.ts; GitHub documents one format for Copilot CLI and the cloud agent) until the first capture of the cloud leg (packages/agent-harness/src/cloud/leg.ts) or the sandbox run; a capture then becomes each template's source. A template holds only fields its source holds. File writes, reads, searches, web fetches and MCP calls have no template: the reference names the tools but documents none of their arguments (and no MCP tool-name form), so capabilities.json records those kinds as unverified until a capture shows the fields. The camelCase dialect has no template, as for Copilot CLI: the placeholders cannot render a command inside the toolArgs JSON string; test/copilot-adapter.test.ts proves both dialects read one call identically.",
+  "templates": [
+    {
+      "id": "shell:PreToolUse:Bash",
+      "kind": "shell",
+      "source": "documented:PreToolUse:Bash",
+      "note": "The PascalCase payload names bash Bash (the Claude-format mapping); powershell does not appear under the cloud agent's Linux sandbox, so the classifier reads any other dialect by the command's text here.",
+      "payload": {
+        "hook_event_name": "PreToolUse",
+        "session_id": "{{sessionId}}",
+        "timestamp": "2026-10-16T09:00:00.000Z",
+        "cwd": "{{cwd}}",
+        "tool_name": "Bash",
+        "tool_input": { "command": "{{command}}" }
+      }
+    },
+    {
+      "id": "prompt:UserPromptSubmit",
+      "kind": "prompt",
+      "source": "documented:UserPromptSubmit",
+      "note": "userPromptSubmitted fires under the cloud agent, but a config-file hook cannot block a prompt and .github/hooks/governagents.json registers no prompt event; the decision is still the same.",
+      "payload": {
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "{{sessionId}}",
+        "timestamp": "2026-10-16T09:00:00.000Z",
+        "cwd": "{{cwd}}",
+        "prompt": "{{prompt}}"
+      }
+    }
+  ]
+}

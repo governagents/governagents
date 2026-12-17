@@ -1,0 +1,141 @@
+{
+  "format": 1,
+  "scanVersion": "0.2.0",
+  "runtimes": [
+    {
+      "runtime": "claude-code",
+      "installed": true,
+      "version": "2.1.299",
+      "status": "hooked",
+      "hooks": {
+        "user": {
+          "present": "present",
+          "failClosed": "yes",
+          "trust": "not-recorded",
+          "switchedOff": false
+        },
+        "repo": {
+          "present": "absent",
+          "failClosed": null,
+          "trust": null,
+          "switchedOff": false
+        },
+        "managed": {
+          "present": "absent",
+          "failClosed": null,
+          "trust": null,
+          "switchedOff": false
+        }
+      },
+      "mcpServers": 3
+    },
+    {
+      "runtime": "cursor",
+      "installed": true,
+      "version": "2026.10.14-0f9edde",
+      "status": "no-hook",
+      "hooks": {
+        "user": {
+          "present": "absent",
+          "failClosed": null,
+          "trust": null,
+          "switchedOff": false
+        },
+        "repo": {
+          "present": "absent",
+          "failClosed": null,
+          "trust": null,
+          "switchedOff": false
+        },
+        "managed": {
+          "present": "absent",
+          "failClosed": null,
+          "trust": null,
+          "switchedOff": false
+        }
+      },
+      "mcpServers": 1
+    },
+    {
+      "runtime": "codex",
+      "installed": true,
+      "version": "0.162.1",
+      "status": "needs-attention",
+      "hooks": {
+        "user": {
+          "present": "partial",
+          "failClosed": "unknown",
+          "trust": "unknown",
+          "switchedOff": false
+        },
+        "managed": {
+          "present": "absent",
+          "failClosed": null,
+          "trust": null,
+          "switchedOff": false
+        }
+      },
+      "mcpServers": 1
+    },
+    {
+      "runtime": "copilot-cli",
+      "installed": true,
+      "version": "1.0.97",
+      "status": "no-hook",
+      "hooks": {
+        "user": {
+          "present": "absent",
+          "failClosed": null,
+          "trust": null,
+          "switchedOff": false
+        },
+        "managed": {
+          "present": "absent",
+          "failClosed": null,
+          "trust": null,
+          "switchedOff": false
+        }
+      },
+      "mcpServers": 1
+    },
+    {
+      "runtime": "copilot-vscode",
+      "installed": true,
+      "version": "1.142.0",
+      "status": "hooked",
+      "hooks": {
+        "user": {
+          "present": "absent",
+          "failClosed": null,
+          "trust": null,
+          "switchedOff": false
+        },
+        "repo": {
+          "present": "present",
+          "failClosed": "unknown",
+          "trust": "not-recorded",
+          "switchedOff": false
+        },
+        "managed": {
+          "present": "absent",
+          "failClosed": null,
+          "trust": null,
+          "switchedOff": false
+        }
+      },
+      "mcpServers": 1
+    }
+  ],
+  "credentialFiles": {
+    "aws": 1,
+    "npm": 1,
+    "pypi": 1,
+    "netrc": 1,
+    "git-credentials": 2,
+    "docker": 1,
+    "kube": 1,
+    "gh": 1,
+    "dotenv": 2,
+    "mcp-config": 2
+  }
+}

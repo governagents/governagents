@@ -1,0 +1,40 @@
+{
+  "name": "governagents",
+  "version": "0.3.1",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "The Govern Agents CLI and hook binary: the coding-agent hook (governagents hook), policies as code (check offline, plan and apply against a tenant), offline evidence verification, decision tail.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "bin": {
+    "governagents": "bin/governagents.ts",
+    "swayantra": "bin/governagents.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./hook/local-context": "./src/hook/local-context.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "lint": "tsc --noEmit",
+    "build:bin": "bun scripts/build-bin.ts",
+    "build:bin:host": "bun scripts/build-bin.ts --host",
+    "bench:local-scan": "bun scripts/bench-local-scan.ts"
+  },
+  "dependencies": {
+    "@governagents/agent-identity": "workspace:*",
+    "@governagents/anchoring": "workspace:*",
+    "@governagents/broker": "workspace:*",
+    "@governagents/connectors": "workspace:*",
+    "@governagents/incidents": "workspace:*",
+    "@governagents/policy": "workspace:*",
+    "governagents-verify": "workspace:*",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "bun-types": "^1.1.0",
+    "typescript": "^5.5.0"
+  }
+}

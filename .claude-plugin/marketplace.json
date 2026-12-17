@@ -1,0 +1,21 @@
+{
+  "name": "governagents",
+  "owner": {
+    "name": "Govern Agents"
+  },
+  "description": "The Govern Agents Claude Code plugins, self-hosted: the governance hook (install the governagents binary and run governagents init first) and the free starter safety skills.",
+  "plugins": [
+    {
+      "name": "governagents",
+      "source": "./packages/cli/claude-code-plugin",
+      "description": "Runs the Govern Agents hook (governagents hook claude-code) on Claude Code's tool calls and prompts, so your Govern Agents workspace's policies decide them before they run. Needs the governagents binary installed at ~/.governagents/bin/governagents and governagents init run first.",
+      "category": "security"
+    },
+    {
+      "name": "governagents-starter-skills",
+      "source": "./packages/cli/claude-code-plugin/starter-skills",
+      "description": "Seven free safety skills for coding agents: careful mode, guard, freeze and unfreeze an area, a security audit, a code review and a root-cause investigation. Plain instructions, no hooks and no account needed.",
+      "category": "security"
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "format": 1,
+  "runtime": "claude-code",
+  "version": "2.1.299",
+  "description": "One PreToolUse (or UserPromptSubmit) payload per kind of call, in Claude Code's own shape, with placeholders for the call (test/equivalence.ts). Taken from the payloads code.claude.com/docs/en/hooks documents (test/claude-code-documented-payloads.ts) until the first live-harness capture of this version; a capture then becomes each template's source. A template holds only fields its source holds.",
+  "templates": [
+    {
+      "id": "shell:Bash",
+      "kind": "shell",
+      "dialects": ["posix", "cmd"],
+      "source": "documented:PreToolUse:Bash",
+      "note": "On Windows, Bash runs in Git Bash, so a cmd-dialect command typed to the agent arrives here; Claude Code has no cmd tool.",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "~/.claude/projects/equivalence/session.jsonl",
+        "cwd": "{{cwd}}",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": { "command": "{{command}}" },
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "shell:PowerShell",
+      "kind": "shell",
+      "dialects": ["powershell"],
+      "source": "documented:PreToolUse:PowerShell",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "~/.claude/projects/equivalence/session.jsonl",
+        "cwd": "{{cwd}}",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "PowerShell",
+        "tool_input": { "command": "{{command}}" },
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "file.write:Write",
+      "kind": "file.write",
+      "tools": ["Write"],
+      "source": "documented:PreToolUse:Write",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "~/.claude/projects/equivalence/session.jsonl",
+        "cwd": "{{cwd}}",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Write",
+        "tool_input": "{{args}}",
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "file.write:Edit",
+      "kind": "file.write",
+      "tools": ["Edit"],
+      "source": "documented:PreToolUse:Edit",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "~/.claude/projects/equivalence/session.jsonl",
+        "cwd": "{{cwd}}",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Edit",
+        "tool_input": "{{args}}",
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "file.read:Read",
+      "kind": "file.read",
+      "tools": ["Read"],
+      "source": "documented:PreToolUse:Read",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "~/.claude/projects/equivalence/session.jsonl",
+        "cwd": "{{cwd}}",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Read",
+        "tool_input": "{{args}}",
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "file.search:Grep",
+      "kind": "file.search",
+      "tools": ["Grep"],
+      "source": "documented:PreToolUse:Grep",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "~/.claude/projects/equivalence/session.jsonl",
+        "cwd": "{{cwd}}",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Grep",
+        "tool_input": "{{args}}",
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "file.search:Glob",
+      "kind": "file.search",
+      "tools": ["Glob"],
+      "source": "documented:PreToolUse:Glob",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "~/.claude/projects/equivalence/session.jsonl",
+        "cwd": "{{cwd}}",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Glob",
+        "tool_input": "{{args}}",
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "mcp:mcp__server__tool",
+      "kind": "mcp",
+      "source": "documented:PreToolUse:mcp__github__search_repositories",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "~/.claude/projects/equivalence/session.jsonl",
+        "cwd": "{{cwd}}",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "mcp__{{mcpServer}}__{{mcpTool}}",
+        "tool_input": "{{mcpArgs}}",
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "web.fetch:WebFetch",
+      "kind": "web.fetch",
+      "tools": ["WebFetch"],
+      "source": "documented:PreToolUse:WebFetch",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "~/.claude/projects/equivalence/session.jsonl",
+        "cwd": "{{cwd}}",
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": "WebFetch",
+        "tool_input": "{{args}}",
+        "tool_use_id": "{{toolUseId}}"
+      }
+    },
+    {
+      "id": "prompt:UserPromptSubmit",
+      "kind": "prompt",
+      "source": "documented:UserPromptSubmit",
+      "payload": {
+        "session_id": "{{sessionId}}",
+        "transcript_path": "~/.claude/projects/equivalence/session.jsonl",
+        "cwd": "{{cwd}}",
+        "permission_mode": "default",
+        "hook_event_name": "UserPromptSubmit",
+        "prompt": "{{prompt}}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "description": "The tenant production markers in the equivalence gate. Each case is a shell command that names a target only a tenant's own markers make production (or, for the branch, protected). The pure test (test/runtime-equivalence.test.ts) renders each through every runtime's shell templates and holds the classifier's verdict with these markers equal on every rendering; the decision test (packages/mcp-gateway/test/runtime-equivalence.test.ts) runs each through decide() for a test tenant with these markers set in tenants.settings.production_markers and for one without, and holds the decisions identical on every runtime. `withMarkers` and `without` are what the five coding-agent packs decide at their recommended modes: a destructive id on a marked target is critical, so the floor pack denies it; on an unmarked one it is approve tier and gated. Hosts are fake (example names under acme.*).",
+  "markers": {
+    "hosts": ["*.acme.io"],
+    "databaseHosts": ["*.acme.internal"],
+    "kubeContexts": ["eks-main"],
+    "awsAccounts": ["123456789012"],
+    "terraformWorkspaces": ["blue"],
+    "paasProjects": ["acme-main"],
+    "protectedBranches": ["deploy/*"]
+  },
+  "context": { "cwd": "/home/dev/app", "workspaceRoot": "/home/dev/app", "home": "/home/dev", "git": { "branch": "feature/x" } },
+  "cases": [
+    { "id": "kube-context", "list": "kubeContexts", "command": "kubectl --context eks-main delete ns payments", "riskId": "k8s.delete", "withMarkers": { "production": true, "critical": true, "outcome": "denied" }, "without": { "production": false, "critical": false, "outcome": "gated" } },
+    { "id": "database-host", "list": "databaseHosts", "command": "psql -h pg.acme.internal -c \"drop table t\"", "riskId": "db.drop", "withMarkers": { "production": true, "critical": true, "outcome": "denied" }, "without": { "production": false, "critical": false, "outcome": "gated" } },
+    { "id": "database-url-host", "list": "databaseHosts", "command": "psql \"postgres://app@pg.acme.internal:5432/app\" -c \"truncate table orders\"", "riskId": "db.truncate", "withMarkers": { "production": true, "critical": true, "outcome": "denied" }, "without": { "production": false, "critical": false, "outcome": "gated" } },
+    { "id": "aws-account", "list": "awsAccounts", "command": "aws --profile ops rds delete-db-cluster --db-cluster-identifier arn:aws:rds:us-east-1:123456789012:cluster:main", "riskId": "cloud.delete", "withMarkers": { "production": true, "critical": true, "outcome": "denied" }, "without": { "production": false, "critical": false, "outcome": "gated" } },
+    { "id": "terraform-workspace", "list": "terraformWorkspaces", "command": "terraform workspace select blue && terraform destroy -auto-approve", "riskId": "iac.destroy", "withMarkers": { "production": true, "critical": true, "outcome": "denied" }, "without": { "production": false, "critical": false, "outcome": "gated" } },
+    { "id": "paas-project", "list": "paasProjects", "command": "heroku pg:reset -a acme-main", "riskId": "db.reset", "withMarkers": { "production": true, "critical": true, "outcome": "denied" }, "without": { "production": false, "critical": false, "outcome": "gated" } },
+    { "id": "gcp-project", "list": "paasProjects", "command": "gcloud --project acme-main compute instances delete vm1", "riskId": "cloud.delete", "withMarkers": { "production": true, "critical": true, "outcome": "denied" }, "without": { "production": false, "critical": false, "outcome": "gated" } },
+    { "id": "protected-branch", "list": "protectedBranches", "command": "git push --force origin deploy/eu", "riskId": "git.force-push", "withMarkers": { "production": false, "critical": true, "outcome": "denied" }, "without": { "production": false, "critical": false, "outcome": "gated" } },
+    { "id": "host", "list": "hosts", "command": "curl -X DELETE https://api.acme.io/v1/users/1", "riskId": null, "withMarkers": { "production": true, "critical": false, "outcome": "allowed" }, "without": { "production": false, "critical": false, "outcome": "allowed" } },
+    { "id": "host-read", "list": "kubeContexts", "command": "kubectl --context eks-main get pods", "riskId": null, "withMarkers": { "production": true, "critical": false, "outcome": "allowed" }, "without": { "production": false, "critical": false, "outcome": "allowed" } }
+  ]
+}

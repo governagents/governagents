@@ -1,0 +1,25 @@
+{
+  "name": "@governagents/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Govern Agents SDK for agents: signed calls to the MCP endpoint and the HTTP egress proxy, approval wait/retry, policy dry-run checks, and thin wrappers for LangChain tools, OpenAI Agents guardrails and Anthropic tool use.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@governagents/agent-identity": "workspace:*"
+  },
+  "devDependencies": {
+    "bun-types": "^1.1.0",
+    "typescript": "^5.5.0"
+  }
+}

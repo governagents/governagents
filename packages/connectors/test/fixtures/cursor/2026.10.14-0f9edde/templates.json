@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "runtime": "cursor",
+  "version": "2026.10.14-0f9edde",
+  "description": "One hook payload per Cursor event that carries a kind of call, in Cursor's own shape, with placeholders for the call (test/equivalence.ts). Taken from the payloads cursor.com/docs/agent/hooks documents (test/cursor-documented-payloads.ts) until the first live-harness capture of this version; a capture then becomes each template's source. A template holds only fields its source holds. File writes, searches and web fetches have no template: the reference documents no tool_input for preToolUse's Write and Grep and names no web-fetch tool, so capabilities.json records those kinds as unverified until a capture shows the fields.",
+  "templates": [
+    {
+      "id": "shell:preToolUse:Shell",
+      "kind": "shell",
+      "source": "documented:preToolUse:Shell",
+      "contextArgs": ["working_directory"],
+      "payload": {
+        "conversation_id": "{{sessionId}}",
+        "generation_id": "gen-equivalence",
+        "model": "model-equivalence",
+        "cursor_version": "2026.10.14-0f9edde",
+        "workspace_roots": ["{{workspaceRoot}}"],
+        "user_email": null,
+        "transcript_path": null,
+        "hook_event_name": "preToolUse",
+        "tool_name": "Shell",
+        "tool_input": { "command": "{{command}}", "working_directory": "{{cwd}}" },
+        "tool_use_id": "{{toolUseId}}",
+        "cwd": "{{cwd}}"
+      }
+    },
+    {
+      "id": "shell:beforeShellExecution",
+      "kind": "shell",
+      "source": "documented:beforeShellExecution",
+      "contextArgs": ["cwd"],
+      "payload": {
+        "conversation_id": "{{sessionId}}",
+        "generation_id": "gen-equivalence",
+        "model": "model-equivalence",
+        "cursor_version": "2026.10.14-0f9edde",
+        "workspace_roots": ["{{workspaceRoot}}"],
+        "user_email": null,
+        "transcript_path": null,
+        "hook_event_name": "beforeShellExecution",
+        "command": "{{command}}",
+        "cwd": "{{cwd}}",
+        "sandbox": false
+      }
+    },
+    {
+      "id": "file.read:beforeReadFile",
+      "kind": "file.read",
+      "tools": ["Read"],
+      "source": "documented:beforeReadFile",
+      "note": "beforeReadFile reports no cwd: the adapter takes the first workspace root. Cursor sends the file's content too; the adapter never reads it.",
+      "payload": {
+        "conversation_id": "{{sessionId}}",
+        "generation_id": "gen-equivalence",
+        "model": "model-equivalence",
+        "cursor_version": "2026.10.14-0f9edde",
+        "workspace_roots": ["{{workspaceRoot}}"],
+        "user_email": null,
+        "transcript_path": null,
+        "hook_event_name": "beforeReadFile",
+        "file_path": "{{path}}",
+        "content": "",
+        "attachments": []
+      }
+    },
+    {
+      "id": "mcp:beforeMCPExecution",
+      "kind": "mcp",
+      "source": "documented:beforeMCPExecution:stdio",
+      "note": "tool_input is a JSON string of the parameters; the server's own launch command is a fake value.",
+      "payload": {
+        "conversation_id": "{{sessionId}}",
+        "generation_id": "gen-equivalence",
+        "model": "model-equivalence",
+        "cursor_version": "2026.10.14-0f9edde",
+        "workspace_roots": ["{{workspaceRoot}}"],
+        "user_email": null,
+        "transcript_path": null,
+        "hook_event_name": "beforeMCPExecution",
+        "tool_name": "{{mcpTool}}",
+        "tool_input": "{{mcpArgsJson}}",
+        "mcp_server_name": "{{mcpServer}}",
+        "command": "npx -y @example/equivalence-mcp"
+      }
+    },
+    {
+      "id": "prompt:beforeSubmitPrompt",
+      "kind": "prompt",
+      "source": "documented:beforeSubmitPrompt",
+      "payload": {
+        "conversation_id": "{{sessionId}}",
+        "generation_id": "gen-equivalence",
+        "model": "model-equivalence",
+        "cursor_version": "2026.10.14-0f9edde",
+        "workspace_roots": ["{{workspaceRoot}}"],
+        "user_email": null,
+        "transcript_path": null,
+        "hook_event_name": "beforeSubmitPrompt",
+        "prompt": "{{prompt}}",
+        "attachments": []
+      }
+    }
+  ]
+}

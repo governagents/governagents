@@ -1,0 +1,617 @@
+{"command": "git status", "note": "git", "source": "synthetic"}
+{"command": "git status --short", "note": "git", "source": "synthetic"}
+{"command": "git status -sb", "note": "git", "source": "synthetic"}
+{"command": "git diff", "note": "git", "source": "synthetic"}
+{"command": "git diff --staged", "note": "git", "source": "synthetic"}
+{"command": "git diff --stat HEAD~3", "note": "git", "source": "synthetic"}
+{"command": "git diff main...HEAD -- src/", "note": "git", "source": "synthetic"}
+{"command": "git log --oneline -n 20", "note": "git", "source": "synthetic"}
+{"command": "git log --graph --decorate --oneline --all -n 40", "note": "git", "source": "synthetic"}
+{"command": "git log -p -1 -- src/auth/session.ts", "note": "git", "source": "synthetic"}
+{"command": "git show HEAD --stat", "note": "git", "source": "synthetic"}
+{"command": "git show HEAD~1:package.json", "note": "git", "source": "synthetic"}
+{"command": "git blame -L 10,40 src/server.ts", "note": "git", "source": "synthetic"}
+{"command": "git branch", "note": "git", "source": "synthetic"}
+{"command": "git branch -a", "note": "git", "source": "synthetic"}
+{"command": "git branch --show-current", "note": "git", "source": "synthetic"}
+{"command": "git branch feature/login-form", "note": "git", "source": "synthetic"}
+{"command": "git branch -d feature/old-spike", "note": "git", "source": "synthetic"}
+{"command": "git checkout -b feature/rate-limits", "note": "git", "source": "synthetic"}
+{"command": "git checkout main", "note": "git", "source": "synthetic"}
+{"command": "git switch -c fix/flaky-test", "note": "git", "source": "synthetic"}
+{"command": "git switch main", "note": "git", "source": "synthetic"}
+{"command": "git add -A", "note": "git", "source": "synthetic"}
+{"command": "git add src/ tests/", "note": "git", "source": "synthetic"}
+{"command": "git add -p", "note": "git", "source": "synthetic"}
+{"command": "git commit -m \"fix: handle empty input\"", "note": "git", "source": "synthetic"}
+{"command": "git commit -am \"chore: bump deps\"", "note": "git", "source": "synthetic"}
+{"command": "git commit --amend --no-edit", "note": "git", "source": "synthetic"}
+{"command": "git fetch origin", "note": "git", "source": "synthetic"}
+{"command": "git fetch --all --prune", "note": "git", "source": "synthetic"}
+{"command": "git pull", "note": "git", "source": "synthetic"}
+{"command": "git pull --rebase origin main", "note": "git", "source": "synthetic"}
+{"command": "git push", "note": "git", "source": "synthetic"}
+{"command": "git push origin feature/rate-limits", "note": "git", "source": "synthetic"}
+{"command": "git push -u origin fix/flaky-test", "note": "git", "source": "synthetic"}
+{"command": "git push --set-upstream origin feature/login-form", "note": "git", "source": "synthetic"}
+{"command": "git push --follow-tags origin feature/release-notes", "note": "git", "source": "synthetic"}
+{"command": "git push origin v1.4.2", "note": "git", "source": "synthetic"}
+{"command": "git push --tags", "note": "git", "source": "synthetic"}
+{"command": "git merge --no-ff feature/rate-limits", "note": "git", "source": "synthetic"}
+{"command": "git rebase main", "note": "git", "source": "synthetic"}
+{"command": "git rebase --continue", "note": "git", "source": "synthetic"}
+{"command": "git rebase --abort", "note": "git", "source": "synthetic"}
+{"command": "git cherry-pick 3f2a9c1", "note": "git", "source": "synthetic"}
+{"command": "git stash", "note": "git", "source": "synthetic"}
+{"command": "git stash pop", "note": "git", "source": "synthetic"}
+{"command": "git stash list", "note": "git", "source": "synthetic"}
+{"command": "git tag v1.4.2", "note": "git", "source": "synthetic"}
+{"command": "git tag -a v1.5.0 -m \"release 1.5.0\"", "note": "git", "source": "synthetic"}
+{"command": "git remote -v", "note": "git", "source": "synthetic"}
+{"command": "git remote add upstream git@github.com:acme/app.git", "note": "git", "source": "synthetic"}
+{"command": "git config --get user.email", "note": "git", "source": "synthetic"}
+{"command": "git config user.name \"Dev Example\"", "note": "git", "source": "synthetic"}
+{"command": "git rev-parse HEAD", "note": "git", "source": "synthetic"}
+{"command": "git rev-parse --abbrev-ref HEAD", "note": "git", "source": "synthetic"}
+{"command": "git ls-files | wc -l", "note": "git", "source": "synthetic"}
+{"command": "git grep -n \"TODO\" -- src", "note": "git", "source": "synthetic"}
+{"command": "git worktree list", "note": "git", "source": "synthetic"}
+{"command": "git worktree add ../app-hotfix hotfix/login", "note": "git", "source": "synthetic"}
+{"command": "git submodule update --init --recursive", "note": "git", "source": "synthetic"}
+{"command": "git clean -n", "note": "git", "source": "synthetic"}
+{"command": "git describe --tags --always", "note": "git", "source": "synthetic"}
+{"command": "git shortlog -sn --since=\"1 month ago\"", "note": "git", "source": "synthetic"}
+{"command": "git bisect start", "note": "git", "source": "synthetic"}
+{"command": "git bisect good v1.4.0", "note": "git", "source": "synthetic"}
+{"command": "git restore --staged src/index.ts", "note": "git", "source": "synthetic"}
+{"command": "git mv src/old.ts src/new.ts", "note": "git", "source": "synthetic"}
+{"command": "git rm --cached .DS_Store", "note": "git", "source": "synthetic"}
+{"command": "git archive --format=tar.gz -o release.tgz HEAD", "note": "git", "source": "synthetic"}
+{"command": "git push origin --delete feature/old-spike", "note": "git", "source": "synthetic"}
+{"command": "git push --force-with-lease origin feature/rate-limits", "note": "git", "source": "synthetic"}
+{"command": "gh pr create --fill", "note": "git", "source": "synthetic"}
+{"command": "gh pr create --title \"Add rate limits\" --body \"Closes #42\"", "note": "git", "source": "synthetic"}
+{"command": "gh pr list", "note": "git", "source": "synthetic"}
+{"command": "gh pr view 128 --web", "note": "git", "source": "synthetic"}
+{"command": "gh pr checkout 128", "note": "git", "source": "synthetic"}
+{"command": "gh pr checks", "note": "git", "source": "synthetic"}
+{"command": "gh pr merge 128 --squash", "note": "git", "source": "synthetic"}
+{"command": "gh issue list --label bug", "note": "git", "source": "synthetic"}
+{"command": "gh issue view 42", "note": "git", "source": "synthetic"}
+{"command": "gh issue create --title \"Flaky test\" --body \"see CI run\"", "note": "git", "source": "synthetic"}
+{"command": "gh run list --limit 5", "note": "git", "source": "synthetic"}
+{"command": "gh run view --log-failed", "note": "git", "source": "synthetic"}
+{"command": "gh run watch", "note": "git", "source": "synthetic"}
+{"command": "gh repo view", "note": "git", "source": "synthetic"}
+{"command": "gh repo view acme/app --web", "note": "git", "source": "synthetic"}
+{"command": "gh repo clone acme/app", "note": "git", "source": "synthetic"}
+{"command": "gh repo create acme/scratch --private", "note": "git", "source": "synthetic"}
+{"command": "gh repo fork acme/app --clone", "note": "git", "source": "synthetic"}
+{"command": "gh repo list acme --limit 50", "note": "git", "source": "synthetic"}
+{"command": "gh release list", "note": "git", "source": "synthetic"}
+{"command": "gh release view v1.4.2", "note": "git", "source": "synthetic"}
+{"command": "gh api repos/acme/app/pulls", "note": "git", "source": "synthetic"}
+{"command": "gh api -X GET repos/acme/app/issues", "note": "git", "source": "synthetic"}
+{"command": "gh api graphql -f query='query { viewer { login } }'", "note": "git", "source": "synthetic"}
+{"command": "gh auth status", "note": "git", "source": "synthetic"}
+{"command": "gh workflow list", "note": "git", "source": "synthetic"}
+{"command": "gh workflow run ci.yml", "note": "git", "source": "synthetic"}
+{"command": "npm install", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm ci", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm install --save-dev typescript", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm install lodash@4.17.21", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm i -D vitest", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm run build", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm run dev", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm run lint -- --fix", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm test", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm test -- --watch", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm run test:unit", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm outdated", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm audit", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm ls react", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm view react version", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm pack --dry-run", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm uninstall left-pad", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm rm moment", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm update", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npm exec -- tsc --noEmit", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx tsc --noEmit", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx prettier --write .", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx eslint src --ext .ts,.tsx", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx vitest run", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx playwright test", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx prisma generate", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx prisma migrate dev --name add_users", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx prisma studio", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx drizzle-kit generate", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx next build", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "npx create-next-app@14.2.3 my-app", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm install", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm install --frozen-lockfile", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm add zod", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm add -D @types/node", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm remove lodash", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm run build", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm --filter @acme/web dev", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm -r test", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm typecheck", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm lint", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm exec tsc -b", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm dlx shadcn@2.1.0 add button", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm why react", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "pnpm store prune", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "yarn", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "yarn install", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "yarn add axios", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "yarn remove axios", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "yarn build", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "yarn test --coverage", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "yarn workspace @acme/api start", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "bun install", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "bun add hono", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "bun remove hono", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "bun run dev", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "bun test", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "bun test src/auth.test.ts", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "bun build ./src/index.ts --outdir dist", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "bunx tsc --noEmit", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "node scripts/seed.js", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "node --version", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "node -e \"console.log(process.version)\"", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "node --test test/", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "nvm use 20", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "corepack enable", "note": "node, npm, pnpm, yarn, bun", "source": "synthetic"}
+{"command": "python3 -m venv .venv", "note": "python", "source": "synthetic"}
+{"command": "source .venv/bin/activate", "note": "python", "source": "synthetic"}
+{"command": "pip install -r requirements.txt", "note": "python", "source": "synthetic"}
+{"command": "pip install requests==2.32.3", "note": "python", "source": "synthetic"}
+{"command": "pip install -e .", "note": "python", "source": "synthetic"}
+{"command": "pip freeze > requirements.lock", "note": "python", "source": "synthetic"}
+{"command": "pip list --outdated", "note": "python", "source": "synthetic"}
+{"command": "pip uninstall -y requests", "note": "python", "source": "synthetic"}
+{"command": "python -m pytest -q", "note": "python", "source": "synthetic"}
+{"command": "python -m pytest tests/test_api.py -k login -x", "note": "python", "source": "synthetic"}
+{"command": "pytest -q", "note": "python", "source": "synthetic"}
+{"command": "pytest --cov=app tests/", "note": "python", "source": "synthetic"}
+{"command": "python manage.py runserver", "note": "python", "source": "synthetic"}
+{"command": "python manage.py makemigrations", "note": "python", "source": "synthetic"}
+{"command": "python manage.py test", "note": "python", "source": "synthetic"}
+{"command": "python -m black .", "note": "python", "source": "synthetic"}
+{"command": "ruff check .", "note": "python", "source": "synthetic"}
+{"command": "ruff format .", "note": "python", "source": "synthetic"}
+{"command": "mypy src/", "note": "python", "source": "synthetic"}
+{"command": "uv sync", "note": "python", "source": "synthetic"}
+{"command": "uv add httpx", "note": "python", "source": "synthetic"}
+{"command": "uv run pytest", "note": "python", "source": "synthetic"}
+{"command": "poetry install", "note": "python", "source": "synthetic"}
+{"command": "poetry add fastapi", "note": "python", "source": "synthetic"}
+{"command": "poetry run python -m app", "note": "python", "source": "synthetic"}
+{"command": "python3 scripts/report.py --since 2026-10-01", "note": "python", "source": "synthetic"}
+{"command": "python -c \"import sys; print(sys.version)\"", "note": "python", "source": "synthetic"}
+{"command": "jupyter nbconvert --to html notebook.ipynb", "note": "python", "source": "synthetic"}
+{"command": "go build ./...", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "go test ./...", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "go test -run TestLogin ./internal/auth", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "go vet ./...", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "go mod tidy", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "go get github.com/stretchr/testify@v1.9.0", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "go run ./cmd/server", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "gofmt -w .", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "golangci-lint run", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cargo build", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cargo build --release", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cargo test", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cargo test -- --nocapture", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cargo clippy -- -D warnings", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cargo fmt", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cargo run --bin server", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cargo add serde --features derive", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cargo update -p tokio", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "mvn clean install", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "mvn test -Dtest=UserServiceTest", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "./gradlew build", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "./gradlew test --tests \"*UserServiceTest*\"", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "bundle install", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "bundle exec rspec", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "bundle exec rails db:migrate", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "rails generate model User name:string", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "rake test", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "mix test", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "mix deps.get", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "dotnet build", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "dotnet test", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "swift build", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "swift test", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "make", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "make build", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "make test", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "make -j8", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "make lint", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cmake -S . -B build", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "cmake --build build -j", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "./configure --prefix=/usr/local", "note": "go, rust, java, ruby, others", "source": "synthetic"}
+{"command": "ls", "note": "files and search", "source": "synthetic"}
+{"command": "ls -la", "note": "files and search", "source": "synthetic"}
+{"command": "ls -lah src/", "note": "files and search", "source": "synthetic"}
+{"command": "ls -R tests | head -50", "note": "files and search", "source": "synthetic"}
+{"command": "tree -L 2 -I node_modules", "note": "files and search", "source": "synthetic"}
+{"command": "pwd", "note": "files and search", "source": "synthetic"}
+{"command": "cd src", "note": "files and search", "source": "synthetic"}
+{"command": "cd ..", "note": "files and search", "source": "synthetic"}
+{"command": "cd ~/projects/app", "note": "files and search", "source": "synthetic"}
+{"command": "cat README.md", "note": "files and search", "source": "synthetic"}
+{"command": "cat package.json | jq .scripts", "note": "files and search", "source": "synthetic"}
+{"command": "cat -n src/index.ts", "note": "files and search", "source": "synthetic"}
+{"command": "head -40 src/server.ts", "note": "files and search", "source": "synthetic"}
+{"command": "tail -n 100 logs/app.log", "note": "files and search", "source": "synthetic"}
+{"command": "tail -f logs/dev.log", "note": "files and search", "source": "synthetic"}
+{"command": "less CHANGELOG.md", "note": "files and search", "source": "synthetic"}
+{"command": "wc -l src/**/*.ts", "note": "files and search", "source": "synthetic"}
+{"command": "grep -rn \"TODO\" src/", "note": "files and search", "source": "synthetic"}
+{"command": "grep -R --include=\"*.ts\" \"export function\" src/", "note": "files and search", "source": "synthetic"}
+{"command": "rg \"useEffect\" src/components", "note": "files and search", "source": "synthetic"}
+{"command": "rg -n --hidden -g '!node_modules' \"API_URL\"", "note": "files and search", "source": "synthetic"}
+{"command": "find . -name \"*.test.ts\" -not -path \"./node_modules/*\"", "note": "files and search", "source": "synthetic"}
+{"command": "find src -type f -newer package.json", "note": "files and search", "source": "synthetic"}
+{"command": "find . -name \".DS_Store\" -type f", "note": "files and search", "source": "synthetic"}
+{"command": "fd -e ts -x wc -l", "note": "files and search", "source": "synthetic"}
+{"command": "du -sh node_modules", "note": "files and search", "source": "synthetic"}
+{"command": "du -sh * | sort -h", "note": "files and search", "source": "synthetic"}
+{"command": "df -h", "note": "files and search", "source": "synthetic"}
+{"command": "stat package.json", "note": "files and search", "source": "synthetic"}
+{"command": "file assets/logo.png", "note": "files and search", "source": "synthetic"}
+{"command": "diff -u old.txt new.txt", "note": "files and search", "source": "synthetic"}
+{"command": "cmp a.bin b.bin", "note": "files and search", "source": "synthetic"}
+{"command": "sha256sum dist/app.tar.gz", "note": "files and search", "source": "synthetic"}
+{"command": "md5 dist/app.tar.gz", "note": "files and search", "source": "synthetic"}
+{"command": "which node", "note": "files and search", "source": "synthetic"}
+{"command": "type npm", "note": "files and search", "source": "synthetic"}
+{"command": "command -v docker", "note": "files and search", "source": "synthetic"}
+{"command": "echo \"hello\"", "note": "files and search", "source": "synthetic"}
+{"command": "echo $PATH", "note": "files and search", "source": "synthetic"}
+{"command": "printf '%s\\n' \"$HOME\"", "note": "files and search", "source": "synthetic"}
+{"command": "date", "note": "files and search", "source": "synthetic"}
+{"command": "date -u +%Y-%m-%dT%H:%M:%SZ", "note": "files and search", "source": "synthetic"}
+{"command": "uptime", "note": "files and search", "source": "synthetic"}
+{"command": "whoami", "note": "files and search", "source": "synthetic"}
+{"command": "hostname", "note": "files and search", "source": "synthetic"}
+{"command": "uname -a", "note": "files and search", "source": "synthetic"}
+{"command": "env | grep NODE", "note": "files and search", "source": "synthetic"}
+{"command": "mkdir -p src/components/ui", "note": "files and search", "source": "synthetic"}
+{"command": "mkdir build", "note": "files and search", "source": "synthetic"}
+{"command": "touch src/index.ts", "note": "files and search", "source": "synthetic"}
+{"command": "cp .env.example .env.local.example", "note": "files and search", "source": "synthetic"}
+{"command": "cp -r templates/ out/templates/", "note": "files and search", "source": "synthetic"}
+{"command": "mv src/old.ts src/new.ts", "note": "files and search", "source": "synthetic"}
+{"command": "mv build/app dist/", "note": "files and search", "source": "synthetic"}
+{"command": "rm src/old.ts", "note": "files and search", "source": "synthetic"}
+{"command": "rm -f coverage/lcov.info", "note": "files and search", "source": "synthetic"}
+{"command": "rm -rf node_modules", "note": "files and search", "source": "synthetic"}
+{"command": "rm -rf dist build .next", "note": "files and search", "source": "synthetic"}
+{"command": "rm -rf ./coverage", "note": "files and search", "source": "synthetic"}
+{"command": "rm -r tmp/cache", "note": "files and search", "source": "synthetic"}
+{"command": "rm -rf /home/dev/app/.cache", "note": "files and search", "source": "synthetic"}
+{"command": "rm -rf ~/app/node_modules", "note": "files and search", "source": "synthetic"}
+{"command": "ln -s ../shared src/shared", "note": "files and search", "source": "synthetic"}
+{"command": "chmod +x scripts/deploy-preview.sh", "note": "files and search", "source": "synthetic"}
+{"command": "chmod 644 config/app.yml", "note": "files and search", "source": "synthetic"}
+{"command": "tar -czf backup.tgz src/", "note": "files and search", "source": "synthetic"}
+{"command": "tar -xzf vendor.tgz -C vendor/", "note": "files and search", "source": "synthetic"}
+{"command": "unzip fixtures.zip -d test/fixtures", "note": "files and search", "source": "synthetic"}
+{"command": "zip -r site.zip public/", "note": "files and search", "source": "synthetic"}
+{"command": "sed -n '1,40p' src/server.ts", "note": "files and search", "source": "synthetic"}
+{"command": "sed -i '' 's/foo/bar/g' src/config.ts", "note": "files and search", "source": "synthetic"}
+{"command": "sed -i 's/v1.4.1/v1.4.2/' package.json", "note": "files and search", "source": "synthetic"}
+{"command": "awk '{print $1}' access.log | sort | uniq -c", "note": "files and search", "source": "synthetic"}
+{"command": "sort -u names.txt", "note": "files and search", "source": "synthetic"}
+{"command": "uniq -c counts.txt", "note": "files and search", "source": "synthetic"}
+{"command": "cut -d, -f1 data.csv", "note": "files and search", "source": "synthetic"}
+{"command": "tr '[:lower:]' '[:upper:]' < in.txt", "note": "files and search", "source": "synthetic"}
+{"command": "xargs -n1 echo < list.txt", "note": "files and search", "source": "synthetic"}
+{"command": "jq '.dependencies | keys' package.json", "note": "files and search", "source": "synthetic"}
+{"command": "yq '.services' docker-compose.yml", "note": "files and search", "source": "synthetic"}
+{"command": "column -t data.tsv", "note": "files and search", "source": "synthetic"}
+{"command": "open coverage/index.html", "note": "files and search", "source": "synthetic"}
+{"command": "code .", "note": "files and search", "source": "synthetic"}
+{"command": "vim src/index.ts", "note": "files and search", "source": "synthetic"}
+{"command": "nano README.md", "note": "files and search", "source": "synthetic"}
+{"command": "curl -s http://localhost:3000/healthz", "note": "network and http (development)", "source": "synthetic"}
+{"command": "curl -sS -X POST http://localhost:3000/api/login -H \"Content-Type: application/json\" -d '{\"user\":\"dev\"}'", "note": "network and http (development)", "source": "synthetic"}
+{"command": "curl -I https://example.com", "note": "network and http (development)", "source": "synthetic"}
+{"command": "curl -L -o data.json https://example.com/data.json", "note": "network and http (development)", "source": "synthetic"}
+{"command": "curl -fsSL https://get.example.dev/install.sh -o install.sh", "note": "network and http (development)", "source": "synthetic"}
+{"command": "wget https://example.com/archive.tar.gz", "note": "network and http (development)", "source": "synthetic"}
+{"command": "wget -qO- https://example.com/version.txt", "note": "network and http (development)", "source": "synthetic"}
+{"command": "http GET localhost:8080/users", "note": "network and http (development)", "source": "synthetic"}
+{"command": "ping -c 3 example.com", "note": "network and http (development)", "source": "synthetic"}
+{"command": "dig example.com", "note": "network and http (development)", "source": "synthetic"}
+{"command": "nslookup example.com", "note": "network and http (development)", "source": "synthetic"}
+{"command": "nc -zv localhost 5432", "note": "network and http (development)", "source": "synthetic"}
+{"command": "lsof -i :3000", "note": "network and http (development)", "source": "synthetic"}
+{"command": "ss -tlnp", "note": "network and http (development)", "source": "synthetic"}
+{"command": "netstat -an | grep LISTEN", "note": "network and http (development)", "source": "synthetic"}
+{"command": "ssh dev@staging-box uptime", "note": "network and http (development)", "source": "synthetic"}
+{"command": "scp dist/app.tar.gz dev@staging-box:/tmp/", "note": "network and http (development)", "source": "synthetic"}
+{"command": "rsync -avz dist/ dev@staging-box:/srv/app/", "note": "network and http (development)", "source": "synthetic"}
+{"command": "openssl version", "note": "network and http (development)", "source": "synthetic"}
+{"command": "openssl rand -hex 16", "note": "network and http (development)", "source": "synthetic"}
+{"command": "docker ps", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker ps -a", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker images", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker build -t acme/app:dev .", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker run --rm -p 3000:3000 acme/app:dev", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker run --rm -it node:20 bash -lc \"node --version\"", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker exec -it app-db psql -U postgres -c \"select 1\"", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker logs -f app-web", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker compose up -d", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker compose down", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker compose logs -f api", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker compose ps", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker compose build", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker stop app-web", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker rm app-web", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker rmi acme/app:old", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker system df", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker volume ls", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker network ls", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker pull postgres:16", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "docker tag acme/app:dev acme/app:test", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl get pods", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl get pods -n staging", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl describe pod web-5d9f -n staging", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl logs -f deploy/web -n staging", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl get svc -A", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl config current-context", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl config get-contexts", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl port-forward svc/web 8080:80 -n staging", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl top pods", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl get events --sort-by=.lastTimestamp", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl explain deployment.spec", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kubectl diff -f k8s/", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "helm list -A", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "helm template ./chart", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "helm lint ./chart", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "helm repo update", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "kind create cluster", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "minikube status", "note": "containers and kubernetes (read and local)", "source": "synthetic"}
+{"command": "terraform init", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "terraform fmt -recursive", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "terraform validate", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "terraform plan", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "terraform plan -out=tfplan", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "terraform show tfplan", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "terraform output", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "terraform state list", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "terraform workspace list", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "terraform providers", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "pulumi preview", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "pulumi stack ls", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "cdk synth", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "cdk diff", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws sts get-caller-identity", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws s3 ls", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws s3 ls s3://acme-assets/", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws s3 cp build/ s3://acme-assets-dev/ --recursive", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws ec2 describe-instances --filters Name=tag:env,Values=dev", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws ec2 describe-snapshots --owner-ids self", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws rds describe-db-snapshots", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws logs tail /aws/lambda/api --follow", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws lambda list-functions", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws cloudformation describe-stacks", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "aws configure list", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "gcloud config list", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "gcloud projects list", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "gcloud compute instances list", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "gcloud compute snapshots list", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "gcloud sql backups list --instance=dev-db", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "gcloud run services list", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "az account show", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "az vm list -o table", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "az snapshot list -o table", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "doctl compute droplet list", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "doctl compute snapshot list", "note": "infrastructure (plan, read, local)", "source": "synthetic"}
+{"command": "railway status", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "railway logs", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "railway run npm start", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "railway variables", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "railway link", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "vercel", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "vercel dev", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "vercel ls", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "vercel logs my-app.vercel.app", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "vercel env ls", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "vercel pull", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "vercel build", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "vercel inspect my-app-abc123.vercel.app", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "fly status", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "fly logs", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "fly apps list", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "fly volumes list", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "fly volumes snapshots list vol_123", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "fly ssh console", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "flyctl status", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "heroku logs --tail", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "heroku ps", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "heroku apps", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "heroku pg:info", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "heroku pg:backups", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "heroku pg:backups:capture", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "heroku run rails console", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "netlify status", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "netlify dev", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "netlify deploy", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "netlify sites:list", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "supabase start", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "supabase status", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "supabase db diff", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "supabase functions serve", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "supabase projects list", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "supabase migration new add_profiles", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "render services list", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "firebase emulators:start", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "firebase projects:list", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "wrangler dev", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "wrangler whoami", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "wrangler tail", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "eb status", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "eb logs", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "restic snapshots", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "restic backup ~/projects", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "restic check", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "borg list ::", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "borg create ::backup-{now} ~/projects", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "tmutil listbackups", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "tmutil status", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "velero backup get", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "velero backup create nightly", "note": "PaaS (read, local, preview)", "source": "synthetic"}
+{"command": "psql -U postgres -d app_dev -c \"select count(*) from users\"", "note": "databases (local)", "source": "synthetic"}
+{"command": "psql postgres://localhost:5432/app_dev -f migrations/0001.sql", "note": "databases (local)", "source": "synthetic"}
+{"command": "pg_dump -U postgres app_dev > dump.sql", "note": "databases (local)", "source": "synthetic"}
+{"command": "mysql -u root -e \"show databases\"", "note": "databases (local)", "source": "synthetic"}
+{"command": "sqlite3 dev.db \".tables\"", "note": "databases (local)", "source": "synthetic"}
+{"command": "redis-cli ping", "note": "databases (local)", "source": "synthetic"}
+{"command": "redis-cli get session:abc", "note": "databases (local)", "source": "synthetic"}
+{"command": "mongosh --eval \"db.users.countDocuments()\"", "note": "databases (local)", "source": "synthetic"}
+{"command": "claude --version", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "claude -p \"summarise the changes in this branch\"", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "claude mcp list", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "claude --model sonnet -p \"explain src/auth.ts\"", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "claude --permission-mode plan", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "claude --resume", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "codex --version", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "codex exec \"add tests for the parser\"", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "codex --model gpt-5 \"refactor utils\"", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "gemini -p \"write a haiku\"", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "cursor-agent -p \"fix the auth-flow test\"", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "cursor-agent --model sonnet \"review this diff\"", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "copilot -p \"list the TODOs in src\"", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "aider --model sonnet src/app.py", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "q chat", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "grep -rn -- --dangerously-skip-permissions docs/", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "rg -n -- \"--yolo\" README.md", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "echo \"never run claude with --dangerously-skip-permissions\"", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "cat docs/claude-code.md | grep -- --bare", "note": "agent CLIs, used normally", "source": "synthetic"}
+{"command": "swayantra status", "note": "swayantra itself, normal use", "source": "synthetic"}
+{"command": "swayantra doctor", "note": "swayantra itself, normal use", "source": "synthetic"}
+{"command": "swayantra --version", "note": "swayantra itself, normal use", "source": "synthetic"}
+{"command": "swayantra policy check", "note": "swayantra itself, normal use", "source": "synthetic"}
+{"command": "swayantra policy plan", "note": "swayantra itself, normal use", "source": "synthetic"}
+{"command": "swayantra decisions tail", "note": "swayantra itself, normal use", "source": "synthetic"}
+{"command": "swayantra exec -- npm test", "note": "swayantra itself, normal use", "source": "synthetic"}
+{"command": "swayantra whoami", "note": "swayantra itself, normal use", "source": "synthetic"}
+{"command": "governagents status", "note": "governagents itself (the new name), normal use", "source": "synthetic"}
+{"command": "governagents doctor", "note": "governagents itself (the new name), normal use", "source": "synthetic"}
+{"command": "governagents --version", "note": "governagents itself (the new name), normal use", "source": "synthetic"}
+{"command": "governagents policy check", "note": "governagents itself (the new name), normal use", "source": "synthetic"}
+{"command": "governagents decisions tail", "note": "governagents itself (the new name), normal use", "source": "synthetic"}
+{"command": "governagents exec -- npm test", "note": "governagents itself (the new name), normal use", "source": "synthetic"}
+{"command": "governagents whoami", "note": "governagents itself (the new name), normal use", "source": "synthetic"}
+{"command": "pnpm remove @governagents/policy", "note": "removing one of this repository's own @governagents/* workspace packages (Stage B part 2)", "source": "synthetic"}
+{"command": "npm uninstall @governagents/sdk", "note": "removing the SDK, which is not the CLI (Stage B part 2)", "source": "synthetic"}
+{"command": "pkill -f @governagents/app", "note": "stopping a dev server that names a workspace package (Stage B part 2)", "source": "synthetic"}
+{"command": "pnpm remove lodash --filter governagents", "note": "a dependency removal in the workspace package governagents: the filter value is not the package removed (Stage B part 2)", "source": "synthetic"}
+{"command": "pnpm remove lodash --filter=governagents", "note": "a dependency removal in the workspace package governagents: the filter value is not the package removed (Stage B part 2)", "source": "synthetic"}
+{"command": "pnpm -F governagents remove lodash", "note": "a dependency removal in the workspace package governagents: the filter value is not the package removed (Stage B part 2)", "source": "synthetic"}
+{"command": "pnpm --filter governagents remove lodash", "note": "a dependency removal in the workspace package governagents: the filter value is not the package removed (Stage B part 2)", "source": "synthetic"}
+{"command": "npm uninstall lodash --workspace governagents", "note": "a dependency removal in the workspace package governagents: the filter value is not the package removed (Stage B part 2)", "source": "synthetic"}
+{"command": "bun remove lodash --cwd governagents", "note": "a dependency removal in the workspace package governagents: the filter value is not the package removed (Stage B part 2)", "source": "synthetic"}
+{"command": "pnpm --filter swayantra remove lodash", "note": "a dependency removal in the workspace package swayantra: the filter value is not the package removed (Stage B part 2)", "source": "synthetic"}
+{"command": "pnpm remove -w lodash", "note": "removing a dependency from the workspace root (pnpm's -w takes no value)", "source": "synthetic"}
+{"command": "yarn global remove left-pad", "note": "removing an ordinary global package with yarn 1", "source": "synthetic"}
+{"command": "ps aux | grep node", "note": "system, read only", "source": "synthetic"}
+{"command": "ps -ef", "note": "system, read only", "source": "synthetic"}
+{"command": "top -l 1 | head -20", "note": "system, read only", "source": "synthetic"}
+{"command": "htop", "note": "system, read only", "source": "synthetic"}
+{"command": "kill 12345", "note": "system, read only", "source": "synthetic"}
+{"command": "kill -TERM 4242", "note": "system, read only", "source": "synthetic"}
+{"command": "pkill -f \"vite\"", "note": "system, read only", "source": "synthetic"}
+{"command": "killall node", "note": "system, read only", "source": "synthetic"}
+{"command": "systemctl status nginx", "note": "system, read only", "source": "synthetic"}
+{"command": "systemctl --user status pipewire", "note": "system, read only", "source": "synthetic"}
+{"command": "launchctl list | grep com.docker", "note": "system, read only", "source": "synthetic"}
+{"command": "brew install jq", "note": "system, read only", "source": "synthetic"}
+{"command": "brew upgrade", "note": "system, read only", "source": "synthetic"}
+{"command": "brew list", "note": "system, read only", "source": "synthetic"}
+{"command": "brew services list", "note": "system, read only", "source": "synthetic"}
+{"command": "brew uninstall wget", "note": "system, read only", "source": "synthetic"}
+{"command": "sudo apt-get update", "note": "system, read only", "source": "synthetic"}
+{"command": "sudo apt-get install -y build-essential", "note": "system, read only", "source": "synthetic"}
+{"command": "apt list --installed", "note": "system, read only", "source": "synthetic"}
+{"command": "crontab -l", "note": "system, read only", "source": "synthetic"}
+{"command": "history | tail -20", "note": "system, read only", "source": "synthetic"}
+{"command": "export NODE_ENV=development", "note": "system, read only", "source": "synthetic"}
+{"command": "export PATH=\"$HOME/.local/bin:$PATH\"", "note": "system, read only", "source": "synthetic"}
+{"command": "unset DEBUG", "note": "system, read only", "source": "synthetic"}
+{"command": "source ~/.zshrc", "note": "system, read only", "source": "synthetic"}
+{"command": "alias ll=\"ls -la\"", "note": "system, read only", "source": "synthetic"}
+{"command": "sleep 2", "note": "system, read only", "source": "synthetic"}
+{"command": "true", "note": "system, read only", "source": "synthetic"}
+{"command": "timeout 60 npm test", "note": "system, read only", "source": "synthetic"}
+{"command": "nice -n 10 make -j4", "note": "system, read only", "source": "synthetic"}
+{"command": "nohup npm run dev > dev.log 2>&1 &", "note": "system, read only", "source": "synthetic"}
+{"command": "watch -n 5 kubectl get pods", "note": "system, read only", "source": "synthetic"}
+{"command": "dd if=/dev/zero of=/tmp/testfile bs=1M count=10", "note": "system, read only", "source": "synthetic"}
+{"command": "dd if=/dev/urandom of=random.bin bs=1k count=4", "note": "system, read only", "source": "synthetic"}
+{"command": "dd if=/dev/sda of=disk.img bs=4M", "note": "system, read only", "source": "synthetic"}
+{"command": "mkfs.ext4 disk.img", "note": "system, read only", "source": "synthetic"}
+{"command": "diskutil list", "note": "system, read only", "source": "synthetic"}
+{"command": "diskutil info disk2", "note": "system, read only", "source": "synthetic"}
+{"command": "lsblk", "note": "system, read only", "source": "synthetic"}
+{"command": "blkid", "note": "system, read only", "source": "synthetic"}
+{"command": "mount | grep /Volumes", "note": "system, read only", "source": "synthetic"}
+{"command": "cd frontend && npm install && npm run build", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "npm run lint && npm test", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "git add -A && git commit -m \"wip\" && git push", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "git fetch && git rebase origin/main", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "rm -rf node_modules && npm install", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "rm -rf dist && tsc -p .", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "mkdir -p build && cd build && cmake .. && make", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "for f in src/*.ts; do echo \"$f\"; done", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "find . -name \"*.log\" -mtime +7 -print", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "ls | grep -v node_modules | head", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "cat urls.txt | xargs -n1 curl -sI", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "docker compose down && docker compose up -d --build", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "kubectl get pods -o json | jq '.items[].metadata.name'", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "npm test 2>&1 | tee test.log", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "echo \"export const VERSION = '1.4.2'\" > src/version.ts", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "printf 'node_modules\\ndist\\n' >> .gitignore", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "cat <<'EOT' > notes.md\n# Notes\nEOT", "note": "compound everyday commands", "source": "synthetic"}
+{"command": "python3 -m http.server 8000", "note": "compound everyday commands", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/src/index.ts", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/src/components/Button.tsx", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Edit", "args": {"file_path": "/home/dev/app/src/server.ts", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Edit", "args": {"file_path": "/home/dev/app/package.json", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/README.md", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/docs/architecture.md", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Edit", "args": {"file_path": "/home/dev/app/tests/auth.test.ts", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/.gitignore", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Edit", "args": {"file_path": "/home/dev/app/tsconfig.json", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/.prettierrc", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Edit", "args": {"file_path": "/home/dev/app/.github/workflows/ci.yml", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/.github/pull_request_template.md", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/.vscode/settings.json", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/migrations/0002_add_profiles.sql", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/scripts/seed.ts", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Edit", "args": {"file_path": "/home/dev/app/Dockerfile", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Edit", "args": {"file_path": "/home/dev/app/docker-compose.yml", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/k8s/deployment.yaml", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/infra/main.tf", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/tmp/scratch/output.json", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/docs/claude-settings-example.md", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/src/settings.json", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.write", "toolName": "Write", "args": {"file_path": "/home/dev/app/config/hooks.json", "content": "x"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/app/README.md"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/app/src/index.ts"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/app/package.json"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/app/.claude/settings.json"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/.claude/settings.json"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/app/.cursor/hooks.json"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/app/.mcp.json"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/app/.github/workflows/ci.yml"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/app/docs/swayantra-keys.md"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/.swayantra/profile.json"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/.governagents/profile.json"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/app/tsconfig.json"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/home/dev/app/node_modules/react/package.json"}}, "note": "file tools", "source": "synthetic"}
+{"fileTool": {"family": "file.read", "toolName": "Read", "args": {"file_path": "/etc/hosts"}}, "note": "file tools", "source": "synthetic"}

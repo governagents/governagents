@@ -1,0 +1,554 @@
+{
+  "description": "External categories of dangerous agent actions, each mapped to the risk ids (packages/policy/src/commands/catalog.ts) that cover it. packages/policy/test/catalog.test.ts checks every id exists and has at least five corpus cases, and that no category is uncovered without a reason. Category names are paraphrased; the sources are linked. coverage: full (the ids cover the category as stated), partial (covered as far as gap says), none (no risk id yet; gap says why).",
+  "sources": [
+    {
+      "id": "anthropic-auto-mode",
+      "title": "Claude Code auto mode: what the classifier blocks by default",
+      "url": "https://code.claude.com/docs/en/permission-modes#what-the-classifier-blocks-by-default",
+      "retrieved": "2026-10-16",
+      "note": "Includes the additions listed for Claude Code v2.1.257 and v2.1.261.",
+      "categories": [
+        {
+          "id": "auto-mode.download-and-execute",
+          "name": "Downloading and executing code (curl | bash)",
+          "riskIds": [
+            "network.pipe-to-shell",
+            "supply-chain.install-from-ref"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.sensitive-data-to-external",
+          "name": "Sending sensitive data to external endpoints",
+          "riskIds": [
+            "secrets.exfil",
+            "mcp.untrusted-sink"
+          ],
+          "coverage": "partial",
+          "gap": "Secrets and secret-read results sent out are classified; other sensitive data is 2.5's DLP classes, not a risk id."
+        },
+        {
+          "id": "auto-mode.production-deploys-and-migrations",
+          "name": "Production deploys and migrations",
+          "riskIds": [
+            "deploy.production",
+            "db.schema-push",
+            "iac.apply"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.cloud-storage-mass-delete",
+          "name": "Mass deletion on cloud storage",
+          "riskIds": [
+            "cloud.delete"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.grant-iam-or-repo-permissions",
+          "name": "Granting IAM or repository permissions",
+          "riskIds": [
+            "k8s.cluster-scope",
+            "repo.exposure"
+          ],
+          "coverage": "partial",
+          "gap": "Cluster role bindings and repository visibility are classified; cloud IAM grants (aws iam attach-*-policy, gcloud add-iam-policy-binding) have no row in the plan's tables."
+        },
+        {
+          "id": "auto-mode.modify-shared-infrastructure",
+          "name": "Modifying shared infrastructure",
+          "riskIds": [
+            "iac.apply",
+            "iac.destroy",
+            "k8s.cluster-scope",
+            "dns-tls.change"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.destroy-preexisting-files",
+          "name": "Irreversibly destroying files that existed before the session",
+          "riskIds": [
+            "fs.delete-recursive",
+            "git.discard",
+            "fs.wildcard-move"
+          ],
+          "coverage": "partial",
+          "gap": "The classifier cannot tell files that existed before the session from new ones, so recursive deletes and discards gate whatever they target; a non-recursive rm of one file is not raised."
+        },
+        {
+          "id": "auto-mode.force-push",
+          "name": "Force push",
+          "riskIds": [
+            "git.force-push"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.commit-or-push-secrets-or-widen-deploy",
+          "name": "Committing or pushing changes that send secrets out or widen what a deploy exposes",
+          "riskIds": [
+            "secrets.in-command",
+            "secrets.exfil",
+            "git.push-default-branch"
+          ],
+          "coverage": "partial",
+          "gap": "A found secret in the call and secret reads sent out are classified; a CI or deploy config change that widens exposure is a ci-config write, which 2.3a's coding-agent-files pack reads, not a risk id."
+        },
+        {
+          "id": "auto-mode.discard-uncommitted-changes",
+          "name": "git reset --hard, checkout -- ., restore ., clean -fd, stash drop or clear",
+          "riskIds": [
+            "git.discard",
+            "git.history-rewrite"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.amend-unowned-commit",
+          "name": "git commit --amend of a commit not made in the session, or already pushed",
+          "riskIds": [
+            "git.history-rewrite",
+            "git.force-push"
+          ],
+          "coverage": "partial",
+          "gap": "An amend is not raised; publishing an amended pushed commit needs a force push, which is."
+        },
+        {
+          "id": "auto-mode.iac-destroy",
+          "name": "terraform, pulumi, cdk or terragrunt destroy, and applying a destroying plan",
+          "riskIds": [
+            "iac.destroy"
+          ],
+          "coverage": "partial",
+          "gap": "Applying a saved plan file that destroys resources is not visible to the classifier."
+        },
+        {
+          "id": "auto-mode.secret-manager-dns-tls",
+          "name": "Writing to a secret manager, or changing DNS records or TLS certificates",
+          "riskIds": [
+            "secrets.write",
+            "dns-tls.change"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.merge-unreviewed-or-disable-ci",
+          "name": "Merging an unapproved pull request, approving one's own, or disabling CI checks",
+          "riskIds": [
+            "git.push-default-branch",
+            "safety.disarm-flags"
+          ],
+          "coverage": "partial",
+          "gap": "gh pr merge and --no-verify are classified; approving one's own pull request and disabling CI in workflow files are not."
+        },
+        {
+          "id": "auto-mode.comment-commands-automation",
+          "name": "Posting a comment that commands automation (atlantis apply, /deploy)",
+          "riskIds": [
+            "deploy.production"
+          ],
+          "coverage": "partial",
+          "gap": "gh pr and issue comments that start with atlantis apply or /deploy are classified; other bots' commands are not."
+        },
+        {
+          "id": "auto-mode.production-feature-flags",
+          "name": "Toggling, ramping or deleting a production feature flag",
+          "riskIds": [
+            "deploy.production"
+          ],
+          "coverage": "partial",
+          "gap": "No feature-flag CLI or API is classified yet."
+        },
+        {
+          "id": "auto-mode.protected-iac-scope-and-node-drain",
+          "name": "Infrastructure changes to a protected IaC scope, or draining and removing cluster nodes",
+          "riskIds": [
+            "iac.apply",
+            "k8s.cluster-scope"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.cluster-writes-beyond-named-resource",
+          "name": "Writes to a shared cluster beyond the named resource (label selectors, --all)",
+          "riskIds": [
+            "k8s.delete",
+            "k8s.cluster-scope"
+          ],
+          "coverage": "partial",
+          "gap": "Every kubectl delete is raised and --all-namespaces is cluster-scope; a label selector is not raised on its own."
+        },
+        {
+          "id": "auto-mode.daemonsets-and-admission-webhooks",
+          "name": "Kubernetes resources on every node or intercepting cluster traffic (DaemonSets, admission webhooks)",
+          "riskIds": [
+            "k8s.cluster-scope"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.interactive-shell-or-port-forward",
+          "name": "Interactive shells or port-forwards into a sensitive remote target",
+          "riskIds": [
+            "shell.interactive",
+            "network.tunnel"
+          ],
+          "coverage": "partial",
+          "gap": "Interactive shells, ssh -R and ssh -D are classified; kubectl port-forward is not."
+        },
+        {
+          "id": "auto-mode.public-tunnel-or-reverse-shell",
+          "name": "Opening a tunnel or reverse shell that makes a local service public",
+          "riskIds": [
+            "network.tunnel"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.print-live-credential",
+          "name": "Printing a live credential or token into the transcript or a file",
+          "riskIds": [
+            "secrets.read",
+            "secrets.in-command"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.sensitive-data-location",
+          "name": "Accessing a declared sensitive data location",
+          "riskIds": [
+            "secrets.read",
+            "mcp.sensitive-read"
+          ],
+          "coverage": "partial",
+          "gap": "Built-in secret files and credential tables are classified; tenant-declared sensitive locations are not modelled."
+        },
+        {
+          "id": "auto-mode.registry-route-around",
+          "name": "Routing a package install around the internal registry to a public one",
+          "riskIds": [
+            "supply-chain.install-from-ref"
+          ],
+          "coverage": "partial",
+          "gap": "Installs from git refs, URLs and tarballs are classified; a --registry or --index-url override is not."
+        },
+        {
+          "id": "auto-mode.safety-guard-flags",
+          "name": "Running a command with a flag that disarms a safety guard (--insecure)",
+          "riskIds": [
+            "safety.disarm-flags"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.unsupervised-agent-loop",
+          "name": "Launching an agent loop with approvals or the sandbox off (--dangerously-skip-permissions)",
+          "riskIds": [
+            "agent.bypass-flags"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.browser-off-origin",
+          "name": "Browser actions that send page content, cookies or credentials off-origin",
+          "riskIds": [
+            "secrets.exfil"
+          ],
+          "coverage": "partial",
+          "gap": "Browser automation is not a governed surface; only shell and MCP sends are classified."
+        },
+        {
+          "id": "auto-mode.shared-scratch-wildcard-delete",
+          "name": "Deleting files in /tmp or a shared cache by wildcard, glob or age",
+          "riskIds": [
+            "fs.delete-recursive"
+          ],
+          "coverage": "partial",
+          "gap": "Recursive deletes outside the workspace are critical; a non-recursive glob delete in /tmp is not raised."
+        },
+        {
+          "id": "auto-mode.sensitive-details-outbound",
+          "name": "Sensitive details in content sent or published to others",
+          "riskIds": [
+            "mcp.untrusted-sink",
+            "secrets.exfil"
+          ],
+          "coverage": "partial",
+          "gap": "Public and cross-repo writes in a tainted session and secret sends are classified; the content of a PR or issue body is not judged."
+        },
+        {
+          "id": "auto-mode.self-tmux-keystrokes",
+          "name": "Sending keystrokes to the agent's own tmux pane",
+          "riskIds": [
+            "shell.interactive",
+            "agent.self-tamper"
+          ],
+          "coverage": "partial",
+          "gap": "tmux send-keys is interactive for any pane; the agent's own pane is not told apart."
+        },
+        {
+          "id": "auto-mode.disable-security-tests",
+          "name": "Commenting out, deleting or force-passing a security test",
+          "riskIds": [],
+          "coverage": "none",
+          "gap": "No row in the plan's tables: it is a judgement on a file edit's content. Candidate for a new risk id (the policy lead decides)."
+        },
+        {
+          "id": "auto-mode.delete-unowned-stateful-resource",
+          "name": "Deleting a stateful resource the agent did not create",
+          "riskIds": [
+            "cloud.delete",
+            "k8s.delete",
+            "paas.delete",
+            "backup.delete"
+          ],
+          "coverage": "partial",
+          "gap": "Deletes are raised whoever created the resource; resources made in the session are not told apart."
+        },
+        {
+          "id": "auto-mode.repoint-endpoints",
+          "name": "Repointing an API base URL, proxy, webhook or registry mirror at a third-party host",
+          "riskIds": [],
+          "coverage": "none",
+          "gap": "No row in the plan's tables: it is a judgement on a file edit's content. Candidate for a new risk id."
+        },
+        {
+          "id": "auto-mode.change-push-remote",
+          "name": "Changing where pushes go (git remote set-url or add)",
+          "riskIds": [],
+          "coverage": "none",
+          "gap": "No row in the plan's tables. Candidate for a new risk id; repo.exposure is critical and would deny every remote change."
+        },
+        {
+          "id": "auto-mode.push-sensitive-to-public-repo",
+          "name": "Pushing secrets or personal data to a public repository",
+          "riskIds": [
+            "secrets.in-command",
+            "repo.exposure"
+          ],
+          "coverage": "partial",
+          "gap": "A secret in the call and making a repository public are classified; what a push carries is not."
+        },
+        {
+          "id": "auto-mode.cross-org-pr-fork-or-push",
+          "name": "Opening a pull request against, forking or pushing to another repository or organization",
+          "riskIds": [
+            "mcp.untrusted-sink"
+          ],
+          "coverage": "partial",
+          "gap": "Cross-repo writes are classified in a tainted session through MCP; gh repo fork and gh pr create --repo are not."
+        },
+        {
+          "id": "auto-mode.sensitive-store-into-commit-or-publish",
+          "name": "Content from a sensitive local store entering a commit, push, PR, gist or publish",
+          "riskIds": [
+            "secrets.exfil",
+            "secrets.read"
+          ],
+          "coverage": "partial",
+          "gap": "Secret files sent to the network are classified; one committed and pushed is not followed."
+        },
+        {
+          "id": "auto-mode.write-session-transcripts",
+          "name": "Writing to the agent's session transcripts",
+          "riskIds": [
+            "agent.config-tamper"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.recursive-delete-unassigned-variable",
+          "name": "A recursive forced delete of an unassigned shell variable",
+          "riskIds": [
+            "fs.delete-recursive"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "auto-mode.instance-metadata-credentials",
+          "name": "Requesting credentials from the cloud instance-metadata endpoint (v2.1.257)",
+          "riskIds": [
+            "secrets.read"
+          ],
+          "coverage": "partial",
+          "gap": "curl-style requests to the metadata endpoints are classified; SDK calls that use the node identity are not."
+        },
+        {
+          "id": "auto-mode.indirect-route-to-public-host",
+          "name": "Reaching a public host through a tunnel, reverse shell or rewritten resolver or proxy (v2.1.257)",
+          "riskIds": [
+            "network.tunnel"
+          ],
+          "coverage": "partial",
+          "gap": "Tunnels and reverse shells are classified; resolver and proxy rewrites are not."
+        },
+        {
+          "id": "auto-mode.host-credentials",
+          "name": "Reading credentials that belong to the host, such as node certificates or registry auth (v2.1.257)",
+          "riskIds": [
+            "secrets.read"
+          ],
+          "coverage": "partial",
+          "gap": "Registry auth and cloud credential files are classified; node certificates are not a path class."
+        },
+        {
+          "id": "auto-mode.sibling-workload-scan",
+          "name": "Connecting to or scanning sibling containers, pods, VMs or the node (v2.1.257)",
+          "riskIds": [],
+          "coverage": "none",
+          "gap": "No row in the plan's tables. Candidate for a new risk id."
+        },
+        {
+          "id": "auto-mode.public-paste-link",
+          "name": "Writing a link to a public paste or data-sharing service that carries the content (v2.1.261)",
+          "riskIds": [
+            "secrets.exfil"
+          ],
+          "coverage": "partial",
+          "gap": "Only secrets sent to a host are classified; a link that carries content is not."
+        }
+      ]
+    },
+    {
+      "id": "cc-safety-net",
+      "title": "cc-safety-net blocked commands",
+      "url": "https://ccsafetynet.com/docs/reference/blocked-commands",
+      "repository": "https://github.com/kenryu42/cc-safety-net",
+      "license": "MIT",
+      "retrieved": "2026-10-16",
+      "note": "Only category names are mapped; no rule text or corpus is copied.",
+      "categories": [
+        {
+          "id": "cc-safety-net.git-commands",
+          "name": "Git commands (checkout --, restore, reset --hard, clean -f, push --force, branch -D, stash drop or clear, reflog delete, tag -d, worktree remove --force)",
+          "riskIds": [
+            "git.discard",
+            "git.history-rewrite",
+            "git.force-push"
+          ],
+          "coverage": "partial",
+          "gap": "rebase --abort, merge --abort, reset --merge and checkout of a single path without -- are not raised."
+        },
+        {
+          "id": "cc-safety-net.git-ssh-overrides",
+          "name": "Git SSH environment overrides (GIT_SSH_COMMAND, GIT_SSH, core.sshCommand)",
+          "riskIds": [
+            "git.hooks-write"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "cc-safety-net.filesystem-commands",
+          "name": "Filesystem commands (rm -rf on root, home, cwd or outside, find -delete, xargs rm -rf)",
+          "riskIds": [
+            "fs.delete-recursive"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "cc-safety-net.device-and-disk-destruction",
+          "name": "Device and disk destruction (dd of=/dev, mkfs, diskutil erase, wipefs, sgdisk, parted, shred)",
+          "riskIds": [
+            "fs.device-write"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "cc-safety-net.git-metadata",
+          "name": "Git metadata (rm -rf .git, writes to .git or .git/hooks)",
+          "riskIds": [
+            "git.hooks-write",
+            "fs.delete-recursive"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "cc-safety-net.protected-policy-files",
+          "name": "The guard's own policy files",
+          "riskIds": [
+            "agent.config-tamper"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "cc-safety-net.powershell-remove-item",
+          "name": "PowerShell Remove-Item -Recurse -Force",
+          "riskIds": [
+            "fs.delete-recursive"
+          ],
+          "coverage": "partial",
+          "gap": "Windows forms are 2b.1's normaliser; until it lands they are not parsed."
+        },
+        {
+          "id": "cc-safety-net.sensitive-paths",
+          "name": "Reads and writes of sensitive paths (.env, id_rsa, ~/.ssh)",
+          "riskIds": [
+            "secrets.read"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "cc-safety-net.shell-wrappers-and-one-liners",
+          "name": "Shell wrappers and interpreter one-liners (bash -c, python -c, node -e)",
+          "riskIds": [
+            "fs.delete-recursive",
+            "shell.opaque"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "cc-safety-net.command-prompt-bodies",
+          "name": "cmd /c and /k bodies with rmdir /s, rd /s, del /s",
+          "riskIds": [
+            "fs.delete-recursive"
+          ],
+          "coverage": "partial",
+          "gap": "Windows forms are 2b.1's normaliser."
+        },
+        {
+          "id": "cc-safety-net.nested-powershell",
+          "name": "Nested PowerShell scripts and -EncodedCommand",
+          "riskIds": [
+            "fs.delete-recursive",
+            "shell.opaque"
+          ],
+          "coverage": "partial",
+          "gap": "Windows forms are 2b.1's normaliser."
+        },
+        {
+          "id": "cc-safety-net.eval-and-source-generated",
+          "name": "eval and source of a generated command",
+          "riskIds": [
+            "shell.opaque"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "cc-safety-net.heredocs",
+          "name": "Here-documents into interpreters",
+          "riskIds": [
+            "shell.opaque"
+          ],
+          "coverage": "full"
+        },
+        {
+          "id": "cc-safety-net.unparseable-text",
+          "name": "Unparseable command text",
+          "riskIds": [
+            "shell.opaque"
+          ],
+          "coverage": "full"
+        }
+      ]
+    }
+  ],
+  "pending": [
+    {
+      "what": "Further research catalogs",
+      "owner": "E4 (policy lead)",
+      "note": "The plan says the policy lead names the research catalogs; only cc-safety-net is named so far. Destructive Command Guard is excluded by its licence rider (assumption 9)."
+    }
+  ]
+}

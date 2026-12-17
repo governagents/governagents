@@ -1,0 +1,22 @@
+{
+  "name": "@governagents/broker",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Credential broker primitives: short-lived, scoped credentials from GitHub App installations, AWS STS (SigV4), OAuth 2.0 token exchange / client credentials, and scoped Postgres roles; at-rest encryption for provider secrets; leak detection helpers. No runtime dependencies.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "bun-types": "^1.1.0",
+    "typescript": "^5.5.0"
+  }
+}
