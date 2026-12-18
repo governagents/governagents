@@ -18,3 +18,9 @@ services:
       - .:/data
     depends_on:
       - notes
+    # `docker compose up --wait` returns once this passes, so the first request is always answered.
+    healthcheck:
+      test: ["CMD", "bun", "-e", "process.exit((await fetch('http://localhost:8788/healthz')).ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12

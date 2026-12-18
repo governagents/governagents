@@ -11,7 +11,7 @@ You need Docker with Compose.
 ```sh
 git clone https://github.com/governagents/governagents.git
 cd governagents/docs/oss/examples/local-tool-server
-PROXY_UID=$(id -u) PROXY_GID=$(id -g) docker compose up -d
+PROXY_UID=$(id -u) PROXY_GID=$(id -g) docker compose up -d --wait
 ```
 
 Set up a short command for the next steps:
@@ -46,7 +46,7 @@ curl -s http://localhost:8788/evidence/bundle > bundle.json
 npx governagents-verify bundle.json
 ```
 
-It prints `RESULT: integrity verified`. It also says the signer is not trusted: the proxy made a key for this run, and nobody has vouched for it. Set `evidence.signingKeyFile` to keep your own key.
+npm may print a few warnings of its own first. Then the verifier prints `RESULT: integrity verified`. The verifier also says the signer is not trusted: the proxy made a key for this run, and nobody has vouched for it. Set `evidence.signingKeyFile` to keep your own key.
 
 Stop it with `docker compose down`.
 
@@ -62,7 +62,13 @@ forbid(
 ) when { resource.name like "delete_*" };
 ```
 
-To block another tool, change `"delete_*"` to its name, then run `docker compose restart proxy`. A `forbid` always wins over a `permit`, and a call that no rule permits is blocked. `SwaYantra` in a rule is the product's earlier name.
+To block another tool as well, add it to the last line and keep the first part, so that deleting stays blocked:
+
+```cedar
+) when { resource.name like "delete_*" || resource.name == "list_notes" };
+```
+
+Then run `docker compose restart proxy && docker compose up -d --wait`. A `forbid` always wins over a `permit`, and a call that no rule permits is blocked. `SwaYantra` in a rule is the product's earlier name.
 
 To record what a rule would block without blocking it yet, set its `mode` to `observe` in [`proxy.json`](local-tool-server/proxy.json).
 
