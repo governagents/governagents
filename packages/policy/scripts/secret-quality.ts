@@ -59,7 +59,7 @@ export const CORPUS_PATH = path.resolve(HERE, '../test/corpus/secrets/labelled.j
 /** CredData's repository and the commit the quality numbers are measured at (main on 29 September 2026). */
 export const CREDDATA_REPO = 'https://github.com/Samsung/CredData';
 export const CREDDATA_COMMIT = '0b1940e171725ad8937311120b191602608a4801';
-/** Plan 2.4's unchanged targets for our own labelled corpus. */
+/** The unchanged targets for our own labelled corpus. */
 export const TARGETS = { recall: 0.95, precision: 0.9 } as const;
 /**
  * The share of CredData's labelled rows whose data file may be missing before `--gate` refuses the

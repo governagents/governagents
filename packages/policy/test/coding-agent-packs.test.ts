@@ -455,26 +455,24 @@ describe('the floor packs', () => {
 // Agent definition files and the packs
 // ---------------------------------------------------------------------------
 
-/** The critical floor's text with the prompt-injection trifecta. Moving it again needs its `upgradeFloorPacks` run (2.13). */
-const CRITICAL_FLOOR_SHA256_211B = '656f42697c8a1d05c0ee0d57e8e546f0eb3b8e64933a40b3865a879f4291db4a';
+/**
+ * The two floor texts, pinned. A floor text moves only deliberately, with its `upgradeFloorPacks` run: the 18 December
+ * 2026 pin follows the plain-wording header change. The 7.5.1 opt-in risk and path classes are left out of the pin.
+ */
+const FLOOR_SHA256 = {
+  critical: '6adf6c42a4a208a949266e0808ae4a6d531d90633518d5c217d4dc07c1c9bdb3',
+  files: 'c0a3a8c1e624bcf28803c6bc6047396c24ae3b68b16233f1dc20a60b83cd28f8',
+};
 
 describe('agent definition files and the packs', () => {
   const sha256 = (s: string): string => new Bun.CryptoHasher('sha256').update(s).digest('hex');
 
-  it('the two floor packs are byte for byte what they were before this feature, and name no agent definition id or class', () => {
-    // Pinned on 17 October 2026 from the tree before this feature (the stack, catalog of 49 ids). A later catalog change
-    // that moves a floor text changes this pin deliberately, with its `upgradeFloorPacks` run (2.13).
-    // Without that statement and with the header, it is the pinned text.
-    // 7.5.1 deliberately adds one opt-in risk and two path classes; keep the historical pin for everything else.
+  it('the two floor packs match their pinned text, and name no agent definition id or class', () => {
     const without751 = (text: string) => text.split('\n\n').filter((block) => !block.includes('@riskId("secrets.standing-credential")') && !block.includes('@pathClass("broker-side-door')).join('\n\n');
-    const before211b = without751(floorPackCedar('coding-agent-critical'))
-      .replace(/\n\n\/\/ The prompt-injection trifecta[\s\S]*$/, '')
-      .replace("the call's critical-tier lists (the freeze forbid also reads context.freeze, 2.3b), then the\n// prompt-injection trifecta, read from context.risk (2.11b). Recommended mode: enforce. No forbid\n// reads context.approved, so no approval lifts a critical deny.", "the call's critical-tier lists (the freeze forbid also reads context.freeze, 2.3b). Recommended\n// mode: enforce. No forbid reads context.approved, so no approval lifts a critical deny.");
-    expect({ critical: sha256(before211b), files: sha256(without751(floorPackCedar('coding-agent-files-critical'))) }).toEqual({
-      critical: '23abd508bc86f9454c00404cce6c8cff171f81819f00ffc5de174b337f6c9e89',
-      files: '9e432d35cff2726adfbeb3982c687c6f66f00d4f783493a2ec0c2d90e0c32686',
-    });
-    expect(sha256(without751(floorPackCedar('coding-agent-critical')))).toBe(CRITICAL_FLOOR_SHA256_211B);
+    expect({
+      critical: sha256(without751(floorPackCedar('coding-agent-critical'))),
+      files: sha256(without751(floorPackCedar('coding-agent-files-critical'))),
+    }).toEqual(FLOOR_SHA256);
     for (const slug of FLOOR_PACK_SLUGS) {
       expect(floorPackCedar(slug)).not.toContain('agent.definition-');
       expect(floorPackCedar(slug)).not.toContain('agent-definition');

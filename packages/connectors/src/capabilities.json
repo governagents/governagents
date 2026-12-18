@@ -2331,7 +2331,7 @@
                 "Any key in the file turns off VS Code's built-in Claude and Codex agent sessions: they disappear from the sessions list while the policy applies (they are not migrated, archived or deleted).",
                 "On VS Code 1.142 and later a permissions key (or sandbox.enabled true) moves full chat sessions from Local to the Copilot harness: an open Local session moves with its history and the Local session is archived read-only.",
                 "Inline chat and next edit suggestions stay on Local, and Govern Agents does not check them; Local-backed terminal chat is unavailable.",
-                "Local workspaces only: Dev Containers, SSH, WSL and Tunnel hosts are not covered (plan 3.4).",
+                "Local workspaces only: Dev Containers, SSH, WSL and Tunnel hosts are not covered.",
                 "The same file carries Copilot CLI's T2 floor keys."
               ],
               "precedence": "Managed sources rank MDM-managed, then server-managed, then file-based (this file), then user settings; for most keys the highest-precedence value wins, and permissions.deny, ask and allow combine in the most restrictive direction. allowedMcpServers is the intersection of every source that declares it, deniedMcpServers the union. Where enterprise-managed settings and a VS Code device policy configure the same control, the enterprise-managed setting wins and the values are not merged; where they configure different controls, both apply. The installer and doctor cannot read server-delivered values.",

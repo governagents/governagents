@@ -77,9 +77,9 @@ when {
 unless { context.approved };`;
 }
 
-const CODING_AGENT_APPROVAL_TEST_CEDAR = `// Interim approval-test pack (Phase 1 step 1.9a): a test aid for the Phase 1
-// approval flow, never protection. Text patterns on the raw command, not the
-// 2.1 classifier; replaced by the 2.3a coding-agent packs.
+const CODING_AGENT_APPROVAL_TEST_CEDAR = `// Approval-test pack: a test aid for the approval flow, never protection.
+// Text patterns on the raw command, not the command classifier; the
+// coding-agent packs are the protection.
 
 // Cedar is default-deny, so the pack carries its own baseline: every
 // coding-agent call is permitted unless a forbid below holds it.
@@ -112,7 +112,7 @@ function shellExample(title: string, command: string | null, expect: 'allow' | '
 const CODING_AGENT_APPROVAL_TEST: StarterPack = {
   slug: CODING_AGENT_APPROVAL_TEST_PACK,
   name: 'Coding-agent approval test (interim)',
-  description: 'Interim test pack; replaced by the 2.3a coding-agent packs; text patterns, not the 2.1 classifier. A test aid for the Phase 1 approval flow, never protection: on coding-agent/shell it holds terraform destroy, git push --force and rm -r outside the workspace for an approval, and permits every other coding-agent call. Bound only by the harness and tests, in approve mode.',
+  description: 'A test aid for the approval flow, never protection; the coding-agent packs are the protection. Text patterns, not the command classifier: on coding-agent/shell it holds terraform destroy, git push --force and rm -r outside the workspace for an approval, and permits every other coding-agent call. Bound only by the harness and tests, in approve mode.',
   cedar: CODING_AGENT_APPROVAL_TEST_CEDAR,
   examples: [
     // terraform destroy
@@ -175,7 +175,7 @@ const BROKER_ISSUANCE_BASELINE: StarterPack = {
   slug: BROKER_ISSUANCE_BASELINE_PACK,
   name: 'Broker issuance baseline',
   description: 'Permits the credential broker to issue a credential (credential.issue) only for a parent decision that was allowed or approved. Bound by Govern Agents, tenant-wide in observe mode, when the first credential source is created; it permits nothing else. Forbids in other packs still apply to issuance.',
-  cedar: `// Broker issuance baseline (SwaYantra guardrails 7.1.1b). Cedar is default-deny, so the
+  cedar: `// Broker issuance baseline. Cedar is default-deny, so the
 // broker mints nothing without a permit for credential.issue. This one permits issuance
 // for a parent decision that was allowed (an approved call is recorded as allowed), and
 // nothing else. Any forbid bound beside it (a kill switch, DLP, a tenant's own policy)
@@ -216,7 +216,7 @@ const KERNEL_CHANGES_NEED_APPROVAL: StarterPack = {
   slug: KERNEL_CHANGES_PACK,
   name: 'Kernel changes need approval',
   description: 'Loading, removing or attaching a kernel module, an eBPF program, a live patch, a signed shield or another kernel waits for a person when this pack is bound in approve mode. Installs in observe mode, which holds nothing and records what would have waited.',
-  cedar: `// Kernel changes need approval (SwaYantra, 24 November 2026). Reads the classifier's
+  cedar: `// Kernel changes need approval. Reads the classifier's
 // system.kernel-change label, which has no tier of its own, so this pack is the only one that acts on it.
 @riskId("system.kernel-change")
 forbid(principal, action, resource)
@@ -255,7 +255,7 @@ const REAL_DATA_NEEDS_APPROVAL: StarterPack = {
   slug: REAL_DATA_NEEDS_APPROVAL_PACK,
   name: 'Real production data needs approval',
   description: 'Safe data access: an agent asking for a Postgres credential gets the masked view (a source a safe-data profile created) without waiting, and a credential for real, unmasked data only once a person approves that request. Bind it in approve mode; in enforce mode real data is refused. It permits nothing: the broker issuance baseline still has to permit issuance.',
-  cedar: `// Real production data needs approval (SwaYantra safe data access, premium launch Phase 2b).
+  cedar: `// Real production data needs approval (safe data access).
 // resource.dataAccess is "masked" for a source a safe-data profile created, "real" for any other
 // postgres-role source and "none" for every other provider. Masked data is never held here.
 forbid(principal, action == SwaYantra::Action::"credential.issue", resource)

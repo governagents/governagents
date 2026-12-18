@@ -101,7 +101,7 @@ export const COPILOT_CLI_MANAGED_SETTINGS: HookInstallManagedSettings = Object.f
   optIn: Object.freeze({
     option: 'copilotCoverage',
     sharedWith: Object.freeze(['copilot-vscode']),
-    why: 'VS Code reads the same Copilot managed-settings file: any key in it turns off VS Code\'s built-in Claude and Codex agent sessions, and on VS Code 1.142 a permissions key moves Local chats to the Copilot Agent Host (plan 5.10 (b)), so the file is written only when the tenant opts into Copilot coverage',
+    why: 'VS Code reads the same Copilot managed-settings file: any key in it turns off VS Code\'s built-in Claude and Codex agent sessions, and on VS Code 1.142 a permissions key moves Local chats to the Copilot Agent Host, so the file is written only when the tenant opts into Copilot coverage',
   }),
   sources: COPILOT_MANAGED_SETTINGS_SOURCES,
 });

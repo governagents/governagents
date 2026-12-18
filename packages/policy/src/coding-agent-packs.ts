@@ -41,9 +41,7 @@
  * The two ids are statement labels, not catalog risk ids: the classifier never
  * raises them (the decision's risk ids stay the classifier's), and the
  * deciding statement names which rule held the call. No per-tool rule is
- * needed. The pipeline computes the signals for every call (the release gate
- * `guardrails.launch_items` that once held them back was removed on 22 November
- * 2026), so both forbids apply to every workspace that binds the packs.
+ * needed. The pipeline computes the signals for every call, so both forbids apply to every workspace that binds the packs.
  *
  * `CODING_AGENT_PACK_RECOMMENDED_MODES` is each pack's recommendation (what
  * `swayantra policy add` writes, the console's Install binds, and the incident
@@ -151,7 +149,7 @@ export const CODING_AGENT_PACK_RECOMMENDED_MODES: Readonly<Record<CodingAgentPac
 });
 
 /**
- * Plan 2.9: "Targets must be met before approve-by-default ships". False until
+ * Targets must be met before approve-by-default ships. False until
  * the 2.7 corpus gate and the 2.9 approval-burden targets are met and the
  * decision is written down; then this flips and provisioning binds the
  * approve-tier packs at approve. It can be true only while the committed
@@ -261,7 +259,7 @@ const HEADER_CONTRACT = '// Each forbid reads only classifier contract fields, w
  */
 function freezeForbid(): string {
   const e = entryOf('freeze');
-  return `// ${e.id} (${e.family}): ${e.title}. Reads context.freeze (guardrails 2.3b): while a tenant
+  return `// ${e.id} (${e.family}): ${e.title}. Reads context.freeze: while a tenant
 // freeze window is active, every call that is not informational is denied.
 @riskId(${lit(e.id)})
 forbid(principal, action, resource)
@@ -272,20 +270,21 @@ when { (context.freeze.active && resource.actionClass != "informational") || res
  * The combined prompt-injection forbid. It reads `context.risk`, which
  * `buildCedarRequest` always sets with its sentinels (all false when no signal is raised), so it can
  * never error and let a call through. The Cedar comments below are part of the pack text the floor
- * lock compares (`floorPackCedar`), so they keep their wording. The floor's version never reads `context.approved`.
+ * lock compares (`floorPackCedar`): a wording change publishes a new floor version for every tenant on the next
+ * upgrade. The floor's version never reads `context.approved`.
  */
 function promptInjectionForbid(floor: boolean): string {
   if (floor) {
-    return `// The prompt-injection trifecta (SwaYantra guardrails 2.11b, plan 2.11): the session holds private
-// data, it took in content from outside the team, and this call sends data out. Reads context.risk,
-// which the pipeline's taint step always sets (all false while the release gate is closed).
+    return `// The prompt-injection trifecta: the session holds private data, it took in
+// content from outside the team, and this call sends data out. Reads context.risk, which the
+// pipeline's taint step always sets (all false when no signal is raised).
 @riskId(${lit(PROMPT_INJECTION_DENY_ID)})
 forbid(principal, action, resource)
 when { context.risk.private && context.risk.untrusted && context.risk.exfil };`;
   }
-  return `// Untrusted content, then a send out (SwaYantra guardrails 2.11b, plan 2.11): the session took in
-// content from outside the team and this call sends data out. Reads context.risk, which the
-// pipeline's taint step always sets (all false while the release gate is closed).
+  return `// Untrusted content, then a send out: the session took in content from outside the team and
+// this call sends data out. Reads context.risk, which the pipeline's taint step always sets
+// (all false when no signal is raised).
 @riskId(${lit(PROMPT_INJECTION_GATE_ID)})
 forbid(principal, action, resource)
 when { context.risk.untrusted && context.risk.exfil }
@@ -293,10 +292,10 @@ unless { context.approved };`;
 }
 
 function criticalCedar(): string {
-  return `// coding-agent-critical: the safety floor for coding agents (SwaYantra guardrails 2.3a).
+  return `// coding-agent-critical: the safety floor for coding agents.
 // Generated from the risk catalog: one forbid per risk id whose tier can be critical, read from
-// the call's critical-tier lists (the freeze forbid also reads context.freeze, 2.3b), then the
-// prompt-injection trifecta, read from context.risk (2.11b). Recommended mode: enforce. No forbid
+// the call's critical-tier lists (the freeze forbid also reads context.freeze), then the
+// prompt-injection trifecta, read from context.risk. Recommended mode: enforce. No forbid
 // reads context.approved, so no approval lifts a critical deny.
 ${HEADER_CONTRACT}
 
@@ -307,17 +306,17 @@ ${promptInjectionForbid(true)}`;
 
 function needsApprovalCedar(): string {
   const known = `[${RISK_IDS.map(lit).join(', ')}]`;
-  return `// coding-agent-needs-approval: risky but routine coding-agent actions wait for a person
-// (SwaYantra guardrails 2.3a). Generated from the risk catalog: one forbid per risk id whose
-// tier can be approve, read from the call's approve-tier lists, then untrusted content plus a
-// send out, read from context.risk (2.11b). Recommended mode: approve.
+  return `// coding-agent-needs-approval: risky but routine coding-agent actions wait for a person.
+// Generated from the risk catalog: one forbid per risk id whose tier can be approve, read from
+// the call's approve-tier lists, then untrusted content plus a send out, read from context.risk.
+// Recommended mode: approve.
 // An approval for the exact request lets the call through.
 ${HEADER_CONTRACT}
 
 ${APPROVE_PACK_RISK_IDS.map((id) => riskForbid(id, 'approveRiskIds', true)).join('\n\n')}
 
 // Any approve-tier risk id this catalog does not know (a newer hook's local verdict) gates too:
-// an unknown id is never an allow (2.2's tierFor).
+// an unknown id is never an allow (as in the catalog's tierFor).
 @riskId("outside-catalog")
 forbid(principal, action, resource)
 when { !${known}.containsAll(resource.command.approveRiskIds) || !${known}.containsAll(resource.file.approveRiskIds) }
@@ -327,7 +326,7 @@ ${promptInjectionForbid(false)}`;
 }
 
 function filesCriticalCedar(): string {
-  return `// coding-agent-files-critical: the file floor for coding agents (SwaYantra guardrails 2.3a).
+  return `// coding-agent-files-critical: the file floor for coding agents.
 // Writes to secret files, SSH keys, cloud credentials and agent configuration, and reads of
 // ~/.swayantra/keys, by the path classes of the call's file targets. Recommended mode: enforce.
 // No forbid reads context.approved, so no approval lifts these denies.
@@ -337,9 +336,8 @@ ${FILES_CRITICAL_PATH_CLASSES.map((c) => pathForbid(c, false)).join('\n\n')}`;
 }
 
 function filesCedar(): string {
-  return `// coding-agent-files: sensitive file changes by coding agents wait for a person (SwaYantra
-// guardrails 2.3a). CI configuration, git hooks and config, shell rc files, autostart locations
-// and IaC state, by the path classes of the call's file targets. Recommended mode: approve.
+  return `// coding-agent-files: sensitive file changes by coding agents wait for a person.
+// CI configuration, git hooks and config, shell rc files, autostart locations and IaC state, by the path classes of the call's file targets. Recommended mode: approve.
 // An approval for the exact request lets the call through.
 ${HEADER_CONTRACT}
 
@@ -347,8 +345,8 @@ ${FILES_APPROVE_PATH_CLASSES.map((c) => pathForbid(c, true)).join('\n\n')}`;
 }
 
 function baselineCedar(): string {
-  return `// coding-agent-baseline: the permit the coding-agent packs carve out of (SwaYantra guardrails
-// 2.3a). Cedar is default-deny, so bind this with the other four.
+  return `// coding-agent-baseline: the permit the coding-agent packs carve out of.
+// Cedar is default-deny, so bind this with the other four.
 
 // Coding-agent tools: every family on every runtime (${TOOL_TYPE}::"${CODING_AGENT_SERVER}/<family>").
 permit(principal, action, resource is ${TOOL_TYPE})

@@ -63,9 +63,10 @@ describe('coding-agent-approval-test (interim pack)', () => {
     };
   };
 
-  it('is listed, says it is an interim test pack, and survives `swayantra policy add`', () => {
+  it('is listed, says it is a test aid, and survives `swayantra policy add`', () => {
     expect(STARTER_PACKS.map((p) => p.slug)).toContain('coding-agent-approval-test');
-    expect(pack.description.toLowerCase()).toContain('interim test pack; replaced by the 2.3a coding-agent packs; text patterns, not the 2.1 classifier');
+    expect(pack.description).toContain('A test aid for the approval flow');
+    expect(pack.description).toContain('the coding-agent packs are the protection');
     expect(pack.description).toContain('never protection');
     // `policy add` writes the name and description as `//` comment lines above the Cedar.
     expect(pack.name.includes('\n') || pack.description.includes('\n')).toBe(false);

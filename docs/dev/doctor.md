@@ -611,7 +611,7 @@ the hook file and to `~/.governagents/config.json`.
 
 Needs the CLI login. This machine's agents are the ones the hook config
 names and every agent of yours registered from the same machine row as one of
-them (`GET /cli/me`). Plan 5.3 allows one agent per user, machine and runtime.
+them (`GET /cli/me`). Each user has one agent per machine and runtime.
 
 - `fail`: two or more for one runtime. Each call is signed as one of them; the
   others stay registered and hold a seat. Fix: keep the agent the hook config

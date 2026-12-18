@@ -74,7 +74,7 @@ describe('provider lifecycle record (7.1.3)', () => {
   });
 
   it('The record has an entry for every 7.4 provider-table row', () => {
-    // Plan 7.4's table: GitHub, AWS (STS, EKS, ECR), Kubernetes, Postgres, Railway, the container registry (GHCR),
+    // The supported providers: GitHub, AWS (STS, EKS, ECR), Kubernetes, Postgres, Railway, the container registry (GHCR),
     // OAuth and static presets (Vercel, Supabase, Fly).
     for (const p of ['github-app', 'aws-sts', 'eks', 'ecr', 'kubernetes-token', 'postgres-role', 'railway-project-token', 'ghcr', 'oauth-exchange', 'static']) expect(lifecycleFor(p)).not.toBeNull();
   });

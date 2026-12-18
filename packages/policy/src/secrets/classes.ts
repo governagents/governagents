@@ -231,8 +231,8 @@ function contextAround(text: string, start: number, end: number): string {
 
 /**
  * Words that show a Google key is a Gemini key (the Gemini API, the GenAI
- * SDKs, Vertex AI) or a server key. Plan 2.4: "High when the context shows a
- * Gemini or server key".
+ * SDKs, Vertex AI) or a server key: such a key
+ * is rated high.
  */
 export const GEMINI_OR_SERVER_MARKERS: readonly string[] = ['gemini', 'generativelanguage', 'genai', 'aiplatform', 'vertexai', 'serverkey'];
 /** Keys of a Firebase client config (web `firebaseConfig`, `google-services.json`, `GoogleService-Info.plist`, `NEXT_PUBLIC_FIREBASE_*`), normalised as `contextAround` does. */

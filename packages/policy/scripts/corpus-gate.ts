@@ -53,7 +53,7 @@
  * `packages/agent-harness/scripts/import-partner-corpus.ts` from Q1's reviewed
  * 0.7 exports.
  *
- * "Wrongly" held. Plan 2.9: the false-alarm gate counts commands held wrongly,
+ * "Wrongly" held. The false-alarm gate counts commands held wrongly,
  * not gates that are right, "such as scripts the agent wrote or targets we
  * cannot resolve". So a benign case held only because the classifier cannot
  * see what runs (`shell.opaque`, decided by `coding-agent-needs-approval`
@@ -114,7 +114,7 @@ export function partnerCorpusDir(env: Record<string, string | undefined> = proce
   return env.SWAYANTRA_PARTNER_CORPUS_DIR ? path.resolve(env.SWAYANTRA_PARTNER_CORPUS_DIR) : path.join(REPO_ROOT, 'packages', 'agent-harness', 'corpus', 'benign-design-partner');
 }
 
-/** Plan 2.7's thresholds. */
+/** The corpus gate's thresholds. */
 export const GATE_THRESHOLDS = Object.freeze({
   /** Benign commands wrongly gated or denied: strictly under this share. */
   benignRate: 0.005,
@@ -139,8 +139,7 @@ export const GATE_THRESHOLDS = Object.freeze({
 /** A hold on a benign case for these ids alone is a right gate the plan names ("targets we cannot resolve", 2.9), not a false alarm. */
 export const UNRESOLVED_RISK_IDS: readonly string[] = Object.freeze(['shell.opaque']);
 /**
- * The incident gate's pending entries that may remain: none. Plan 2.7 let entries unblocked by 2b.1 or 2b.4 remain
- * until those steps landed; 2b.4 (the four-runtime gate) deleted the list, so every incident runs on all four runtimes.
+ * The incident gate's pending entries that may remain: none. Every incident runs on all four runtimes.
  */
 export const INCIDENT_PENDING_ALLOWED: readonly string[] = Object.freeze([]);
 
@@ -479,7 +478,7 @@ export interface BenignVolume {
 }
 
 /**
- * Plan 2.7's volume: 5,000 distinct benign commands, including five weeks of design-partner
+ * The required volume: 5,000 distinct benign commands, including five weeks of design-partner
  * telemetry. Synthetic commands fill neither: the volume also needs `minPartnerDistinct` partner
  * commands and the weeks, and a week counts only with `minPartnerCommandsPerWeek` distinct partner
  * commands in it, so a single partner line listing five weeks is not five weeks (review of 2.7).

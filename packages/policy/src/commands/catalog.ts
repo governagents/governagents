@@ -7,7 +7,7 @@
  * mcp.untrusted-sink`) is two ids here. Ids are stable: a policy, an incident or an exemption names them, so one is never renamed or reused, only
  * added.
  *
- * Step 2.2 adds, for every id:
+ * For every id:
  *   - `RISK_CATALOG`: the family, a title, and the plan's examples and tier
  *     cells word for word (`packages/policy/test/catalog.test.ts` checks them
  *     against a committed snapshot of the plan tables, and the snapshot

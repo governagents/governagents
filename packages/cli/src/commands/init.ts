@@ -29,8 +29,7 @@
  *      host, `apiBase`, one agent per runtime (`runtimeAgents`), the own agent's `keyId`, and the
  *      offline bundle's signing key from `GET /t/{slug}/agent/bundle` (`../init/config-file.ts`). Then
  *      the 1.11 skill file is offered, and decoy credentials: only when the signed
- *      `GET /t/{slug}/agent/local-profile` answers `decoysOffered: true` (every server does since the
- *      release gate `guardrails.launch_items` was removed on 22 November 2026; an older server may answer
+ *      `GET /t/{slug}/agent/local-profile` answers `decoysOffered: true` (every current server does; an older server may answer
  *      false or 404), on a terminal, after a question (`--non-interactive` plants none).
  *      The CLI token is refreshed first, so a login minted before 2.12 gains `cli.decoys.register`;
  *      `../decoys.ts` plants them and computes their fingerprints with the profile's key, and

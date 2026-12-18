@@ -1,5 +1,5 @@
 {
-  "source": "the design notes, section 2.2 (plan v4, amended 15 October 2026; the agent rows on 17 October 2026, decision 26; the Phase 2c finding rows on 20 November 2026)",
+  "source": "the risk catalog tables from the design notes",
   "note": "The plan tables cell for cell, as written. packages/policy/test/catalog.test.ts checks RISK_CATALOG against this file and this file against the plan. Change the plan first, then this file, then the catalog.",
   "rows": [
     {

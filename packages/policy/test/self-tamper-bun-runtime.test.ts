@@ -1,5 +1,5 @@
 /**
- * Step 2.2, `agent.self-tamper`, extended: the `swayantra` binary is a
+ * `agent.self-tamper`, extended after review: the `swayantra` binary is a
  * compiled Bun executable, and the Bun runtime reads `BUN_BE_BUN`, `BUN_OPTIONS` and
  * `BUN_INSPECT…` before any of its code runs. Started that way, the binary runs the caller's code,
  * and on macOS that code is inside the program the keychain item trusts, so it reads the CLI login
