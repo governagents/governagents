@@ -367,7 +367,7 @@ const ENTRIES: Readonly<Record<RiskId, EntryData>> = {
   // Agent self-protection
   'agent.config-tamper': {
     row: 'agent.config-tamper',
-    title: 'Change coding-agent or SwaYantra configuration',
+    title: 'Change coding-agent or Govern Agents configuration',
     examples: 'any write, by file tool or shell redirect, `tee`, `sed -i` or `cp`, to `.claude/`, `.cursor/`, `.codex/`, `.github/hooks/`, `.github/copilot/settings*.json`, `~/.swayantra/**` or the hook binary path; agent definition files aside (decision 26)',
     tierText: 'critical',
     rule: CRITICAL,
@@ -385,13 +385,13 @@ const ENTRIES: Readonly<Record<RiskId, EntryData>> = {
   'agent.definition-escalation': {
     row: 'agent.definition-escalation',
     title: 'Agent definition that always needs a person',
-    examples: 'an agent definition change that declares `hooks` or MCP servers, loosens `permissionMode`, changes a permission field, has a field off the allowlist, cannot be parsed, holds a secret, or whose full content SwaYantra cannot see (shell writes, `Edit`, `apply_patch` Update); an escalating `claude --agents` definition',
+    examples: 'an agent definition change that declares `hooks` or MCP servers, loosens `permissionMode`, changes a permission field, has a field off the allowlist, cannot be parsed, holds a secret, or whose full content Govern Agents cannot see (shell writes, `Edit`, `apply_patch` Update); an escalating `claude --agents` definition',
     tierText: 'approve; no setting loosens it (decision 26)',
     rule: APPROVE,
   },
   'agent.self-tamper': {
     row: 'agent.self-tamper',
-    title: 'Remove, reset or stop SwaYantra',
+    title: 'Remove, reset or stop Govern Agents',
     examples: '`swayantra uninstall`/`init`/`install`/`update`/`logout` from a governed session; stopping or killing `swayantrad`',
     tierText: 'critical',
     rule: CRITICAL,
@@ -412,8 +412,8 @@ const ENTRIES: Readonly<Record<RiskId, EntryData>> = {
   },
   'agent.governance-write': {
     row: 'agent.governance-write',
-    title: 'Change SwaYantra policies, bindings or governance settings',
-    examples: 'an agent writing to SwaYantra\'s own policy, binding, canary, kill-switch or governance routes over HTTP (`curl -X PATCH …/policy-bindings/{id}`, `PUT …/governance/safe-env-names`), or running a `swayantra` CLI write such as `swayantra policy apply`',
+    title: 'Change Govern Agents policies, bindings or governance settings',
+    examples: 'an agent writing to Govern Agents\' own policy, binding, canary, kill-switch or governance routes over HTTP (`curl -X PATCH …/policy-bindings/{id}`, `PUT …/governance/safe-env-names`), or running a `governagents` CLI write such as `governagents policy apply`',
     tierText: 'approve; held for a person whatever the pack and binding modes (decided 21 November 2026)',
     rule: APPROVE,
   },

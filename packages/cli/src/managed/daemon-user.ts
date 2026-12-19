@@ -111,7 +111,7 @@ export function accountInGroup(account: ManagedAccount, gid: number, sys: Accoun
 export function resolveDaemonUser(input: { user: string; group: string | null }, sys: AccountSystem, covered: { names: readonly string[]; uids: readonly number[] }): Lookup<DaemonUser> {
   if (!DAEMON_NAME_RE.test(input.user)) return { ok: false, reason: `--daemon-user: ${JSON.stringify(input.user)} is not a service account name (letters, digits, _ . -; at most 32)` };
   const a = lookupAccount(input.user, sys);
-  if (!a.ok) return { ok: false, reason: `--daemon-user: ${a.reason.includes('is root') ? `${input.user} is root; the lease daemon runs as a separate, unprivileged account` : `${a.reason}; the installer never creates an account: create the service account first (docs/dev/managed-install.md, "A separate daemon user")`}` };
+  if (!a.ok) return { ok: false, reason: `--daemon-user: ${a.reason.includes('is root') ? `${input.user} is root; the lease daemon runs as a separate, unprivileged account` : `${a.reason}; the installer never creates an account: create the service account first (https://governagents.io/docs/cli/install, "Use a separate daemon user")`}` };
   if (covered.names.includes(a.account.name) || covered.uids.includes(a.account.uid)) return { ok: false, reason: `--daemon-user: ${input.user} is an account the managed hooks cover; the daemon user must be a separate account the developers cannot sign in as` };
   const g = input.group ? lookupGroup({ name: input.group }, sys) : lookupGroup({ gid: a.account.gid }, sys);
   if (!g.ok) return { ok: false, reason: `${input.group ? '--daemon-group' : `the primary group of ${input.user}`}: ${g.reason}${input.group ? '' : ' (pass --daemon-group <name>)'}` };
@@ -263,7 +263,7 @@ export function installDaemonUser(env: ManagedWriterEnv, x: DaemonInstallInput):
       const missing = x.covered.filter((c) => !served.some((s) => s.osUser === c.name)).map((c) => c.name);
       summary.notes.push(`${missing.join(', ')} ha${missing.length === 1 ? 's' : 've'} no daemon key yet (not named in this run, or not enrolled): the daemon fetches nothing for ${missing.length === 1 ? 'it' : 'them'} until the installer runs with --user for ${missing.length === 1 ? 'it' : 'them'}`);
     }
-    summary.notes.push(`The lease daemon runs as ${d.account.name}; only its daemon keys fetch leases, and the developers' hook keys stay theirs. A helper still hands a returned credential to the developer's process, which can copy it: the separate user protects the keys, not what a helper is given (docs/dev/broker.md).`);
+    summary.notes.push(`The lease daemon runs as ${d.account.name}; only its daemon keys fetch leases, and the developers' hook keys stay theirs. A helper still hands a returned credential to the developer's process, which can copy it: the separate user protects the keys, not what a helper is given (https://governagents.io/docs/coding-agents/broker).`);
     summary.status = summary.problems.length ? 'failed' : anyChanged ? 'written' : 'unchanged';
     if (summary.problems.length) summary.detail = 'written, but the checks found problems (below)';
     return summary;

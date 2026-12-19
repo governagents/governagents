@@ -123,7 +123,7 @@ export function parseUninstallArgs(args: readonly string[]): { json: boolean; re
 
 /** `uninstall --managed` (Windows only). */
 async function managedUninstall(d: UninstallDeps, json: boolean): Promise<number> {
-  if ((d.platform ?? process.platform) !== 'win32') { d.err('governagents uninstall: --managed removes the Windows managed install; on macOS and Linux your MDM removes a managed install (docs/dev/managed-install.md)'); return 1; }
+  if ((d.platform ?? process.platform) !== 'win32') { d.err('governagents uninstall: --managed removes the Windows managed install; on macOS and Linux your MDM removes a managed install (https://governagents.io/docs/coding-agents/managed)'); return 1; }
   let host: WindowsManagedHost;
   try {
     host = d.windowsManagedHost ? await d.windowsManagedHost() : await (await import('../managed/windows-managed-ffi')).windowsManagedHost();

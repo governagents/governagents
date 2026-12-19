@@ -460,7 +460,7 @@ describe('the floor packs', () => {
  * 2026 pin follows the plain-wording header change. The 7.5.1 opt-in risk and path classes are left out of the pin.
  */
 const FLOOR_SHA256 = {
-  critical: '6adf6c42a4a208a949266e0808ae4a6d531d90633518d5c217d4dc07c1c9bdb3',
+  critical: '0a5dfb89723c99a0f73bd5e9550bdc11251883efdf97889dd73548701f1c1e67',
   files: 'c0a3a8c1e624bcf28803c6bc6047396c24ae3b68b16233f1dc20a60b83cd28f8',
 };
 

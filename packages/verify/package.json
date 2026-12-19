@@ -1,6 +1,6 @@
 {
   "name": "governagents-verify",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "license": "Apache-2.0",
   "description": "Offline verifier for Govern Agents evidence bundles and proof certificates: recomputes the audit chain, the Merkle roots and every anchor receipt from a single exported file, and checks a certificate's signature and audit-chain anchor. Intended to be published as an open-source CLI.",

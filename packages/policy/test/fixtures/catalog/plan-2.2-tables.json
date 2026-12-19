@@ -281,7 +281,7 @@
     {
       "family": "agent",
       "row": "agent.definition-escalation",
-      "examples": "an agent definition change that declares `hooks` or MCP servers, loosens `permissionMode`, changes a permission field, has a field off the allowlist, cannot be parsed, holds a secret, or whose full content SwaYantra cannot see (shell writes, `Edit`, `apply_patch` Update); an escalating `claude --agents` definition",
+      "examples": "an agent definition change that declares `hooks` or MCP servers, loosens `permissionMode`, changes a permission field, has a field off the allowlist, cannot be parsed, holds a secret, or whose full content Govern Agents cannot see (shell writes, `Edit`, `apply_patch` Update); an escalating `claude --agents` definition",
       "tier": "approve; no setting loosens it (decision 26)"
     },
     {
@@ -305,7 +305,7 @@
     {
       "family": "agent",
       "row": "agent.governance-write",
-      "examples": "an agent writing to SwaYantra's own policy, binding, canary, kill-switch or governance routes over HTTP (`curl -X PATCH …/policy-bindings/{id}`, `PUT …/governance/safe-env-names`), or running a `swayantra` CLI write such as `swayantra policy apply`",
+      "examples": "an agent writing to Govern Agents' own policy, binding, canary, kill-switch or governance routes over HTTP (`curl -X PATCH …/policy-bindings/{id}`, `PUT …/governance/safe-env-names`), or running a `governagents` CLI write such as `governagents policy apply`",
       "tier": "approve; held for a person whatever the pack and binding modes (decided 21 November 2026)"
     },
     {

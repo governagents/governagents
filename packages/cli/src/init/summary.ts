@@ -51,14 +51,14 @@ export const WAYS_AROUND_WINDOWS: Readonly<Partial<Record<WriterRuntime, readonl
     '%USERPROFILE%\\.claude\\settings.json can be edited or removed by you or by any process running as you',
   ],
   cursor: [
-    '%USERPROFILE%\\.cursor\\hooks.json can be edited or removed by you or by any process running as you; Grok Build (Cursor) documents no Windows hook launcher, so how its hooks start there is to be confirmed (docs/connectors/cursor.md, Windows)',
+    '%USERPROFILE%\\.cursor\\hooks.json can be edited or removed by you or by any process running as you; Grok Build (Cursor) documents no Windows hook launcher, so how its hooks start there is to be confirmed (https://governagents.io/docs/coding-agents, Windows)',
   ],
   
   codex: [
-    'ChatGPT (Codex) runs the hook command through the shell COMSPEC names (cmd.exe by default), and lets the call proceed when the hook cannot start; a COMSPEC that names another shell in its environment can keep the hook from starting (docs/connectors/codex.md, Windows)',
+    'ChatGPT (Codex) runs the hook command through the shell COMSPEC names (cmd.exe by default), and lets the call proceed when the hook cannot start; a COMSPEC that names another shell in its environment can keep the hook from starting (https://governagents.io/docs/coding-agents/codex, "On Windows")',
   ],
   'copilot-cli': [
-    '%USERPROFILE%\\.copilot\\hooks\\governagents.json can be edited or removed by you or by any process running as you; its entries run in PowerShell, and how Copilot CLI starts PowerShell for a hook (with your PowerShell profile or without) is to be confirmed (docs/connectors/copilot-cli.md, Windows)',
+    '%USERPROFILE%\\.copilot\\hooks\\governagents.json can be edited or removed by you or by any process running as you; its entries run in PowerShell, and how Copilot CLI starts PowerShell for a hook (with your PowerShell profile or without) is to be confirmed (https://governagents.io/docs/coding-agents/copilot-cli, "On Windows")',
   ],
 });
 

@@ -271,7 +271,7 @@ function prBody(p: { repo: CloudRepo; release: CopilotCloudPlan['release']; tena
     `- \`${p.codeowners}\`: lines that make a change to these files need a review from ${p.owners.join(', ')}.`,
     ...p.notes.map((n) => `- ${n}`),
     '',
-    `**Copilot CLI and VS Code read \`${COPILOT_HOOKS_FILE}\` too.** On a laptop without the managed install (\`/usr/local/lib/governagents/governagents\`), Copilot CLI denies every tool call in this repository ("hook errored"), and VS Code's Local harness treats the missing command as non-blocking. With the managed install and a Copilot CLI install of Govern Agents, each Copilot CLI call is decided twice. \`governagents doctor\` reports both (docs/connectors/copilot-cloud-agent.md).`,
+    `**Copilot CLI and VS Code read \`${COPILOT_HOOKS_FILE}\` too.** On a laptop without the managed install (\`/usr/local/lib/governagents/governagents\`), Copilot CLI denies every tool call in this repository ("hook errored"), and VS Code's Local harness treats the missing command as non-blocking. With the managed install and a Copilot CLI install of Govern Agents, each Copilot CLI call is decided twice. \`governagents doctor\` reports both (https://governagents.io/docs/coding-agents/copilot-cloud-agent).`,
     '',
     `**The ruleset to apply** (Settings > Rules > Rulesets, or \`gh api --method POST repos/${p.repo.owner}/${p.repo.name}/rulesets --input ruleset.json\` with this JSON in ruleset.json):`,
     '',

@@ -73,7 +73,7 @@ export const UPDATE_LOCK_WAIT_MS = 2_000;
 /** The largest file `hash` reads (a release binary is tens of megabytes). */
 export const MAX_BINARY_BYTES = 1024 * 1024 * 1024;
 /** What to tell a user whose install `update` cannot use. (Since then, the install guide's "On Windows" has the one-liner too; the dev page has the details.) */
-export const WINDOWS_REINSTALL = 'reinstall with the Windows installer, install.ps1 (docs/dev/windows.md, "The installer and update")';
+export const WINDOWS_REINSTALL = 'reinstall with the Windows installer, install.ps1, or with npm (npm install -g governagents)';
 
 /** In use: a handle without delete sharing (an antivirus scanner), a running image, a pending delete. */
 const IN_USE: ReadonlySet<number> = new Set([WIN32_ERROR.SHARING_VIOLATION, WIN32_ERROR.ACCESS_DENIED, WIN32_ERROR.LOCK_VIOLATION]);
