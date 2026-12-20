@@ -254,6 +254,8 @@ export interface GithubTaskState {
   /** The pull request's base branch; null for an issue. */
   baseRef: string | null;
   title: string | null;
+  /** What the issue or pull request says. */
+  body: string | null;
 }
 
 /**
@@ -269,7 +271,7 @@ export async function githubTaskState(input: { appId: string; privateKeyPem: str
   try {
     const path = `${base}/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/${input.kind === 'pull' ? 'pulls' : 'issues'}/${input.number}`;
     const res = await fetchImpl(path, { method: 'GET', headers: { authorization: `Bearer ${reader.secret}`, ...GITHUB_HEADERS } });
-    const json = (await res.json().catch(() => null)) as { state?: unknown; merged?: unknown; merged_at?: unknown; title?: unknown; head?: { ref?: unknown }; base?: { ref?: unknown } } | null;
+    const json = (await res.json().catch(() => null)) as { state?: unknown; merged?: unknown; merged_at?: unknown; title?: unknown; body?: unknown; head?: { ref?: unknown }; base?: { ref?: unknown } } | null;
     if (!res.ok || !json || (json.state !== 'open' && json.state !== 'closed')) throw new ProviderError('github-app', res.status, `GitHub ${input.kind === 'pull' ? 'pull request' : 'issue'} read failed (HTTP ${res.status})`);
     const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
     return {
@@ -278,6 +280,7 @@ export async function githubTaskState(input: { appId: string; privateKeyPem: str
       headRef: input.kind === 'pull' ? str(json.head?.ref) : null,
       baseRef: input.kind === 'pull' ? str(json.base?.ref) : null,
       title: str(json.title)?.slice(0, 300) ?? null,
+      body: str(json.body)?.slice(0, 20_000) ?? null,
     };
   } finally {
     await revokeGithubInstallationToken(reader.secret, { fetchImpl, apiBase: input.apiBase }).catch(() => undefined);

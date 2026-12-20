@@ -10,6 +10,7 @@
  *   "upstreams": [{ "name": "github", "url": "http://localhost:3001/mcp", "headers": { "authorization": "Bearer …" } }],
  *   "egress":    { "enabled": true, "maxRequestBodyBytes": 5242880, "maxResponseBytes": 5242880 },  // sizes optional
  *   "evidence":  { "file": "./evidence.jsonl", "signingKeyFile": "./anchor.pem", "keyId": "proxy-1" },
+ *   "toolChanges": { "onChange": "warn", "checkMinutes": 5, "file": "./tool-definitions.json" },  // all optional
  *   "controlPlane": { "url": "https://app.governagents.example", "tenantSlug": "acme", "agentId": "…",
  *                     "privateKeyFile": "./agent.pem", "pullIntervalSeconds": 30, "pushIntervalSeconds": 15,
  *                     "bundlePublicKeys": ["<kid>:<base64url raw ed25519 key>"],    // hybrid mode
@@ -34,6 +35,14 @@
  * limit is returned cut to it and marked `truncated`. A value that is not a
  * positive whole number gives the default, with a warning on the console.
  *
+ * `toolChanges` says what happens when an upstream tool changes its description or
+ * inputs after it was first seen (`./tool-watch.ts`). `onChange: "warn"` (the
+ * default) reports it and lets calls through; `"hold"` refuses calls to that tool
+ * until an operator approves the change, and keeps showing agents the approved
+ * text. `checkMinutes` is how often a tool in use is compared again (5 by
+ * default, 0 on every call). `file` is where the approved definitions are kept,
+ * beside the evidence log by default.
+ *
  * `reloadToken` is optional. When it is
  * set, `POST /policies/reload` needs `Authorization: Bearer <reloadToken>` and
  * answers 401 without it. When it is not set, the reload works as before and
@@ -57,6 +66,8 @@ export interface ProxyConfig {
   upstreams: ProxyUpstream[];
   egress: { enabled: boolean; maxRequestBodyBytes: number; maxResponseBytes: number };
   evidence: { file: string; signingKeyPem: string | null; keyId: string };
+  /** What to do when an upstream tool changes its description or inputs. Absent: warn, checked every 5 minutes. */
+  toolChanges?: { onChange: 'warn' | 'hold'; checkMs: number; file: string };
   /** Hybrid mode: pull policies from, and push evidence to, a control plane. Null = standalone. */
   controlPlane: { url: string; tenantSlug: string; agentId: string; privateKeyPem: string; pullIntervalMs: number; pushIntervalMs: number; batchSize: number; bundlePublicKeys: OfflineBundleKey[]; maxBundleBytes: number } | null;
   /** Config directory, for relative paths. */
@@ -71,6 +82,21 @@ export function egressSize(name: string, value: unknown, fallback: number, warn:
   if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return value;
   warn(`[governagents-proxy] egress.${name} must be a positive whole number of bytes; using the default ${fallback}`);
   return fallback;
+}
+
+export const TOOL_CHECK_MINUTES = 5;
+
+/** The `toolChanges` block. A value that cannot be used gives the default with a warning, never a refusal to start. */
+export function toolChangeSettings(raw: unknown, dir: string, evidenceFile: string, warn: (line: string) => void = console.warn): NonNullable<ProxyConfig['toolChanges']> {
+  const t = (raw && typeof raw === 'object' ? raw : {}) as { onChange?: unknown; checkMinutes?: unknown; file?: unknown };
+  let onChange: 'warn' | 'hold' = 'warn';
+  if (t.onChange === 'hold') onChange = 'hold';
+  else if (t.onChange !== undefined && t.onChange !== 'warn') warn('[governagents-proxy] toolChanges.onChange must be "warn" or "hold"; using "warn"');
+  let minutes = TOOL_CHECK_MINUTES;
+  if (typeof t.checkMinutes === 'number' && Number.isFinite(t.checkMinutes) && t.checkMinutes >= 0) minutes = t.checkMinutes;
+  else if (t.checkMinutes !== undefined) warn(`[governagents-proxy] toolChanges.checkMinutes must be a number of minutes, 0 or more; using ${TOOL_CHECK_MINUTES}`);
+  const file = typeof t.file === 'string' && t.file ? path.resolve(dir, t.file) : path.join(path.dirname(evidenceFile), 'tool-definitions.json');
+  return { onChange, checkMs: minutes * 60_000, file };
 }
 
 /** The file to read: the one named, or `swayantra-proxy.json` beside it when only that earlier name is there. */
@@ -116,6 +142,7 @@ export function loadProxyConfig(file: string, env: NodeJS.ProcessEnv = process.e
       maxRequestBodyBytes: egressSize('maxRequestBodyBytes', egress.maxRequestBodyBytes, EGRESS_MAX_BODY_BYTES),
       maxResponseBytes: egressSize('maxResponseBytes', egress.maxResponseBytes, EGRESS_MAX_RESPONSE_BYTES),
     },
+    toolChanges: toolChangeSettings(raw.toolChanges, dir, path.resolve(dir, evidence.file ?? 'evidence.jsonl')),
     evidence: { file: path.resolve(dir, evidence.file ?? 'evidence.jsonl'), signingKeyPem: evidence.signingKeyFile ? readFileSync(path.resolve(dir, evidence.signingKeyFile), 'utf8') : null, keyId: evidence.keyId ?? 'proxy' },
     controlPlane,
     dir,

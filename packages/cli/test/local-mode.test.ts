@@ -41,7 +41,7 @@ describe('the hook in local mode (spawned)', () => {
 
     const asked = await hook(bash('git reset --hard HEAD~3'));
     expect(asked.code).toBe(0);
-    expect(JSON.parse(asked.stdout)).toEqual({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: 'Govern Agents (local mode) needs your decision: Discard all uncommitted changes to tracked files. This cannot be undone. It also moves the branch to another commit.' } });
+    expect(JSON.parse(asked.stdout)).toEqual({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: 'Govern Agents (local mode) needs your decision: Discard all uncommitted changes to tracked files. It also moves the branch to another commit. A copy of this project was saved first: governagents undo brings it back.' } });
 
     const plain = await hook(bash('git status'));
     expect({ code: plain.code, stdout: plain.stdout }).toEqual({ code: 0, stdout: '' });
@@ -50,11 +50,13 @@ describe('the hook in local mode (spawned)', () => {
   });
 
   it('git commands under a shared label are asked about in words that say what is lost; the log and other commands keep the label', async () => {
-    const DISCARD = 'Discard all uncommitted changes to tracked files. This cannot be undone.';
+    const DISCARD = 'Discard all uncommitted changes to tracked files.';
+    const SAVED = ' A copy of this project was saved first: governagents undo brings it back.';
     const ask = async (command: string) => {
       const o = JSON.parse((await hook(bash(command))).stdout).hookSpecificOutput as { permissionDecision: string; permissionDecisionReason: string };
       expect(o.permissionDecision).toBe('ask');
-      return o.permissionDecisionReason.replace('Govern Agents (local mode) needs your decision: ', '');
+      expect(o.permissionDecisionReason).toEndWith(SAVED);
+      return o.permissionDecisionReason.replace('Govern Agents (local mode) needs your decision: ', '').slice(0, -SAVED.length);
     };
     expect(await ask('git reset --hard')).toBe(DISCARD);
     expect(await ask('git reset --hard HEAD')).toBe(DISCARD);
@@ -71,6 +73,14 @@ describe('the hook in local mode (spawned)', () => {
     expect(await ask('git branch -D old && git stash drop')).toBe('Discard uncommitted work (git.discard). Delete a branch, even if its commits are not merged.');
     expect(await ask('git clean -fd')).toBe('Discard uncommitted work (git.discard).');
     expect(log().map((l) => l.riskIds)[0]).toEqual(['git.history-rewrite']);
+  });
+
+  it('with copies switched off on this computer, the question says the loss is final, as it did', async () => {
+    mkdirSync(path.join(state, 'undo'), { recursive: true });
+    writeFileSync(path.join(state, 'undo', 'settings.json'), '{"enabled":false}');
+    const o = JSON.parse((await hook(bash('git reset --hard'))).stdout).hookSpecificOutput as { permissionDecisionReason: string };
+    expect(o.permissionDecisionReason).toBe('Govern Agents (local mode) needs your decision: Discard all uncommitted changes to tracked files. This cannot be undone.');
+    expect(existsSync(path.join(state, 'undo', 'settings.json'))).toBe(true);
   });
 
   it('asks in Cursor too, on its shell event', async () => {

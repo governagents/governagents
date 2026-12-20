@@ -78,6 +78,7 @@ import * as path from 'node:path';
 import { pathGlobProblem } from '@governagents/policy/classify';
 import type { PrivateFiles } from '../platform/host';
 import { hasProductionMarkers, isAgentDefinitionWriteSetting, productionMarkersFrom, type AgentDefinitionWriteSetting, type ProductionMarkers } from '@governagents/policy/commands';
+import { undoSettingsFrom, type UndoSettingsPatch } from '../undo/settings';
 
 export const LOCAL_PROFILE_VERSION = 1;
 /** The cache's directory under the state directory (`~/.swayantra/keys`) and its file. */
@@ -138,6 +139,8 @@ export interface LocalProfile {
   credentialDenyPaths?: string[];
   /** Capacity limits: the plan's repository key scan values; absent when the profile has none that parse. */
   standingKeyScan?: { maxFiles?: number | null; maxFileBytes?: number | null };
+  /** The workspace's settings for the copy saved before a risky command (`../undo/settings.ts`); a value that does not read is dropped. */
+  undo?: UndoSettingsPatch;
 }
 
 /** A positive safe whole number, or null (no limit); undefined for anything else (dropped). */
@@ -217,6 +220,7 @@ export function parseLocalProfile(body: unknown, expect: { tenant: string; agent
     const productionMarkers = productionMarkersFrom(body.productionMarkers);
     // Capacity limits: optional and lenient.
     const standingKeyScan = parseStandingKeyScan(body.standingKeyScan);
+    const undo = undoSettingsFrom(body.undo);
     if (body.credentialDenyPaths !== undefined && (!Array.isArray(body.credentialDenyPaths) || body.credentialDenyPaths.length > 100 || !body.credentialDenyPaths.every((p: unknown) => typeof p === 'string' && p.length > 0 && p.length <= 1024))) return { ok: false, reason: 'invalid standing-credential paths' };
     return {
       ok: true,
@@ -238,6 +242,7 @@ export function parseLocalProfile(body: unknown, expect: { tenant: string; agent
         ...(hasProductionMarkers(productionMarkers) ? { productionMarkers } : {}),
         ...(Array.isArray(body.credentialDenyPaths) ? { credentialDenyPaths: body.credentialDenyPaths } : {}),
         ...(standingKeyScan ? { standingKeyScan } : {}),
+        ...(Object.keys(undo).length ? { undo } : {}),
       },
     };
   } catch {
@@ -423,10 +428,10 @@ export const PROFILE_REFRESH_BUDGET_MS = 1_500;
 export type ProfileOutcome =
   | { ok: true; profile: LocalProfile; fetched: boolean; note: string | null }
   /** `transport`: the control plane could not be reached (offline mode applies); otherwise the missing-fingerprint-key deny. */
-  | { ok: false; transport: boolean; reason: string };
+  | { ok: false; transport: boolean; reason: string; frozen?: true };
 
 /** What `resolveLocalProfile` asks the transport for (`Transport.localProfile`). */
-export type ProfileFetch = (retry: boolean) => Promise<{ ok: true; body: unknown } | { ok: false; failure: { class: string; reason: string } }>;
+export type ProfileFetch = (retry: boolean) => Promise<{ ok: true; body: unknown } | { ok: false; failure: { class: string; reason: string; frozen?: true } }>;
 
 const detail = (reason: string) => reason.replace(/^(?:governagents|swayantra) hook: /, '');
 
@@ -457,6 +462,7 @@ export async function resolveLocalProfile(opts: {
   const keep = (why: string): ProfileOutcome => ({ ok: true, profile: cached!.profile, fetched: false, note: `governagents hook: the local profile could not be refreshed (${detail(why)}); the cached one was used` });
   if (!r.ok) {
     if (cached) return keep(r.failure.reason);
+    if (r.failure.frozen) return { ok: false, transport: false, reason: r.failure.reason, frozen: true };
     return r.failure.class === 'transport' ? { ok: false, transport: true, reason: r.failure.reason } : { ok: false, transport: false, reason: missingKeyReason(r.failure.reason) };
   }
   const parsed = parseLocalProfile(r.body, opts.expect);

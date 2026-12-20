@@ -39,6 +39,7 @@ import { classifyFileTargets, shellFileTargets, type FileAccess, type PathReader
 import { commandProductionSignal, hasProductionMarker } from './production';
 import { indirectionOf, resolvePath } from './resolve';
 import { windowsCatalogFindings } from './windows';
+import { windowsPathForm } from './windows-paths';
 
 // ---------------------------------------------------------------------------
 // Context
@@ -308,8 +309,9 @@ function onlyGeneratedOutput(s: RuleState, k: number): boolean {
   const earlier = shellFileTargets({ segments: segs.slice(0, k), opaque: [] }).targets;
   const mine = shellFileTargets({ segments: segs.slice(0, k + 1), opaque: [] }).targets.slice(earlier.length).filter((t) => t.access === 'delete');
   if (!mine.length) return false;
-  const root = (s.ctx.workspaceRoot ?? s.ctx.cwd ?? '').replace(/\/+$/, '');
-  if (!root) return false;
+  // Written as the targets are, so `C:\app` and `/c/app` are one folder.
+  const root = windowsPathForm(s.ctx.workspaceRoot ?? s.ctx.cwd ?? '').replace(/\/+$/, '');
+  if (!root || /^\/[a-z]$/.test(root)) return false;
   const madeEarlier = classifyFileTargets(earlier.filter((t) => t.access !== 'read'), s.ctx, s.reader).targets.map((t) => t.resolved.replace(/\/+$/, '')).filter(Boolean);
   const c = classifyFileTargets(mine, s.ctx, s.reader);
   return c.targets.every((t) => {
@@ -323,9 +325,9 @@ function onlyGeneratedOutput(s: RuleState, k: number): boolean {
       const inside = rel.slice(0, at + 1).join('/');
       try {
         // Compared under the workspace's own real path (a workspace may itself live under a symlink, as /tmp does on macOS).
-        const realRoot = (s.reader.realpath(root) ?? root).replace(/\/+$/, '');
+        const realRoot = windowsPathForm(s.reader.realpath(root) ?? root).replace(/\/+$/, '');
         const real = s.reader.realpath(`${root}/${inside}`);
-        if (real && real.replace(/\/+$/, '') !== `${realRoot}/${inside}`) return false;
+        if (real && windowsPathForm(real).replace(/\/+$/, '') !== `${realRoot}/${inside}`) return false;
       } catch {
         return false;
       }

@@ -155,6 +155,30 @@ export async function callUpstreamToolGuarded(options: GuardedUpstreamCallOption
   );
 }
 
+/** The most pages of a tenant-set server's tool list read in one go; a server that keeps paging is cut there. */
+export const UPSTREAM_TOOL_LIST_PAGES = 50;
+/** How long reading a whole tool list may take, every page included. */
+export const UPSTREAM_LIST_TIMEOUT_MS = 10_000;
+
+/** `tools/list` on a tenant-set upstream, every page, through the outbound destination guard. Every upstream failure is an `UpstreamCallError`. */
+export async function listUpstreamToolsGuarded(options: Pick<GuardedUpstreamCallOptions, 'url' | 'headers' | 'guard' | 'timeoutMs' | 'maxResponseBytes'>): Promise<UpstreamToolDescriptor[]> {
+  const tools: UpstreamToolDescriptor[] = [];
+  const deadline = Date.now() + (options.timeoutMs ?? UPSTREAM_LIST_TIMEOUT_MS);
+  let cursor: string | undefined;
+  for (let page = 0; page < UPSTREAM_TOOL_LIST_PAGES; page++) {
+    const result = await invokeJsonRpcGuarded<{ tools?: unknown; nextCursor?: unknown }>(
+      options.url,
+      { jsonrpc: '2.0', id: crypto.randomUUID(), method: 'tools/list', ...(cursor ? { params: { cursor } } : {}) },
+      { ...options, toolName: '', arguments: {}, timeoutMs: Math.max(1, deadline - Date.now()), headers: { ...options.headers, 'mcp-method': 'tools/list' } },
+    );
+    if (!result || !Array.isArray(result.tools)) throw new UpstreamCallError('invalid-response');
+    for (const t of result.tools as Array<Partial<UpstreamToolDescriptor> | null>) if (t && typeof t.name === 'string') tools.push({ name: t.name, description: t.description, inputSchema: t.inputSchema });
+    if (typeof result.nextCursor !== 'string' || !result.nextCursor || result.nextCursor === cursor) break;
+    cursor = result.nextCursor;
+  }
+  return tools;
+}
+
 async function invokeJsonRpcGuarded<T>(url: string, request: UpstreamJsonRpcRequest, options: GuardedUpstreamCallOptions): Promise<T> {
   const maxBodyBytes = Math.max(1, options.maxResponseBytes ?? UPSTREAM_MAX_RESPONSE_BYTES);
   const res = await guardedFetch(

@@ -49,7 +49,7 @@ export { MAX_CONFIG_BYTES, MAX_GIT_ALIASES, MAX_ROOT_WALK, parseDotenv, parseGit
  * The body fields this module sets; a copy the runtime's payload carried is replaced or removed. The agent
  * definition report (`swayantra_agent_definitions`, `./agent-definitions.ts`) joins the local context the same way.
  */
-export const LOCAL_CONTEXT_FIELDS = ['workspace_root', 'git_branch', 'swayantra_local_verdicts', 'swayantra_agent_definitions', 'swayantra_run'] as const;
+export const LOCAL_CONTEXT_FIELDS = ['workspace_root', 'git_branch', 'swayantra_local_verdicts', 'swayantra_agent_definitions', 'swayantra_run', 'swayantra_undo_copy'] as const;
 
 /** The real file system, every call total (an error is `null`). */
 export function nodeLocalFs(): LocalFs {

@@ -20,6 +20,8 @@ export * from './pack-contract';
 export * from './freeze';
 // Session taint (`context.session`, the taint marks and the risk ids a tainted session adds; pure, Cedar-free).
 export * from './session';
+export * from './session-score';
+export * from './task-match';
 // Moved: the MCP argument classifier the classify step and the offline incident runner share (pure, Cedar-free).
 export * from './mcp-arguments';
 // Moved: a shell command's DLP destinations and split secret words (pure, Cedar-free).

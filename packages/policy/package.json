@@ -22,7 +22,9 @@
     "./data-masking": "./src/data-masking.ts",
     "./standing-keys": "./src/standing-keys.ts",
     "./safety-copies": "./src/safety-copies.ts",
-    "./coverage": "./src/coverage.ts"
+    "./coverage": "./src/coverage.ts",
+    "./visible-text": "./src/visible-text.ts",
+    "./tool-definition": "./src/tool-definition.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

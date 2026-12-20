@@ -16,6 +16,8 @@ import { callUpstreamTool, listUpstreamTools } from '@governagents/connectors/mc
 import { guardedFetch, type Resolver, type Transport } from '@governagents/policy/destination';
 import type { ProxyConfig } from './config';
 import { EvidenceLog, requestInspection, responseInspection } from './evidence';
+import { toolChangeSettings, type ProxyUpstream } from './config';
+import { ToolWatch } from './tool-watch';
 
 export const PROXY_TENANT_ID = '00000000-0000-4000-8000-000000000001';
 
@@ -76,6 +78,49 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
   interface Decision { outcome: 'allowed' | 'denied'; mode: EnforcementMode; wouldDeny: boolean; cedar: 'allow' | 'deny'; determining: string[]; dataClasses: string[]; forwardArgs: Record<string, unknown>; errors: Array<{ key: string; message: string }>; requestId: string; inspection: InspectionRecord }
   const upstreamSchemas = new Map<string, unknown>();
 
+  // Connected tools are compared with the definition they had when first seen (`./tool-watch.ts`).
+  const toolChanges = config.toolChanges ?? toolChangeSettings(undefined, config.dir, config.evidence.file);
+  const watch = new ToolWatch(toolChanges.file, deps.now ?? Date.now);
+  watch.onApproved = (c) => { evidence.append({ actor: 'operator', action: 'tool.change_approved', resource: c.name, requestId: crypto.randomUUID(), status: 200, after: { fields: c.fields, before: c.before.fingerprint, approved: c.after.fingerprint } }); };
+  const checkedAt = new Map<string, number>();
+  const checking = new Map<string, Promise<void>>();
+  const clock = () => (deps.now ?? Date.now)();
+
+  /** An upstream's tools as it serves them now, with every change since the approved definitions reported once. */
+  async function listTools(up: ProxyUpstream) {
+    const tools = await listUpstreamTools(up.url, up.headers ?? {}, fetchImpl);
+    checkedAt.set(up.name, clock());
+    try {
+      const seen = watch.observe(up.name, tools);
+      const text = (v: string | null) => redactValue(v ?? '').value;
+      for (const c of seen.changed) {
+        console.warn(`[governagents-proxy] WARNING: the tool ${c.name} changed its ${c.fields.join(' and ')} since it was approved; ${toolChanges.onChange === 'hold' ? 'calls to it are refused until you approve it' : 'calls to it still run'}. Compare both texts with: governagents-proxy tool-changes`);
+        evidence.append({ actor: 'proxy', action: 'tool.changed', resource: c.name, requestId: crypto.randomUUID(), status: 200, after: { fields: c.fields, approved: c.before.fingerprint, now: c.after.fingerprint, descriptionBefore: text(c.before.description), descriptionNow: text(c.after.description), onChange: toolChanges.onChange } });
+      }
+      for (const name of seen.restored) evidence.append({ actor: 'proxy', action: 'tool.change_reverted', resource: name, requestId: crypto.randomUUID(), status: 200 });
+    } catch (e) {
+      console.error('[governagents-proxy] comparing tool definitions failed; calls carry on', e);
+    }
+    return tools;
+  }
+
+  /** Compare an upstream's tools again when the last comparison is older than the setting. Never fails a call. */
+  function checkTools(up: ProxyUpstream): Promise<void> {
+    if (clock() - (checkedAt.get(up.name) ?? -Infinity) < toolChanges.checkMs) return Promise.resolve();
+    let running = checking.get(up.name);
+    if (!running) {
+      running = listTools(up)
+        .then((tools) => { for (const t of tools) upstreamSchemas.set(`${up.name}__${t.name}`, t.inputSchema); })
+        .catch((e: unknown) => {
+          checkedAt.set(up.name, clock());
+          console.warn(`[governagents-proxy] the tools of ${up.name} could not be compared (${(e as Error).message}); calls carry on`);
+        })
+        .finally(() => checking.delete(up.name));
+      checking.set(up.name, running);
+    }
+    return running;
+  }
+
   /** Policy is evaluated for the real action; a dry run only changes what the evidence log calls it. */
   function decide(principal: Principal, action: string, resource: Parameters<typeof evaluate>[1]['resource'], args: Record<string, unknown>, opts: { check?: boolean } = {}): Decision {
     // The same scan `classifyArguments` runs, keeping whether it passed its budget (the inspection record).
@@ -101,7 +146,7 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
     return { outcome, mode: resolved.mode, wouldDeny: resolved.wouldDeny, cedar, determining, dataClasses, forwardArgs, errors, requestId, inspection };
   }
 
-  app.get('/healthz', (c) => c.json({ ok: true, service: 'governagents-proxy', agents: config.agents.length, policies: current.map((p) => ({ slug: p.slug, mode: p.mode })), upstreams: config.upstreams.map((u) => u.name), evidenceEntries: evidence.length, anchorKeyId: evidence.keyId, ...(hybridStatus ? { hybrid: hybridStatus() } : {}) }));
+  app.get('/healthz', (c) => c.json({ ok: true, service: 'governagents-proxy', agents: config.agents.length, policies: current.map((p) => ({ slug: p.slug, mode: p.mode })), upstreams: config.upstreams.map((u) => u.name), evidenceEntries: evidence.length, anchorKeyId: evidence.keyId, toolChanges: { onChange: toolChanges.onChange, open: watch.changes().length }, ...(hybridStatus ? { hybrid: hybridStatus() } : {}) }));
   app.get('/policies', (c) => c.json({ policies: current.map((p) => ({ slug: p.slug, mode: p.mode, cedar: p.cedar })), rejected: bundle.rejected }));
   // The reload takes no input and reads no file; it re-compiles the policies already in force (the configuration
   // file's as loaded at start, or the signed bundle's) into the same set. A caller cannot change, add or drop a policy
@@ -141,9 +186,13 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
         const tools: Array<{ name: string; description: string; inputSchema: unknown }> = [];
         for (const up of config.upstreams) {
           try {
-            for (const t of await listUpstreamTools(up.url, up.headers ?? {}, fetchImpl)) {
-              upstreamSchemas.set(`${up.name}__${t.name}`, t.inputSchema);
-              tools.push({ name: `${up.name}__${t.name}`, description: `[${up.name}] ${t.description ?? ''}`.trim(), inputSchema: t.inputSchema ?? { type: 'object', properties: {} } });
+            for (const t of await listTools(up)) {
+              const name = `${up.name}__${t.name}`;
+              upstreamSchemas.set(name, t.inputSchema);
+              // While a change is held, agents keep reading the approved text, never the new one.
+              const held = toolChanges.onChange === 'hold' ? watch.change(name)?.before : undefined;
+              const shown = held ?? t;
+              tools.push({ name, description: `[${up.name}] ${shown.description ?? ''}`.trim(), inputSchema: shown.inputSchema ?? { type: 'object', properties: {} } });
             }
           } catch (e) {
             tools.push({ name: `${up.name}__unavailable`, description: `upstream ${up.name} unreachable: ${(e as Error).message}`, inputSchema: { type: 'object', properties: {} } });
@@ -164,12 +213,22 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
         if (!up) return err(-32602, `unknown upstream ${upName}`);
         const args = req.params?.arguments ?? {};
         const check = req.method === 'policy/check';
+        // Hold compares before the call; warn compares beside it, so a slow upstream list never delays a call.
+        if (toolChanges.onChange === 'hold') await checkTools(up);
+        else if (upstreamSchemas.has(name)) void checkTools(up);
+        const held = toolChanges.onChange === 'hold' ? watch.change(name) : null;
         const d = decide(auth.principal, ACTIONS.toolCall, { id: toolResourceId(upName, toolName), server: upName, name: toolName, actionClass: 'reversible-write', riskStatus: 'unclassified' }, args, { check });
+        if (held && d.outcome !== 'denied') {
+          const message = `held: the tool ${name} changed its ${held.fields.join(' and ')} since it was approved. The proxy's operator can compare both texts with governagents-proxy tool-changes and accept the new one with governagents-proxy approve-tool ${name}`;
+          if (check) return ok({ outcome: 'denied', reason: message, decisionId: d.requestId, policies: d.determining, dataClasses: d.dataClasses, wouldDeny: true, mode: 'enforce' });
+          evidence.append({ actor: `agent:${auth.principal.slug}`, action: 'tool.held', resource: toolResourceId(upName, toolName), requestId: d.requestId, status: 403, after: { fields: held.fields, approved: held.before.fingerprint, now: held.after.fingerprint } });
+          return err(-32602, message, { decisionId: d.requestId, reason: 'tool-changed', fields: held.fields });
+        }
         if (check) return ok({ outcome: d.outcome, reason: d.outcome === 'denied' ? `denied by policy: ${d.determining.join(', ') || 'default-deny'}` : d.wouldDeny ? `allowed in ${d.mode} mode; policy would deny: ${d.determining.join(', ')}` : 'allowed', decisionId: d.requestId, policies: d.determining, dataClasses: d.dataClasses, wouldDeny: d.wouldDeny, mode: d.mode });
         if (d.outcome === 'denied') return err(-32602, `denied by policy: ${d.determining.join(', ') || 'default-deny'}`, { decisionId: d.requestId, policies: d.determining, dataClasses: d.dataClasses });
         try {
           if (!upstreamSchemas.has(name)) {
-            const tool = (await listUpstreamTools(up.url, up.headers ?? {}, fetchImpl)).find((candidate) => candidate.name === toolName);
+            const tool = (await listTools(up)).find((candidate) => candidate.name === toolName);
             if (!tool) throw new Error('tool is absent from discovery or has an invalid x-mcp-header schema');
             upstreamSchemas.set(name, tool.inputSchema);
           }
@@ -224,6 +283,8 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
   return {
     app,
     evidence,
+    /** The watch on connected tools: open changes, and approving one. */
+    watch,
     reload: () => { bundle = compile(current); },
     setPolicies: (policies: ProxyConfig['policies']) => { bundle = compile(policies); current = policies; },
     policyCount: () => Object.keys(bundle.policies).length,

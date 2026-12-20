@@ -75,7 +75,7 @@ import { McpHeaderError, mcpHeaderParameters, mcpParameterHeaders, pendingApprov
 import { buildTestOverrides, configForRuntime, readAgentKey, type ConfigResult, type HookConfig, type KeyResult } from './hook/config';
 import { hookFetch, type HookFetch } from './hook/http-client';
 import { composeWaitNotice, processNotifier, whoWasAsked, type Notifier } from './hook/notify';
-import { createTransport, newInvocationId, oneLine, type McpPostResult, type StatusResult, type Transport } from './hook/transport';
+import { createTransport, MCP_SESSION_HEADER, newInvocationId, oneLine, type McpPostResult, type StatusResult, type Transport } from './hook/transport';
 import { expiredReason, rejectedReason, waitDeadlineMs, waitForApproval, type WaitOutcome } from './hook/wait';
 
 export const PROTOCOL_VERSION_META_KEY = 'io.modelcontextprotocol/protocolVersion';
@@ -296,10 +296,13 @@ export async function runMcpBridge(opts: McpBridgeOptions): Promise<number> {
   })();
   if (!ready.ok) stderr(`${ready.reason}; every request is answered with this error`);
 
+  // One bridge is one session of the client that started it.
+  const sessionId = `mcp-${newInvocationId()}`;
+
   /** POST one body (with the 2026-07-28 headers of its message, `mcpRequestHeaders`); the answer as JSON-RPC responses, or the error every id of it gets. */
   async function exchange(transport: Transport, body: string, deadlineAt: number, approvalId: string | null = null, headers: Record<string, string> = {}): Promise<Exchange> {
     let r: McpPostResult;
-    try { r = await transport.postMcp(body, { approvalId, deadlineAt, headers }); } catch { r = { ok: false, failure: { class: 'local', reason: 'governagents mcp: the request failed' } }; }
+    try { r = await transport.postMcp(body, { approvalId, deadlineAt, headers: { ...headers, [MCP_SESSION_HEADER]: sessionId } }); } catch { r = { ok: false, failure: { class: 'local', reason: 'governagents mcp: the request failed' } }; }
     if (!r.ok) return { ok: false, error: { code: BRIDGE_ERROR_CODE, message: asBridge(r.failure.reason), data: { swayantra: { failure: r.failure.class } } } };
     if ((r.status === 202 || r.status === 204) && r.text.trim() === '') return { ok: true, responses: [] };
     let parsed: unknown;

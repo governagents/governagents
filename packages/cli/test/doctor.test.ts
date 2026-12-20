@@ -27,6 +27,7 @@ import { doctorMain, parseDoctorArgs } from '../src/commands/doctor';
 import { CAPABILITIES, connector, hookTrustName, renderHookCommand, type CapabilitiesFile } from '@governagents/connectors';
 import { DOCTOR_CHECKS } from '../src/doctor/checks/index';
 import { clockSkewMs } from '../src/doctor/checks/clock-skew';
+import { runtimeVersions } from '../src/doctor/checks/runtime-versions';
 import { createDoctorContext, gitRoot, type DoctorOptions } from '../src/doctor/context';
 import { NO_LOGIN_REASON, type CliMeProbe } from '../src/doctor/login';
 import { hookCommandBinary, shellWords } from '../src/doctor/hook-files';
@@ -777,6 +778,12 @@ describe('runtime-versions', () => {
     delete fx.versions['cursor-agent'];
     v = of(await fx.run(), 'runtime-versions').filter((x) => x.runtime === 'cursor');
     expect(v).toMatchObject([{ status: 'warn', message: expect.stringContaining('its version could not be read') }]);
+  });
+
+  it('a runtime found only by its settings folder names the command a person types, not the runtime id', async () => {
+    const none = async () => ({ runtime: 'claude-code' as const, installed: true, binaries: [], apps: [], configDirs: [], version: null, failClosedSupported: null, warnings: [] });
+    const found = await runtimeVersions.run({ writerRuntimes: ['claude-code'], detect: none, platform: PLATFORM_TABLES.darwin } as unknown as Parameters<typeof runtimeVersions.run>[0]);
+    expect(found).toMatchObject([{ status: 'warn', fix: expect.stringContaining('`claude --version`') }]);
   });
 });
 

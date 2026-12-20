@@ -208,6 +208,7 @@ describe('the cedar-free import walk', () => {
       // 1.11: the pending-approval status line.
       'packages/connectors/src/hooks/pending.ts',
       'packages/connectors/src/hooks/remediation.ts',
+      'packages/connectors/src/hooks/undo.ts',
       // The field allowlist and the wire shapes (imports only `./ecd` and `@governagents/policy/commands`).
       'packages/connectors/src/hooks/wire.ts',
       'packages/connectors/src/mcp-headers.ts',

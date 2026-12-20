@@ -40,6 +40,11 @@
  *                 ask: `permissionDecision: "ask"` with the reason; for a
  *                 Cursor-imported payload a deny, because Cursor accepts but
  *                 does not enforce `ask` on preToolUse.
+ *                 A deny for a frozen agent (`decision.stopAgent`) also
+ *                 carries `continue: false` and the reason as `stopReason`,
+ *                 which end Claude's turn. The deny stays beside them: Claude
+ *                 Code documents that `continue: false` alone does not refuse
+ *                 the call. Printed only when Claude Code itself ran the hook.
  *                 `updatedInput` from `decision.updatedInput` on an allow or
  *                 ask, only where the record observed the input rewrite
  *                 working (`inputRewrite.<surface>.updatedInput` is `blocks`).
@@ -209,9 +214,11 @@ const eventNameRule = (name: string): OutputRule => ({ type: 'enum', values: [na
 
 /**
  * The keys this adapter may print, per event: a subset of what the Claude
- * Code hooks reference documents for each event (read 2026-10-15). The
- * common fields (`continue`, `stopReason`, `suppressOutput`, `systemMessage`)
- * and the documented keys Govern Agents has no use for (`defer`, `sessionTitle`,
+ * Code hooks reference documents for each event (read 2026-10-15; `continue`
+ * and `stopReason` read again 2026-12-20). Of the common fields only
+ * `continue: false` with its `stopReason` is printed, on PreToolUse and
+ * UserPromptSubmit, for a frozen agent (`decision.stopAgent`); `continue: true`,
+ * `suppressOutput`, `systemMessage` and the documented keys Govern Agents has no use for (`defer`, `sessionTitle`,
  * `watchPaths`, `updatedPermissions`, …) are left out on purpose, so a test
  * that validates against this set also proves nothing else is printed. An
  * event that is not listed gets no stdout at all. `capabilities.json` records
@@ -220,7 +227,7 @@ const eventNameRule = (name: string): OutputRule => ({ type: 'enum', values: [na
  */
 export const CLAUDE_CODE_OUTPUT_KEYS: Readonly<Record<string, EventOutputKeys>> = Object.freeze({
   PreToolUse: {
-    top: {},
+    top: { continue: { type: 'boolean' }, stopReason: reasonRule },
     specific: { hookEventName: eventNameRule('PreToolUse'), permissionDecision: { type: 'enum', values: ['allow', 'deny', 'ask'] }, permissionDecisionReason: reasonRule, updatedInput: { type: 'object' }, additionalContext: contextRule },
   },
   PermissionRequest: {
@@ -236,7 +243,7 @@ export const CLAUDE_CODE_OUTPUT_KEYS: Readonly<Record<string, EventOutputKeys>> 
     specific: null,
   },
   UserPromptSubmit: {
-    top: { decision: { type: 'enum', values: ['block'] }, reason: reasonRule },
+    top: { continue: { type: 'boolean' }, stopReason: reasonRule, decision: { type: 'enum', values: ['block'] }, reason: reasonRule },
     specific: { hookEventName: eventNameRule('UserPromptSubmit'), additionalContext: contextRule },
   },
   SessionStart: {
@@ -297,6 +304,8 @@ export function claudeCodeOutputProblems(eventName: string, stdout: string): str
     else out.push(`${k} is not a key this adapter prints for ${eventName}`);
   }
   if (own(parsed, 'decision') && !own(parsed, 'reason')) out.push('a block needs a reason');
+  if (own(parsed, 'continue') && (parsed.continue !== false || !own(parsed, 'stopReason'))) out.push('continue is only printed as false, with a stopReason');
+  if (own(parsed, 'stopReason') && !own(parsed, 'continue')) out.push('a stopReason needs continue: false');
   const hso = parsed.hookSpecificOutput;
   if (isPlainObject(hso) && own(hso, 'permissionDecision') && !own(hso, 'permissionDecisionReason')) out.push('a permissionDecision needs a reason');
   return out;
@@ -309,6 +318,9 @@ const OUTPUT_REWRITE_DROPPED = 'Govern Agents: the tool-output rewrite is not ve
 
 const print = (json: unknown, stderr: string, exitCode: 0 | 2): HookOutput => ({ stdout: json === undefined ? '' : JSON.stringify(json), stderr, exitCode });
 const nothing = (stderr = ''): HookOutput => ({ stdout: '', stderr, exitCode: 0 });
+
+/** A frozen agent's deny ends the turn where Claude Code itself ran the hook; a hook another tool imported gets the plain deny. */
+const endsTurn = (d: HookDecisionV2, event: HookEventV2): boolean => d.stopAgent === true && event.dialect === 'claude' && event.runtime === 'claude-code' && event.hookSource !== 'claude-import';
 
 /** The deny for an event (see the table above). Without an event, or for an event in another dialect, it is the PreToolUse recipe. */
 function denyFor(event: HookEventV2 | undefined, why: string): HookOutput {
@@ -354,8 +366,10 @@ export function createClaudeCodeHooksV2(opts: ClaudeCodeAdapterOptions = {}): Ho
     const why = reasonOrFallback(d.reason, DENY_FALLBACK);
     const plain = denyFor(event, why);
     const context = typeof d.additionalContext === 'string' && d.additionalContext.trim() !== '' ? d.additionalContext : null;
-    if (!context || event.dialect !== 'claude' || event.eventName !== 'PreToolUse' || !denyContextWorks(capsFor(event), 'additionalContext')) return plain;
-    return print({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: why, additionalContext: context } }, why, 2);
+    const stop = endsTurn(d, event) ? { continue: false, stopReason: why } : null;
+    const withContext = context !== null && event.dialect === 'claude' && event.eventName === 'PreToolUse' && denyContextWorks(capsFor(event), 'additionalContext');
+    if (!withContext && !stop) return plain;
+    return print({ ...stop, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: why, ...(withContext ? { additionalContext: context } : {}) } }, why, 2);
   };
 
   const preToolUse = (d: HookDecisionV2, event: HookEventV2): HookOutput => {
@@ -401,7 +415,12 @@ export function createClaudeCodeHooksV2(opts: ClaudeCodeAdapterOptions = {}): Ho
         case 'PostToolUseFailure':
           return d.outcome === 'deny' || d.outcome === 'wait' ? deny() : nothing();
         case 'UserPromptSubmit':
-          return d.outcome === 'allow' ? withContext('UserPromptSubmit', d) : deny();
+          if (d.outcome === 'allow') return withContext('UserPromptSubmit', d);
+          if (endsTurn(d, event)) {
+            const why = reasonOrFallback(d.reason, DENY_FALLBACK);
+            return print({ continue: false, stopReason: why, decision: 'block', reason: why }, why, 2);
+          }
+          return deny();
         case 'SessionStart':
           return d.outcome === 'allow' || d.outcome === 'ask' ? withContext('SessionStart', d) : deny();
         default:

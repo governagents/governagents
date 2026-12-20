@@ -416,6 +416,29 @@ const CODEX_PRE = { ...CODEX_COMMON, hook_event_name: 'PreToolUse', tool_name: '
 const CODEX_PERMISSION = { ...CODEX_COMMON, hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: 'rm -rf ~', description: 'Run outside the sandbox' } };
 const codex = (stdin: unknown = CODEX_PRE, opts: { timeout?: string; env?: Record<string, string> } = {}) => run(stdin, { runtime: 'codex', timeout: opts.timeout ?? '600', ...(opts.env ? { env: opts.env } : {}) });
 
+describe('a copy before a command that can lose files', () => {
+  it('the program saves the project, reports only counts and an id, and its undo command brings a deleted folder back', async () => {
+    reset();
+    const s = allowStub();
+    sandbox.writeUserConfig(s.url);
+    const project = path.join(sandbox.dir, 'undo-project');
+    const files = { 'src/app.ts': 'export const answer = 42;\n', 'src/deep/data.bin': '\u0000\u0001 bytes', '.env': 'NAME=value\n', 'README.md': '# shop\n' };
+    mkdirSync(path.join(project, '.git'), { recursive: true });
+    for (const [name, text] of Object.entries(files)) { mkdirSync(path.dirname(path.join(project, name)), { recursive: true }); writeFileSync(path.join(project, name), text); }
+    const r = await run({ ...PRE_TOOL_USE, cwd: project, tool_input: { command: 'rm -rf src' } });
+    expect(r.code).toBe(0);
+    const body = s.requests.at(-1)!.json!;
+    expect(body.swayantra_undo_copy).toMatchObject({ v: 1, state: 'saved', files: expect.any(Number) });
+    expect(JSON.stringify(body.swayantra_undo_copy)).not.toContain('undo-project');
+    rmSync(path.join(project, 'src'), { recursive: true });
+    const home = path.dirname(path.dirname(sandbox.userPath));
+    const back = await spawnHook([bin, 'undo', (body.swayantra_undo_copy as { id: string }).id, '--yes'], '', { env: { HOME: home }, cwd: project });
+    expect([back.code, back.stderr]).toEqual([0, '']);
+    for (const [name, text] of Object.entries(files)) expect(readFileSync(path.join(project, name), 'utf8')).toBe(text);
+    rmSync(project, { recursive: true });
+  }, 60_000);
+});
+
 describe('hook codex', () => {
   it('an allow: one signed POST to /hooks/codex, nothing printed, exit 0; the transcript, the model and the turn are not sent', async () => {
     reset();
@@ -436,10 +459,12 @@ describe('hook codex', () => {
     sandbox.writeUserConfig(s.url);
     expectDeny(await codex(), 'codex', 'denied online (codex)');
     const asked = await codex({ ...CODEX_PRE, tool_use_id: 'call_codex_spawn_2' });
-    expectDeny(asked, 'codex', 'approval required (codex)');
+    // The command would delete files and this payload's folder does not exist: the person who answers is told there is no copy.
+    const why = 'approval required (codex) No copy of this project could be saved first (the project folder could not be read), so governagents undo cannot bring back what this loses.';
+    expectDeny(asked, 'codex', why);
     expect(asked.stdout).not.toContain('"ask"');
     // Codex's deny is Claude Code's bytes.
-    expect(JSON.parse(asked.stdout)).toEqual({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'approval required (codex)' } });
+    expect(JSON.parse(asked.stdout)).toEqual({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: why } });
   }, 60_000);
 
   it('a gated call waits, is approved, and continues with nothing printed (Codex\'s own permission flow decides)', async () => {

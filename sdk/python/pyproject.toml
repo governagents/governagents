@@ -13,7 +13,11 @@ authors = [{ name = "Govern Agents" }]
 classifiers = ["Programming Language :: Python :: 3", "License :: OSI Approved :: Apache Software License"]
 
 [project.optional-dependencies]
-langchain = ["langchain-core>=1.6.12,<2"]
+langchain = [
+  "langchain-core>=1.9.4,<2; python_version >= '3.11'",
+  # Newer releases need Python 3.11.
+  "langchain-core>=1.6.12,<2; python_version < '3.11'",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]

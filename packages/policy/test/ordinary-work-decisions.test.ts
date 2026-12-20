@@ -38,6 +38,32 @@ describe('rm -rf of generated output', () => {
   });
 });
 
+describe('rm -rf of generated output on Windows', () => {
+  const WIN = 'C:\\Users\\dev\\app';
+  const win = { cwd: WIN, workspaceRoot: WIN, home: 'C:\\Users\\dev' };
+  const flagged = (c: string, extra: Record<string, unknown> = {}) => ids(c, { ...win, ...extra }).includes('fs.delete-recursive');
+  it('allows it however the project folder is spelled', () => {
+    for (const c of ['rm -rf node_modules', 'rm -rf dist/*', 'rm -rf packages/web/dist', 'rm -rf C:/Users/dev/app/dist', 'rm -rf /c/Users/dev/app/dist']) expect([c, flagged(c)]).toEqual([c, false]);
+    for (const spelled of ['C:/Users/dev/app', 'c:\\Users\\dev\\app\\', '/c/Users/dev/app']) expect(flagged('rm -rf dist', { workspaceRoot: spelled })).toBe(false);
+  });
+  it('still flags the rest', () => {
+    for (const c of ['rm -rf src', 'rm -rf src/out', 'rm -rf .', 'rm -rf ../dist', 'rm -rf D:/app/dist', 'rm -rf C:/Users/dev/dist', 'rm -rf dist src', 'rm -rf ~']) expect([c, flagged(c)]).toEqual([c, true]);
+    expect(flagged('rm -rf dist', { cwd: 'C:\\', workspaceRoot: 'C:\\' })).toBe(true);
+  });
+  it('reads a link as the hook on Windows does, with native paths back', () => {
+    const reader = (to: string | null) => ({ readFile: () => null, realpath: (p: string) => (p.toLowerCase() === '/c/users/dev/app' ? WIN : to) });
+    expect(flagged('rm -rf dist', { reader: reader(`${WIN}\\dist`) })).toBe(false);
+    expect(flagged('rm -rf dist', { reader: reader(null) })).toBe(false);
+    expect(flagged('rm -rf dist', { reader: reader(`${WIN}\\src`) })).toBe(true);
+    expect(flagged('rm -rf dist', { reader: reader('C:\\Users\\dev\\other') })).toBe(true);
+  });
+  it('mounting the project in a container is not a mount of the host', () => {
+    const opaque = (c: string) => classifyCommand(c, win as never).command.riskIds;
+    expect(opaque('docker run -v $PWD:/app node:20 npm test')).toEqual(classifyCommand('docker run -v $PWD:/app node:20 npm test', ctx as never).command.riskIds);
+    expect(opaque('docker run -v /c/Users/dev:/app node:20 npm test')).toEqual(classifyCommand('docker run -v /home/dev:/app node:20 npm test', ctx as never).command.riskIds);
+  });
+});
+
 describe('gh pr create', () => {
   it('on the repository the agent works in is not a send', () => {
     expect(shellNetworkSend('gh pr create --base main --title "Add search" --body "Adds search."')).toBeNull();

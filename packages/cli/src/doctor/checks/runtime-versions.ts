@@ -34,7 +34,7 @@ export const runtimeVersions: DoctorCheck = {
       const label = LABEL[runtime];
       const where = d.binaries[0]?.path;
       if (!d.version) {
-        out.push({ status: 'warn', runtime, message: `${label} is installed${where ? ` (${where})` : ''}, but its version could not be read, so whether it honours the fail-closed setting is unknown`, fix: `update ${label}, and check that \`${d.binaries[0]?.name ?? runtime} --version\` works` });
+        out.push({ status: 'warn', runtime, message: `${label} is installed${where ? ` (${where})` : ''}, but its version could not be read, so whether it honours the fail-closed setting is unknown`, fix: `update ${label}, and check that \`${d.binaries[0]?.name ?? ctx.platform.runtimes[runtime]?.binaries[0] ?? runtime} --version\` works` });
         continue;
       }
       if (d.failClosedSupported === false) {

@@ -1,6 +1,6 @@
 {
   "name": "governagents",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "license": "Apache-2.0",
   "description": "The Govern Agents CLI and hook binary: the coding-agent hook (governagents hook), policies as code (check offline, plan and apply against a tenant), offline evidence verification, decision tail.",

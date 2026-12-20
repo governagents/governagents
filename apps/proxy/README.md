@@ -42,6 +42,35 @@ change them. To limit who can trigger it, set
 reload then needs `Authorization: Bearer <reloadToken>` and answers 401
 without it. Without a token it works as before and logs a warning.
 
+A connected tool can change its description or inputs after you started using
+it. The proxy saves what each tool said the first time in
+`tool-definitions.json`, beside the evidence log, and compares later lists with
+it. By default a change is a warning in the log and an entry in the evidence,
+and calls still run. All settings are optional:
+
+```json
+"toolChanges": { "onChange": "hold", "checkMinutes": 5, "file": "./tool-definitions.json" }
+```
+
+With `"hold"`, calls to a changed tool are refused until you approve the
+change, and agents keep reading the approved text. `checkMinutes` is how often
+a tool in use is compared again; `0` compares on every call. To read both texts
+and accept the new one, run these on the machine that holds the proxy's files:
+
+```sh
+bun apps/proxy/src/main.ts --config ./governagents-proxy.json tool-changes
+bun apps/proxy/src/main.ts --config ./governagents-proxy.json approve-tool <upstream>__<tool>
+```
+
+With the container image, in the folder that holds the configuration:
+
+```sh
+docker run --rm -v "$PWD:/data" ghcr.io/governagents/governagents-proxy:latest --config /data/governagents-proxy.json tool-changes
+```
+
+The proxy cannot tell that a tool was harmful from the first time it saw it, and
+a server that does not answer never stops a call.
+
 Optional hybrid mode pulls signed policy bundles from the control plane and
 pushes local evidence. Configure and pin the control plane bundle public keys
 in `controlPlane.bundlePublicKeys`; a missing or unusable key prevents startup.

@@ -34,6 +34,7 @@ export * from './remediation';
 export * from './ecd';
 // The per-runtime, per-event field allowlist and the wire shapes the hook and the server share.
 export * from './wire';
+export * from './undo';
 // The `governagents mcp` bridge's runtimes and its default tool timeout.
 export * from './mcp-bridge';
 export {

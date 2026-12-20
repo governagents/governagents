@@ -100,7 +100,7 @@ export * from './task-targets';
  * parser's version is part of it, because a parser upgrade can change
  * segments (a test pins it to the installed `unbash`).
  */
-export const CLASSIFIER_VERSION = `swayantra-commands/0.21.0+unbash.${UNBASH_VERSION}`;
+export const CLASSIFIER_VERSION = `swayantra-commands/0.22.0+unbash.${UNBASH_VERSION}`;
 
 /**
  * Classify a shell command (or an argv array) into the classifier output.

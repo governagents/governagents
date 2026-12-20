@@ -12,11 +12,12 @@
   },
   "publish": {
     "$comment": "Read (scripts/release/stage.mjs, build-npm.mjs, publish.mjs and the publish job). repositoryUrl must be exactly the GitHub repository the release workflow runs in (npm trusted publishing); npm generates provenance only from a public repository. The site is an S3 bucket behind the install domain, written through a role the publish job assumes with GitHub OIDC (no stored key). The Homebrew tap token is the release environment's HOMEBREW_TAP_TOKEN secret, not here.",
-    "$channels": "channels: where a release goes (scripts/release/config.mjs releaseChannels). [\"npm\"] is an npm-only release: no install domain, no Apple notarization (an ad-hoc signature on macOS), no Linux GPG key; the Ed25519 manifest signature and trusted publishing stay. Add \"installSite\" and \"homebrew\" for install.sh, install.ps1, governagents update and Homebrew once the install domain and the signing accounts exist. provenance: \"auto\" publishes with npm provenance when the release workflow's repository is public, and without it (a warning) when it is not.",
+    "$channels": "channels: where a release goes (scripts/release/config.mjs releaseChannels). [\"npm\"] is an npm-only release: no install domain, no Apple notarization (an ad-hoc signature on macOS), no Linux GPG key; the Ed25519 manifest signature and trusted publishing stay. Add \"installSite\" and \"homebrew\" for install.sh, install.ps1, governagents update and Homebrew once the install domain and the signing accounts exist. provenance: \"auto\" publishes with npm provenance when the release workflow's repository is public, and without it (a warning) when it is not. npmFileWaitSeconds: how long the publish waits for npm to serve the platform packages' files before it publishes the launcher package; 0 does not wait.",
     "channels": [
       "npm"
     ],
     "provenance": "auto",
+    "npmFileWaitSeconds": 900,
     "npmScope": "@governagents",
     "installDomain": "get.PLACEHOLDER.invalid",
     "homebrewTap": "PLACEHOLDER-org/homebrew-PLACEHOLDER",

@@ -107,6 +107,8 @@ export const WIRE_HOOK_FIELDS = [
   'swayantra_agent_definitions',
   // How the run was started, as a fixed vocabulary (`--run-label`, the runtime's and CI's own signals).
   'swayantra_run',
+  // The copy of the project saved before a risky command (`WIRE_UNDO_FIELD`): counts, its id, or why there is none.
+  'swayantra_undo_copy',
 ] as const;
 
 /**

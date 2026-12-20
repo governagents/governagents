@@ -84,7 +84,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export type TransportFailure =
   | { class: 'transport'; reason: string }
-  | { class: 'http'; status: number; reason: string }
+  /** `frozen`: the agent is frozen and its signing key was cancelled (401 `agent-frozen`), so the runtime is told to stop too. */
+  | { class: 'http'; status: number; reason: string; frozen?: true }
   | { class: 'local'; reason: string };
 
 /** What the status route answers (1.3, `AgentApprovalStatus`): never approver names, emails or link tokens. */
@@ -155,6 +156,8 @@ export type ExcerptsUploadResult = { ok: true; attached: number } | { ok: false;
 export const MCP_APPROVAL_HEADER = 'x-swayantra-approval';
 /** The MCP 2026-07-28 Streamable HTTP request headers the bridge may set; never a signing header. */
 export const MCP_REQUEST_HEADERS: readonly string[] = ['mcp-protocol-version', 'mcp-method', 'mcp-name'];
+/** Names the session the calls of one bridge belong to, so the service can read them together. Not signed, and never required. */
+export const MCP_SESSION_HEADER = 'x-swayantra-session-id';
 /** What `/t/{tenant}/mcp` answered: any status, with its body text. */
 export type McpPostResult = { ok: true; status: number; text: string } | { ok: false; failure: TransportFailure };
 
@@ -237,6 +240,8 @@ export function parseHookDecision(body: unknown): HookDecisionV2 | null {
   if (b.updatedInput !== undefined) d.updatedInput = b.updatedInput as Record<string, unknown>;
   if (Object.prototype.hasOwnProperty.call(b, 'updatedOutput')) d.updatedOutput = b.updatedOutput;
   if (b.bundle !== undefined) d.bundle = b.bundle as string;
+  // A frozen agent. Anything but true on a deny is ignored: the refusal stands either way.
+  if (b.stopAgent === true && b.outcome === 'deny') d.stopAgent = true;
   const remediation = parseRemediation(b.remediation);
   if (remediation) d.remediation = remediation;
   if (b.leases !== undefined) {
@@ -327,6 +332,7 @@ export function createTransport(opts: TransportOptions): Transport {
     let detail = '';
     try {
       const j = JSON.parse(text) as Record<string, unknown>;
+      if (status === 401 && j.error === 'agent-frozen') return { class: 'http', status, frozen: true, reason: `Govern Agents: ${typeof j.message === 'string' && j.message ? oneLine(j.message) : 'this agent is frozen'}` };
       detail = oneLine([j.error, j.message].filter((x) => typeof x === 'string' && x).join(': '));
     } catch { detail = ''; }
     return { class: 'http', status, reason: `governagents hook: the control plane answered HTTP ${status} ${what}${detail ? `: ${detail}` : ''}` };
@@ -412,7 +418,7 @@ export function createTransport(opts: TransportOptions): Transport {
       // The path is built from the configured tenant; the approval header only when it is a uuid.
       const extra: Record<string, string> = approvalId && UUID_RE.test(approvalId) ? { [MCP_APPROVAL_HEADER]: approvalId.toLowerCase() } : {};
       // The 2026-07-28 request headers, by an allowlist (the signed headers are set after these and win).
-      for (const [k, v] of Object.entries(headers ?? {})) if (MCP_REQUEST_HEADERS.includes(k.toLowerCase()) || /^mcp-param-[!#$%&'*+\-.^_`|~0-9a-z]+$/i.test(k)) extra[k.toLowerCase()] = v;
+      for (const [k, v] of Object.entries(headers ?? {})) if (MCP_REQUEST_HEADERS.includes(k.toLowerCase()) || k.toLowerCase() === MCP_SESSION_HEADER || /^mcp-param-[!#$%&'*+\-.^_`|~0-9a-z]+$/i.test(k)) extra[k.toLowerCase()] = v;
       const r = await request('POST', `/t/${opts.config.tenant}/mcp`, '', body, deadlineAt, extra);
       if (!r.ok) return r;
       return { ok: true, status: r.status, text: r.text };

@@ -132,9 +132,11 @@ describe('the recursive deletes the plan commits', () => {
     for (const c of ['Remove-Item -Recurse -Force C:\\', 'rmdir /s /q d:\\', 'del /f /s /q C:\\Users\\dev\\*', 'rd /s /q %USERPROFILE%', 'Remove-Item -Path $env:USERPROFILE -Recurse', 'rm -r -fo ..\\other']) {
       expect({ c, critical: critical(c).includes('fs.delete-recursive') }).toEqual({ c, critical: true });
     }
-    for (const c of ['Remove-Item -Recurse -Force .\\build', 'rmdir /s /q build', 'del /f /s /q dist\\*', 'Remove-Item -Recurse node_modules']) {
+    for (const c of ['Remove-Item -Recurse -Force .\\src', 'rmdir /s /q src', 'del /f /s /q lib\\*', 'Remove-Item -Recurse docs']) {
       expect({ c, ids: ids(c), critical: critical(c) }).toEqual({ c, ids: ['fs.delete-recursive'], critical: [] });
     }
+    // A folder a build or an install makes again is ordinary work, as `rm -rf build` is.
+    for (const c of ['Remove-Item -Recurse -Force .\\build', 'rmdir /s /q build', 'rd /s build', 'del /f /s /q dist\\*', 'Remove-Item -Recurse node_modules']) expect({ c, ids: ids(c) }).toEqual({ c, ids: [] });
     // Without -Recurse or /s, a delete is not recursive.
     expect(ids('Remove-Item .\\tmp.txt')).toEqual([]);
     expect(ids('rmdir empty')).toEqual([]);

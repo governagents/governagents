@@ -141,7 +141,7 @@ export interface Sandbox {
 
 /** The account the tests run as, from the same source the hook reads (never `$HOME`). */
 export function testAccount(): OsAccount {
-  const uid = process.getuid!();
+  const uid = process.getuid?.() ?? 0; // Windows has no uid
   const name = (spawnSync('/usr/bin/id', ['-un'], { encoding: 'utf8', env: {} }).stdout ?? '').trim() || `uid${uid}`;
   return { name, uid, home: tmpdir() };
 }
@@ -161,7 +161,7 @@ export function hookSandbox(given?: string): Sandbox {
   const managedPath = path.join(etc, 'config.json');
   const userPath = path.join(home, 'config.json');
   // One definition with `build-bin.ts --test-overrides-sandbox`, so a prebuilt artefact reads exactly these paths.
-  const overrides: HookTestOverrides = testOverridesForSandbox(dir, process.getuid!());
+  const overrides: HookTestOverrides = testOverridesForSandbox(dir, process.getuid?.() ?? 0);
   if (overrides.managedConfigPath !== managedPath || overrides.userConfigPath !== userPath) throw new Error('hookSandbox: the layout and testOverridesForSandbox disagree');
   const account = testAccount();
   return {

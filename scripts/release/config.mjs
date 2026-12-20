@@ -88,6 +88,16 @@ export function provenanceSetting(config, warn = (l) => process.stderr.write(`${
   return 'auto';
 }
 
+/** How long a publish waits for npm to serve the platform packages' files before the launcher package. */
+export const DEFAULT_NPM_FILE_WAIT_SECONDS = 900;
+export function npmFileWaitSeconds(config, warn = (l) => process.stderr.write(`${l}\n`)) {
+  const v = getValue(config, 'publish.npmFileWaitSeconds');
+  if (v === undefined) return DEFAULT_NPM_FILE_WAIT_SECONDS;
+  if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return v;
+  warn(`config: publish.npmFileWaitSeconds must be a number of seconds, 0 or more, not ${JSON.stringify(v)}; using ${DEFAULT_NPM_FILE_WAIT_SECONDS}`);
+  return DEFAULT_NPM_FILE_WAIT_SECONDS;
+}
+
 /** The publish values a release with these channels needs (`env publish`). */
 export function publishValues(channels) {
   const all = SIGNING_VALUES.publish;

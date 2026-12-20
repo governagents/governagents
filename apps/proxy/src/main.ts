@@ -1,12 +1,16 @@
 #!/usr/bin/env bun
 import { loadProxyConfig, proxyConfigFile } from './config';
 import { createProxy } from './server';
+import { toolCommand } from './tool-commands';
 
 const args = process.argv.slice(2);
 const flag = (name: string, fallback: string) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1]! : fallback; };
 const configFile = proxyConfigFile(flag('--config', process.env.GOVERNAGENTS_PROXY_CONFIG ?? process.env.SWAYANTRA_PROXY_CONFIG ?? './governagents-proxy.json'));
 const port = Number(flag('--port', process.env.PORT ?? '8788'));
 const config = loadProxyConfig(configFile);
+// `tool-changes` and `approve-tool` work on the proxy's files and end here; anything else starts the proxy.
+const commandExit = toolCommand(args, config);
+if (commandExit !== null) process.exit(commandExit);
 const { app, evidence, setPolicies, attachHybridStatus } = createProxy(config);
 console.log(`[governagents-proxy] ${config.agents.length} agent(s), ${config.policies.length} policy(ies), ${config.upstreams.length} upstream(s); evidence → ${config.evidence.file}`);
 if (config.controlPlane) {

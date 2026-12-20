@@ -5,11 +5,16 @@
   </picture>
 </p>
 
+<h1 align="center">Guardrails and approvals for AI agents</h1>
+
 <h3 align="center">AI coding agents work fast. Govern Agents makes sure they ask first.</h3>
+
+<p align="center">Open source AI agent governance for Claude Code, ChatGPT (Codex), Grok Build (Cursor), GitHub Copilot and MCP servers.</p>
 
 <p align="center">
   <a href="https://governagents.io">Website</a> ·
   <a href="#try-it">Try it</a> ·
+  <a href="#every-ai-agent-in-your-company">For companies</a> ·
   <a href="https://governagents.io/docs">Docs</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="LICENSE">Apache 2.0 licence</a>
@@ -83,6 +88,26 @@ Each of these is a test in this repository, built from published reports, securi
 | Hidden text in a bug report talks the agent into installing a harmful package | Waits for a person |
 | An agent sends its work straight to the main version of your code | Waits for a person |
 
+And when files are lost anyway, they can come back. Before an agent runs a command that can lose files, a copy of the project is saved on that computer. One command, `governagents undo`, brings it back.
+
+## Every AI agent in your company
+
+Most companies cannot say how many AI agents they have, who owns them or how to stop one. The hosted service answers that, whichever company made the agent or the AI model behind it.
+
+| The question | What you get |
+| --- | --- |
+| Which AI agents do we have? | One list with an owner for each. Connected agents appear by themselves, and you can add the rest from a spreadsheet. Each is marked as controlled, seen only or unknown |
+| Which ones need a look? | Marks for agents with no owner, an owner who left, no use, a possible twin or no protection |
+| How does a team get a new one? | A short request form. An admin says yes, and the agent starts with rules that suit it |
+| Is it still needed? | On its review date the owner gets one email, and keeps it, asks for a change or retires it |
+| What can this agent reach? | A map of one agent: what it used lately, what it could use but has not, and who approves its risky work |
+| Can we stop it now? | One Freeze button for an agent, the agents it passed work to, or the whole workspace |
+| Has a connected tool changed? | An alert when an MCP tool changes its description or inputs after you approved it |
+| Do small steps add up to an attack? | Points for each session, with the reasons in plain words. Read a web page, open a secret, send it out: each looks fine, together they do not |
+| Is the agent doing what the ticket asks? | The files, repositories and services the ticket names, beside those the agent touched. What it changed that the ticket does not name comes first |
+
+An agent that is only on the list is not controlled by it. Control starts when the agent works through the hook, the proxy or an SDK.
+
 ## What it means for you
 
 - **If you run the company:** your teams keep the speed of AI agents, and you decide which steps need a person's yes.
@@ -117,8 +142,12 @@ Each of these is a test in this repository, built from published reports, securi
 | Proxy for tools and web requests | ✓ | ✓ |
 | Record and offline verifier | ✓ | ✓ |
 | Incident replay, machine scan and SDKs | ✓ | ✓ |
+| Undo for files an agent deleted in your project | ✓ | ✓ |
+| An alert when a connected tool changes after you approved it | ✓ in the proxy | ✓ |
 | The hook's live decisions in your coding agents | ✓ on one machine, with the built in rules | ✓ for the team, with your rules |
 | People approve in Slack, Teams, email or on a phone | | ✓ |
+| One list of every AI agent, with owners, requests and reviews | | ✓ |
+| Ready made roles for IT, security, auditors and business approvers | | ✓ |
 | Freezes, a stop switch, teams and reports | | ✓ |
 
 A workspace is an account on the hosted service. There is a [free plan](https://governagents.io/pricing).
@@ -152,7 +181,7 @@ npx governagents scan
 npx governagents init --local
 ```
 
-From your next session, destructive commands are blocked on your machine and nothing is sent anywhere. Risky ones are put to you first where the coding agent can ask. `npx governagents uninstall` takes it out again. [What local mode does and does not do](docs/oss/quickstart.md#try-the-hook-with-no-account).
+From your next session, destructive commands are blocked on your machine and nothing is sent anywhere. Risky ones are put to you first where the coding agent can ask. If an agent still loses files in your project, `npx governagents undo` brings them back. `npx governagents uninstall` takes it out again. [What local mode does and does not do](docs/oss/quickstart.md#try-the-hook-with-no-account).
 
 **Add the free safety skills to Claude Code**, plain instructions such as careful mode and a security review:
 
@@ -186,9 +215,15 @@ If this is useful to you, a star helps other teams find it. If it missed a comma
 
 ## Questions people ask
 
+**What is AI agent governance?** Knowing which AI agents work for you, deciding what each may do, having a person approve the risky steps, and keeping a record of it all.
+
+**Which AI agents does it work with?** The hook works inside Claude Code, ChatGPT (Codex), Grok Build (Cursor) and GitHub Copilot. Any other agent can go through the proxy for its tools and web requests, or use the SDKs for TypeScript and Python, whichever AI model it runs on.
+
 **Will it slow my team down?** Routine work goes straight ahead. You decide how strict the rest is, rule by rule, and you can start by only recording.
 
 **What leaves our computers?** In local mode, nothing. With the proxy, only the requests you allow: the record stays in a file on your side. With the hosted service, the hook sends the command the agent wants to run, with any password or key it finds replaced by a fingerprint. Here is [the full list, field by field](https://governagents.io/trust/data-handling).
+
+**An AI coding agent deleted my files. Can I get them back?** Yes, when the hook was on. Before commands such as `rm -rf` on a folder or `git reset --hard`, it saves a copy of the project on your computer, with the work you had not committed. Run `governagents undo` in the project: it shows what would come back and asks first. Files outside the project, and folders that can be made again such as `node_modules`, are not in the copy.
 
 **Can someone get around it?** On a laptop where the user controls the settings, yes: they can remove the hook. A managed install makes that harder, and keeping the keys and the network behind the proxy makes it harder still. We write down [what each setup does and does not promise](docs/connectors/guarantees.md).
 

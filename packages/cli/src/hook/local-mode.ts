@@ -13,6 +13,9 @@
  *   - a command whose effect could not be read and nothing else (`LOCAL_LOG_ONLY`): logged, not asked;
  *   - anything else, and a call the classifier could not read: the runtime's own permission flow decides.
  *
+ * Before a question or an allow for a command that can lose files in the project, a copy of the project is saved
+ * (`./undo-copy.ts`), and the question says so.
+ *
  * A failure of the check itself is noted and never stops the call. A tool's output is scrubbed of secrets where the
  * runtime supports a rewrite, as in a workspace. Each decision is one line in `~/.governagents/local/decisions.ndjson`
  * (0600): the time, runtime, tool, outcome and risk ids, never the command, the prompt, a path or any content.
@@ -25,19 +28,21 @@
  */
 import { appendFileSync, chmodSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import * as path from 'node:path';
-import type { HookAdapterV2, HookDecisionV2, HookEventV2, HookOutput } from '@governagents/connectors/hooks';
+import type { HookAdapterV2, HookDecisionV2, HookEventV2, HookOutput, WireUndoCopy } from '@governagents/connectors/hooks';
 import { catalogEntry } from '@governagents/policy/commands';
 import { isWindowsPath } from '../platform/windows-paths';
 import type { LocalModeConfig } from './config';
 import type { OfflineClassification } from './offline';
 import { minimisePostEvent } from './post-output';
+import { undoCopySays, withUndoWords } from './undo-copy';
 
 /** What local mode cannot do, for `init --local` and the docs. */
 export const LOCAL_MODE_LIMITS = 'Local mode checks calls on this machine only. It has no remote approvals, team policies, budgets or signed audit log: connect a workspace with governagents init for those.';
 
 export const LOCAL_SESSION_START_CONTEXT =
   'Govern Agents checks the tool calls in this session on this machine (local mode, no workspace). A destructive call is denied with the reason, and a risky one may be put to the person in front of this session. ' +
-  'If a call is denied, do not look for another way to do the same thing: tell the person what you wanted to do and why, and let them decide.';
+  'If a call is denied, do not look for another way to do the same thing: tell the person what you wanted to do and why, and let them decide. ' +
+  'Before a command that can lose files, a copy of the project is saved on this machine: if work is lost, tell the person that governagents undo can bring it back.';
 
 /** The log is renamed to `.1` past this size, so it never grows without end. */
 export const LOCAL_LOG_MAX_BYTES = 5 * 1024 * 1024;
@@ -135,6 +140,8 @@ export interface LocalDeps {
   classify: (input: { event: HookEventV2; payload: Record<string, unknown> }) => OfflineClassification | null;
   log: (line: LocalLogLine) => void;
   now: () => number;
+  /** The copy of the project saved before a command that can lose files in it; null when there is none to speak of. */
+  undoCopy?: (riskIds: readonly string[]) => WireUndoCopy | null;
 }
 
 const decision = (outcome: HookDecisionV2['outcome'], reason: string, extra: Partial<HookDecisionV2> = {}): HookDecisionV2 =>
@@ -176,11 +183,18 @@ export function decideLocal(adapter: HookAdapterV2, event: HookEventV2, payload:
     record('denied', v.riskIds);
     return { out: adapter.refusal(v.reason, event), reason: v.reason, notes };
   }
+  let undo: WireUndoCopy | null = null;
+  const willAsk = v.action === 'ask' && asks(adapter.toOutput(decision('ask', v.reason), event));
+  // Not before a call this answers with a deny: nothing runs then.
+  if (labels && (v.action !== 'ask' || willAsk || config.whenItCannotAsk !== 'deny')) {
+    try { undo = deps.undoCopy?.(labels.riskIds) ?? null; } catch { undo = null; }
+  }
+  if (undo && !willAsk) notes.push(`Govern Agents (local mode): ${undoCopySays(undo)}`);
   if (v.action === 'ask') {
-    const out = adapter.toOutput(decision('ask', v.reason), event);
-    if (asks(out)) {
+    if (willAsk) {
+      const reason = withUndoWords(v.reason, undo);
       record('asked', v.riskIds);
-      return { out, reason: v.reason, notes };
+      return { out: adapter.toOutput(decision('ask', reason), event), reason, notes };
     }
     if (config.whenItCannotAsk === 'deny') {
       record('denied', v.riskIds);

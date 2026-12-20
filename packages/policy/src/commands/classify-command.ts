@@ -78,6 +78,7 @@ import { programTextExec, readsCommandsFromInput } from './program-text';
 import { INTERPRETERS, SHELLS, type InterpreterSpec } from './wrappers';
 import { windowsShellInvocation } from './windows-native';
 import { isUnmodelledStateCmdlet, isUnreadInvokeCmdlet } from './windows';
+import { windowsPathForm } from './windows-paths';
 
 /** Files written or edited in this session (PostToolUse Write, Edit and `apply_patch`), filled server-side. */
 export interface SessionAuthored {
@@ -743,12 +744,13 @@ function containerRun(seg: NormalisedSegment, args: readonly string[], cwd: stri
   if (args[i] === 'container') i++;
   if (args[i] !== 'run') return undefined;
   const base = cwd ?? ctx.cwd;
-  const workspace = ctx.workspaceRoot ?? ctx.cwd;
+  const given = ctx.workspaceRoot ?? ctx.cwd;
+  const workspace = given === undefined ? undefined : windowsPathForm(given).replace(/\/+$/, '');
   const hostSource = (src: string): string | undefined => {
     if (!src || NAMED_VOLUME.test(src)) return undefined;
     const s = src.replace(/^(?:\$PWD|\$\{PWD\}|\$\(pwd\)|`pwd`)(?=\/|$)/, '.');
     const abs = resolvePath(base, s, ctx.home);
-    if (abs && workspace && (abs === workspace.replace(/\/+$/, '') || abs.startsWith(`${workspace.replace(/\/+$/, '')}/`))) return undefined;
+    if (abs && workspace && (abs === workspace || abs.startsWith(`${workspace}/`))) return undefined;
     return src;
   };
   const mounts: string[] = [];

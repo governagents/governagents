@@ -446,7 +446,9 @@ describe('CLASSIFIER_VERSION and the classifyCommand skeleton', () => {
     // Stage B part 2 of the rename made it 0.21.0: the CLI's new names (`governagents`, `governagentsd`,
     // `governagents-hook`, `@governagents/cli`, `~/.governagents`, `%LOCALAPPDATA%\Programs\GovernAgents`) are classified
     // as the old ones are; the old names keep their classification.
-    expect(CLASSIFIER_VERSION).toBe(`swayantra-commands/0.21.0+unbash.${UNBASH_VERSION}`);
+    // 0.22.0: the project folder is compared in one spelling on Windows (`C:\app` and `/c/app`), so removing build output
+    // and mounting the project in a container read there as they do elsewhere.
+    expect(CLASSIFIER_VERSION).toBe(`swayantra-commands/0.22.0+unbash.${UNBASH_VERSION}`);
     const require = createRequire(join(import.meta.dir, '..', 'package.json'));
     let dir = dirname(require.resolve('unbash'));
     while (!existsSync(join(dir, 'package.json'))) dir = dirname(dir);

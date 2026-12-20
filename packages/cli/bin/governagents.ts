@@ -165,6 +165,17 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
     // The checks are src/doctor/checks/*.ts (docs/dev/doctor.md); the three login checks read GET /cli/me.
     run: (args) => import('../src/commands/doctor').then((m) => m.doctorMain(args)),
   },
+  undo: {
+    usage: [
+      'undo [<copy>] [--only <path>] [--missing] [--dry-run] [--yes] [--json]   put this project back as it was before the last risky command',
+      '                                                  (a copy named by undo list, only one file or folder, or only what is gone; it says first what it would do)',
+      'undo list [--all] [--json]                        the copies of this project, or of every project on this computer',
+      'undo settings [--on|--off] [--keep N] [--max-disk <GB>] [--max-seconds N] [--skip <name,…>|none] [--reset] [--json]',
+      '                                                  this computer\'s own settings for the copies; alone, it shows them',
+      'undo clear [--all] [--yes]                        remove the copies of this project, or all of them',
+    ],
+    run: (args) => import('../src/commands/undo').then((m) => m.undoMain(args)),
+  },
   uninstall: {
     usage: [
       'uninstall [--json] [--repo [--dir <repo>]]       remove the Govern Agents hook entries from each runtime\'s config, restoring files byte for byte (backups kept)',

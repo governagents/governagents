@@ -140,6 +140,14 @@ It finds your coding agents, shows the change to each one's settings, and writes
 - risky ones are put to you first in Claude Code, and in Grok Build (Cursor) for shell commands and MCP tools. ChatGPT (Codex) and GitHub Copilot cannot ask from a hook, so there the call goes on under the agent's own permission settings, with a note. Set `"whenItCannotAsk": "deny"` in `~/.governagents/config.json` to block those calls instead;
 - everything else runs as before. A build or test script it cannot read fully (`npm test`, `make`) also runs, and is marked in the log.
 
+Before a command that can lose files, such as `rm -rf src` or `git reset --hard`, a copy of the project folder is saved on your machine. To bring the files back, run this in the project:
+
+```bash
+npx governagents undo
+```
+
+It shows what would come back and asks first. Files outside the project, and folders that can be made again such as `node_modules`, are not in the copy. By default it keeps 10 copies for each project and uses at most 5 GB in all; `governagents undo settings` changes that or switches it off.
+
 Nothing is sent anywhere. Each decision is one line in `~/.governagents/local/decisions.ndjson`: the time, the tool, the outcome and the kind of risk, never the command, a path or any content.
 
 A machine in local mode does not update itself: run `governagents update` now and then.

@@ -213,9 +213,10 @@ import { createTransport, newInvocationId } from './transport';
 import { fileSequenceStore, SEQUENCE_FILE_NAME, type HookSequence, type SequenceStore } from './sequence';
 import { expiredReason, pendingReason, rejectedReason, waitDeadlineMs, waitForApproval } from './wait';
 import { buildWirePayload, homeSpellings, minimiseLocation, minimiseWithoutProfile, tildeValue } from './wire-payload';
-import type { WireApprovalExcerpts } from '@governagents/connectors/hooks';
+import type { WireApprovalExcerpts, WireUndoCopy } from '@governagents/connectors/hooks';
 import { agentDefinitionReportFor, withAgentDefinitionReport, type AgentDefinitionReport } from './agent-definitions';
 import { currentHookVersion, HEARTBEAT_BUDGET_MS, heartbeatBody, HOOK_INSTALLED_BY, isHookInstalledBy, type HeartbeatLabels, type HookInstalledBy } from './heartbeat';
+import type { UndoSettingsPatch } from '../undo/settings';
 import { HOOK_RUN_LABELS, isHookRunLabel, parseRunEnvWord, runReportFor, withRunReport, type HookRunLabel } from './run-report';
 
 export { NOT_CONFIGURED_REASON };
@@ -321,7 +322,8 @@ export function allowTrusted(config: Pick<HookConfig, 'source' | 'origin' | 'ten
  */
 export const SESSION_START_CONTEXT =
   'Govern Agents checks the tool calls in this session. When a call needs a person\'s approval, the hook holds it while approvers are asked (in Slack, by email or on a phone), and the call continues by itself once it is approved. ' +
-  'If the wait ends first, the call is denied with a reason whose first line starts "governagents: pending_approval" (or "swayantra: pending_approval" from an older version) and names the approval id, its status URL, the channels asked and the expiry: the approval is still pending. Do not change the command or work around it; re-run exactly the same command once it is approved, because only the identical command matches the approval. A rejected call is denied with the reason.';
+  'If the wait ends first, the call is denied with a reason whose first line starts "governagents: pending_approval" (or "swayantra: pending_approval" from an older version) and names the approval id, its status URL, the channels asked and the expiry: the approval is still pending. Do not change the command or work around it; re-run exactly the same command once it is approved, because only the identical command matches the approval. A rejected call is denied with the reason. ' +
+  'Before a command that can lose files, a copy of the project may be saved on this machine: if work is lost, tell the person that governagents undo can bring it back.';
 
 export type HookArgs =
   // `installedBy` only when the command carries `--installed-by`; it labels the heartbeat and nothing else.
@@ -526,6 +528,11 @@ export interface HookDeps {
    * a person. Null for every other event. `agentDefinitionReportFor` by default; it never throws.
    */
   agentDefinitions(event: HookEventV2, config: HookConfig, input: { profile: LocalProfile; wirePayload: Record<string, unknown>; workspaceRoot: string | null }): AgentDefinitionReport | null;
+  /**
+   * The copy of the project saved before a command that can lose files in it (`./undo-copy.ts`), in at most `budgetMs`;
+   * null when the call needs none or copies are off. It never changes a decision. `undoCopyFor` by default; it never throws.
+   */
+  undoCopy(event: HookEventV2, input: { stateDir: string; riskIds: readonly string[] | null; workspace: UndoSettingsPatch | null; budgetMs: number }): WireUndoCopy | null;
 }
 
 /** How this binary starts itself: its own path when compiled (every module of a compiled binary lives under `/$bunfs/`), null in a source run. */
@@ -551,6 +558,9 @@ function windowsEcdHost(win: Platform): { appData: string | null; fileIdentity: 
  * (`loadHookConfigWindows`) and gives the stores their state-file primitives (the protected DACL, `LockFileEx`). A
  * Windows platform layer that did not load denies through the configuration step.
  */
+/** Loaded only when a copy may be due: most calls need none. */
+const lazyUndoCopy = () => require('./undo-copy') as typeof import('./undo-copy');
+
 function defaultDeps(io: HookIo, host: HostLoad = { ok: true, platform: null }): HookDeps {
   const win = host.ok ? host.platform : null;
   const files = (config: HookConfig): { files?: PrivateFiles } => (win && config.stateDir ? { files: win.privateFiles(config.stateDir) } : {});
@@ -633,6 +643,11 @@ function defaultDeps(io: HookIo, host: HostLoad = { ok: true, platform: null }):
     gatedExcerpts: (event, config, profile) => (require('./gated-excerpts') as typeof import('./gated-excerpts')).gatedExcerptsFor(event, profile, { home: config.stateDir ? path.dirname(config.stateDir) : null }),
     // The agent definition report, on the real file system; the home is the state directory's parent.
     agentDefinitions: (event, config, input) => agentDefinitionReportFor(event, { ...input, home: config.stateDir ? path.dirname(config.stateDir) : null }),
+    undoCopy: (event, { stateDir, riskIds, workspace, budgetMs }) => {
+      if (event.phase !== 'pre' || event.family !== 'shell') return null;
+      const ids = riskIds ?? (require('./offline-classifier') as typeof import('./offline-classifier')).classifyOffline({ event, payload: {} }, { home: path.dirname(stateDir) })?.riskIds ?? [];
+      return lazyUndoCopy().undoCopyFor({ event, riskIds: ids, stateDir, workspace, budgetMs });
+    },
   };
 }
 
@@ -769,6 +784,14 @@ interface Answer {
 /** The decision shape for an answer the hook makes itself. */
 function ownDecision(outcome: HookDecisionV2['outcome'], reason: string, extra: Partial<HookDecisionV2> = {}): HookDecisionV2 {
   return { outcome, reason, decisionId: null, approvalId: null, statusUrl: null, channels: [], expiresAt: null, hookWaitSeconds: null, ...extra };
+}
+
+/**
+ * The answer for a frozen agent whose signing key was cancelled (401 `agent-frozen`): the refusal, and `stopAgent` for
+ * the runtimes whose adapter can end the agent's turn (Claude Code).
+ */
+function frozenAnswer(adapter: HookAdapterV2, reason: string, event: HookEventV2): Answer {
+  return { out: adapter.toOutput(ownDecision('deny', reason, { stopAgent: true }), event), reason };
 }
 
 export function approvedAllowReason(approvalId: string): string {
@@ -963,6 +986,7 @@ async function decide(parsed: HookArgs, io: HookIo, deps: HookDeps, answerAt: nu
       classify: (input) => (require('./offline-classifier') as typeof import('./offline-classifier')).classifyOffline(input, { home }),
       log: (line) => appendLocalLog(local.stateDir, line),
       now: () => deps.wallNow(),
+      undoCopy: (riskIds) => deps.undoCopy(event, { stateDir: local.stateDir, riskIds, workspace: null, budgetMs: (answerAt - io.now()) / 2 }),
     });
   }
   if (!loaded.ok) return refuse(loaded.reason, event);
@@ -1057,6 +1081,7 @@ async function decide(parsed: HookArgs, io: HookIo, deps: HookDeps, answerAt: nu
       : { deadlineAt: Math.min(requestDeadline, io.now() + Math.min(PROFILE_REFRESH_BUDGET_MS, (requestDeadline - io.now()) / 2)), retry: false }),
   });
   if (!profile.ok) {
+    if (profile.frozen && event.phase !== 'post') return frozenAnswer(adapter, profile.reason, event);
     if (!profile.transport) return refuse(profile.reason, event);
     // Without a profile the offline log still keeps only the allowlisted fields, file contents as their
     // hash and size, home as `~` (it is uploaded on the next successful call); review: no prompt text and
@@ -1134,10 +1159,23 @@ async function decide(parsed: HookArgs, io: HookIo, deps: HookDeps, answerAt: nu
   // The execution-context digest, its card values and unresolved names scanned like the payload.
   // A post event of a wrapped call is digested over the command as the model wrote it, as its pre event was.
   const ecdEvent = event.phase === 'post' ? eventBeforeLease(event) : event;
+  // Before a command that can lose files: save a copy of the project and report it with the call, so the person who
+  // decides knows whether it can be undone. Nothing about the answer depends on it. Scanned like everything else sent.
+  let undo: WireUndoCopy | null = null;
+  const saveUndoCopy = (): void => {
+    if (event.phase !== 'pre' || !config.stateDir) return;
+    const stateDir = config.stateDir;
+    const r = attemptSafely(() => deps.undoCopy(event, { stateDir, riskIds: null, workspace: profile.profile.undo ?? null, budgetMs: (requestDeadline - io.now()) / 2 }), null);
+    if (!r) return;
+    const { undoCopySays, withUndoReport } = lazyUndoCopy();
+    undo = scannedLocalContext(withUndoReport({}, r), profile.profile, deps.localScan).ok ? r : null;
+    state.notes.push(`Govern Agents: ${undoCopySays(r)}`);
+  };
+  saveUndoCopy();
   const ecdBody = (): { ok: true; body: Record<string, unknown>; ecd: ExecutionContextDigest | null } | { ok: false; reason: string } => {
     const ecd = scannedEcd(deps.executionContext(ecdEvent, config), profile.profile, deps.localScan);
     // The working directory relative to the workspace root, home as `~` in what the hook adds.
-    return ecd.ok ? { ok: true, body: minimiseLocation(withExecutionContext(withoutEcd, ecd.ecd), home, homes), ecd: ecd.ecd } : ecd;
+    return ecd.ok ? { ok: true, body: minimiseLocation(withExecutionContext(undo ? lazyUndoCopy().withUndoReport(withoutEcd, undo) : withoutEcd, ecd.ecd), home, homes), ecd: ecd.ecd } : ecd;
   };
   const firstBody = ecdBody();
   if (!firstBody.ok) return postRefuse(firstBody.reason);
@@ -1216,6 +1254,7 @@ async function decide(parsed: HookArgs, io: HookIo, deps: HookDeps, answerAt: nu
   const first = await transport.postEvent(body, { approvalId: named?.approvalId ?? null, attemptId: named?.id ?? null, deadlineAt: requestDeadline, bundleSeq: bundleSeq() });
   if (!first.ok) {
     release(reused, false);
+    if (first.failure.class === 'http' && first.failure.frozen && event.phase !== 'post') return frozenAnswer(adapter, first.failure.reason, event);
     if (first.failure.class !== 'transport') return postRefuse(first.failure.reason);
     return goOffline(first.failure.reason, sent);
   }
@@ -1261,7 +1300,7 @@ async function decide(parsed: HookArgs, io: HookIo, deps: HookDeps, answerAt: nu
       case 'ask':
         // A final answer: the attempt's approval cannot run this command any more.
         release(sentWith, true);
-        const presented = decision.outcome === 'deny' ? presentRemediation(decision.reason, decision) : decision.reason;
+        const presented = decision.outcome === 'deny' ? presentRemediation(decision.reason, decision) : undo ? lazyUndoCopy().withUndoWords(decision.reason, undo) : decision.reason;
         return { out: adapter.toOutput(withScrub({ ...decision, reason: presented }), event), reason: presented };
       case 'wait':
         break;
@@ -1335,6 +1374,8 @@ async function decide(parsed: HookArgs, io: HookIo, deps: HookDeps, answerAt: nu
     // With the execution context recomputed now, so a script, target or branch that changed while the
     // approval was pending is refused (`approval-context-changed`) instead of running.
     state.onDeadline = () => refuse(`${NO_ANSWER_REASON} (after approval ${approvalId})`, event);
+    // The project may have changed while the approval was open; a copy of what is there now costs little when it has not.
+    saveUndoCopy();
     const againBody = ecdBody();
     if (!againBody.ok) { release(mine, false); return refuse(againBody.reason, event); }
     // Whether the allow will need the wrapper, and whether it can have it, before the approval is used.

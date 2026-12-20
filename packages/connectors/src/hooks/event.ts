@@ -232,6 +232,14 @@ export interface HookDecisionV2 {
   /** A refreshed `syb1` signed offline bundle. */
   bundle?: string;
   /**
+   * The agent is frozen (the Freeze button), so besides refusing this action the runtime is
+   * told to end the agent's turn. Only set on a deny. The Claude Code adapter prints it (`continue: false` with the
+   * reason as `stopReason`, beside the deny, which is what refuses the call). Cursor documents `continue` on
+   * `beforeSubmitPrompt` only, where every refused prompt carries it already. Codex fails open on `continue` in a
+   * `PreToolUse` reply and Copilot documents no such field, so their adapters never print it.
+   */
+  stopAgent?: boolean;
+  /**
    * Set when the tenant's plan shaped the decision (for a
    * hook, `delegation_not_included`: a delegated call on a plan without
    * delegation is denied). Governed endpoints answer 200 with the decision

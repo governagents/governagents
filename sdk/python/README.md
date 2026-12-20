@@ -18,7 +18,7 @@ A gated call raises `ApprovalPendingError` (approval id + retry header) unless `
 
 With `wait_for_approval` (seconds), the client follows the one approval the first gated answer named: it long-polls its status (a signed client on `GET /t/{slug}/agent/approvals/{id}?wait=25`, a token client through the MCP method `approvals/wait`; each poll is capped at the client's `timeout` minus 5 seconds) until a person decides or the time is up, then retries the call once with the approval header. That retry's answer is final: the result, `PolicyDeniedError` when the approval was rejected, or `ApprovalPendingError` on the same approval id when it is still pending. `sy.approval_status(approval_id, wait=0)` reads one approval directly; another principal's approval raises `GovernAgentsError` with `details["status"] == 404`.
 
-Framework helpers: `governagents.langchain.as_langchain_tool`, `governagents.openai_guardrail.policy_guardrail`. Neither decides a framework's own function tools. `as_langchain_tool` wraps a tool Govern Agents serves (a registered upstream tool, `up_<32 hex>`) and forwards each call to `call_tool`, which is decided before it runs. `policy_guardrail` is a `check` (`policy/check`): a dry run that records `tool.check`, raises no approval, executes nothing and accepts only an upstream tool name; it is not an Agents SDK tool-call hook.
+Framework helpers: `governagents.langchain.as_langchain_tool`, `governagents.openai_guardrail.policy_guardrail`. Neither decides a framework's own function tools. `as_langchain_tool` wraps a tool Govern Agents serves (a registered upstream tool, `up_<32 hex>`) and forwards each call to `call_tool` with the arguments as given, which is decided before it runs. Pass the tool's `inputSchema` from `list_tools()` as `input_schema`, so the model knows which arguments it takes. `policy_guardrail` is a `check` (`policy/check`): a dry run that records `tool.check`, raises no approval, executes nothing and accepts only an upstream tool name; it is not an Agents SDK tool-call hook.
 
 The client also exposes `delegate` / `with_delegation` for scoped delegation,
 `create_message` for policy-governed MCP sampling, and `agent_card` /
@@ -34,7 +34,7 @@ pip install ./sdk/python                 # the base client
 pip install './sdk/python[langchain]'    # with the LangChain helper
 ```
 
-The base SDK supports Python 3.9 and later. The optional `langchain` extra requires Python 3.10 or later and `langchain-core>=1.6.12,<2`; older LangChain installations must upgrade. The base client remains standard-library only.
+The base SDK supports Python 3.9 and later. The optional `langchain` extra needs `langchain-core>=1.9.4,<2` on Python 3.11 and later. On Python 3.10 it accepts `langchain-core>=1.6.12,<2`, because newer releases need Python 3.11; those versions bring in `orjson`, which has open security advisories, so prefer Python 3.11 or later with this extra. The base client remains standard-library only.
 
 `requirements.txt` is the hashed dependency-audit snapshot, including the optional extra and build dependencies, resolved with Python 3.14. It does not claim that every possible dependency resolution on every supported Python version has been scanned. Regenerate it after changing `pyproject.toml`:
 
