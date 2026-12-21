@@ -316,7 +316,7 @@ describe('governagents replay against the tenant (a stubbed control plane)', () 
   it('without the tenant environment it says how to run offline instead; exit 2', async () => {
     const r = await replay(['--all']);
     expect(r.code).toBe(2);
-    expect(r.err).toContain('tenant mode needs SWAYANTRA_URL, SWAYANTRA_TENANT and SWAYANTRA_API_TOKEN');
+    expect(r.err).toContain('tenant mode needs GOVERNAGENTS_URL, GOVERNAGENTS_TENANT and GOVERNAGENTS_API_TOKEN');
   });
 });
 
@@ -356,7 +356,7 @@ describe.skipIf(!existsSync(GATE))('the Action\'s incident gate (actions/policy-
     if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
     return r.stdout.trim();
   };
-  const gate = (cwd: string, base: string, policyPath = 'policies') => spawnSync('bash', [GATE, policyPath, base], { cwd, encoding: 'utf8', env: { ...process.env, SWAYANTRA_BIN: `bun ${BIN}`, RUNNER_TEMP: tmp('swy-gate-runner-') } });
+  const gate = (cwd: string, base: string, policyPath = 'policies') => spawnSync('bash', [GATE, policyPath, base], { cwd, encoding: 'utf8', env: { ...process.env, GOVERNAGENTS_BIN: `bun ${BIN}`, RUNNER_TEMP: tmp('swy-gate-runner-') } });
 
   function repo(): { dir: string; base: string } {
     const dir = tmp('swy-gate-repo-');

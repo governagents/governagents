@@ -1,16 +1,16 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "governagents"
-version = "0.1.0"
+version = "0.2.0"
 description = "Govern Agents SDK for agents: signed MCP tool calls, governed HTTP egress, approval wait/retry, policy dry-run checks. Standard library only."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
 authors = [{ name = "Govern Agents" }]
-classifiers = ["Programming Language :: Python :: 3", "License :: OSI Approved :: Apache Software License"]
+classifiers = ["Programming Language :: Python :: 3"]
 
 [project.optional-dependencies]
 langchain = [

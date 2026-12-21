@@ -65,7 +65,7 @@ const defaultIo = (): ReplayIo => ({ out: (t) => console.log(t), err: (t) => con
 
 export const REPLAY_USAGE = [
   'replay <incident>... | --all [--runtime <r>]... [--fail-on-gap] [--json] [--format text|github]',
-  '                                                  replay library incidents against the tenant (SWAYANTRA_URL, SWAYANTRA_TENANT, SWAYANTRA_API_TOKEN)',
+  '                                                  replay library incidents against the tenant (GOVERNAGENTS_URL, GOVERNAGENTS_TENANT, GOVERNAGENTS_API_TOKEN)',
   '        [--agent <id> | --workspace <id>]          ... in an agent\'s or a workspace\'s scope (tenant mode)',
   '        --offline                                  ... against the default packs, in process (no account)',
   '        --policies <dir> [--baseline <dir>]        ... against a policy directory; --baseline exits 1 when an incident the baseline stops is no longer stopped',
@@ -448,7 +448,7 @@ async function tenantReplay(opts: ReplayOptions, io: ReplayIo): Promise<Report> 
   const url = io.env.SWAYANTRA_URL ?? '';
   const slug = io.env.SWAYANTRA_TENANT ?? '';
   const token = io.env.SWAYANTRA_API_TOKEN ?? '';
-  if (!url || !slug || !token) throw new UsageError('tenant mode needs SWAYANTRA_URL, SWAYANTRA_TENANT and SWAYANTRA_API_TOKEN (an API token with policies.read); or replay offline with --offline or --policies <dir>');
+  if (!url || !slug || !token) throw new UsageError('tenant mode needs GOVERNAGENTS_URL, GOVERNAGENTS_TENANT and GOVERNAGENTS_API_TOKEN (an API token with policies.read); or replay offline with --offline or --policies <dir>');
   const client = new ApiClient({ url, tenant: slug, token, ...(io.fetchImpl ? { fetchImpl: io.fetchImpl } : {}) });
   const body = { incidents: opts.incidents, ...(opts.runtimes ? { runtimes: opts.runtimes } : {}), ...(opts.scope ? { scope: opts.scope } : {}), via: 'cli' as const };
   const answer = await client.post<BatchResponse | QueuedResponse>('/incident-replays', body);
@@ -474,7 +474,7 @@ export async function replayMain(args: readonly string[], io: ReplayIo = default
     opts = parseReplayArgs(args);
   } catch (err) {
     if (!(err instanceof UsageError)) throw err;
-    io.err(`governagents replay: ${err.message}\n\nusage:\n${REPLAY_USAGE.map((l) => `  swayantra ${l}`).join('\n')}`);
+    io.err(`governagents replay: ${err.message}\n\nusage:\n${REPLAY_USAGE.map((l) => `  governagents ${l}`).join('\n')}`);
     return 2;
   }
   let report: Report;

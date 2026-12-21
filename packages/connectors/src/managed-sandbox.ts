@@ -17,6 +17,8 @@
  *                                            rules) are honoured; any other host is refused in every permission mode,
  *                                            and only managed settings can set a proxy port;
  *   network.allowedDomains: [<egress host>]  the one host: the tenant's Govern Agents egress host;
+ *   filesystem.denyRead: [saved logins]      the files Claude Code's sandbox otherwise leaves readable: the npm, web,
+ *                                            git, Python, GitHub, Docker and Kubernetes logins (`SAVED_LOGIN_PATHS`);
  *   enableWeakerNestedSandbox, enableWeakerNetworkIsolation, allowAppleEvents, network.allowAllUnixSockets,
  *   network.allowLocalBinding: false         each would reopen a way out (the trust service, Apple Events that start
  *                                            other apps, a Unix socket such as Docker's, a local proxy), and a managed
@@ -32,6 +34,8 @@
  *
  * No tier is stated from this file: "network T1" is expected, unconfirmed until the harness legs record it.
  */
+
+import { SAVED_LOGIN_PATHS } from './agent-sandbox';
 
 /** A JSON value as written into a managed settings file. */
 export type ManagedJsonValue = string | number | boolean | null | ManagedJsonValue[] | { [key: string]: ManagedJsonValue };
@@ -92,6 +96,7 @@ export function claudeCodeManagedSandbox(allowedDomain: string): { [key: string]
     enableWeakerNestedSandbox: false,
     enableWeakerNetworkIsolation: false,
     allowAppleEvents: false,
+    filesystem: { denyRead: [...SAVED_LOGIN_PATHS] },
     network: {
       allowManagedDomainsOnly: true,
       allowedDomains: [allowedDomain],

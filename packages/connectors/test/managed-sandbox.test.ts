@@ -27,6 +27,7 @@ describe('the managed sandbox block', () => {
       enableWeakerNestedSandbox: false,
       enableWeakerNetworkIsolation: false,
       allowAppleEvents: false,
+      filesystem: { denyRead: ['~/.npmrc', '~/.netrc', '~/.git-credentials', '~/.pypirc', '~/.config/gh', '~/.docker/config.json', '~/.kube'] },
       network: { allowManagedDomainsOnly: true, allowedDomains: ['acme.egress.example.invalid:443'], allowAllUnixSockets: false, allowLocalBinding: false },
     });
     // A fresh object each call: a writer that edits one cannot change the next.

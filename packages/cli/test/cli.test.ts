@@ -102,7 +102,7 @@ describe('swayantra CLI', () => {
     const plan2 = await planPolicies(fresh, new ApiClient({ url: 'https://app.example', tenant: 'acme', token: 'swyt_acme_x', fetchImpl: (async () => Response.json({ policies: [] })) as typeof fetch }));
     expect(plan2.changes.map((c) => c.kind)).toEqual(['create', 'create']);
     await expect(new ApiClient({ url: 'https://app.example', tenant: 'acme', token: 'swyt_acme_x', fetchImpl: (async () => Response.json({ title: 'Forbidden', detail: 'token lacks governance:read' }, { status: 403 })) as typeof fetch }).get('/policies')).rejects.toThrow(/HTTP 403: token lacks/);
-    expect(() => new ApiClient({ url: '', tenant: '', token: '' })).toThrow(/SWAYANTRA_URL/);
+    expect(() => new ApiClient({ url: '', tenant: '', token: '' })).toThrow(/GOVERNAGENTS_URL/);
   });
 });
 
@@ -238,7 +238,7 @@ describe('governagents policy plan / apply and the floor lock', () => {
   async function runBin(args: string[], stub: ReturnType<typeof stubTenant>): Promise<{ code: number; stdout: string; stderr: string }> {
     const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: async (req) => { const u = new URL(req.url); const text = await req.text(); return stub.handle(req.method, u.pathname.replace('/t/acme/api/v1', ''), text ? JSON.parse(text) as Record<string, unknown> : null); } });
     try {
-      const proc = Bun.spawn([process.execPath, path.join(import.meta.dir, '..', 'bin', 'governagents.ts'), ...args], { env: { PATH: process.env.PATH ?? '', SWAYANTRA_URL: `http://127.0.0.1:${server.port}`, SWAYANTRA_TENANT: 'acme', SWAYANTRA_API_TOKEN: 'swya_acme_fake' }, stdout: 'pipe', stderr: 'pipe' });
+      const proc = Bun.spawn([process.execPath, path.join(import.meta.dir, '..', 'bin', 'governagents.ts'), ...args], { env: { PATH: process.env.PATH ?? '', GOVERNAGENTS_URL: `http://127.0.0.1:${server.port}`, GOVERNAGENTS_TENANT: 'acme', GOVERNAGENTS_API_TOKEN: 'swya_acme_fake' }, stdout: 'pipe', stderr: 'pipe' });
       const [code, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
       return { code, stdout, stderr };
     } finally {

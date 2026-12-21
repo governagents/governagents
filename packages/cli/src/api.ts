@@ -8,7 +8,7 @@ export class ApiError extends Error {
 export class ApiClient {
   private readonly fetchImpl: typeof fetch;
   constructor(private readonly opts: ApiClientOptions) {
-    if (!opts.url || !opts.tenant || !opts.token) throw new Error('SWAYANTRA_URL, SWAYANTRA_TENANT and SWAYANTRA_API_TOKEN are required');
+    if (!opts.url || !opts.tenant || !opts.token) throw new Error('GOVERNAGENTS_URL, GOVERNAGENTS_TENANT and GOVERNAGENTS_API_TOKEN are required');
     this.fetchImpl = opts.fetchImpl ?? fetch;
   }
   get base(): string { return `${this.opts.url.replace(/\/$/, '')}/t/${this.opts.tenant}/api/v1`; }

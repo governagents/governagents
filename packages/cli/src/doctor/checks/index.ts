@@ -28,6 +28,7 @@ import { projectHooksDisabled } from './project-hooks-disabled';
 import { reachability } from './reachability';
 import { region } from './region';
 import { runtimeVersions } from './runtime-versions';
+import { sandbox } from './sandbox';
 import { vscodeHarness } from './vscode-harness';
 import { windowsManaged } from './windows-managed';
 
@@ -45,6 +46,8 @@ export const DOCTOR_CHECKS: readonly DoctorCheck[] = Object.freeze([
   codexHooksTrusted,
   doubleRegistration,
   projectHooksDisabled,
+  // Whether each tool runs its commands in its own sandbox; a warning only when it is on and cannot start.
+  sandbox,
   // Copilot CLI's ways around a user install, and its policy.d install.
   copilotRepoDisableAllHooks,
   copilotPolicyDOwner,

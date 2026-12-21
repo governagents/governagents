@@ -53,6 +53,7 @@ import { backupsDir, locksDir, resolveInstallFile, stateDir } from '../platform/
 import { WINDOWS_WRITER_RUNTIMES } from '../platform/windows-table';
 import { hookSpecForOs, looksLikeOurHook, ownedCommandsByEvent, parseJsonObject, posixWriterFs, refuseRootIntoUserHome, type JsonObject } from '../writers/common';
 import { machineWriterEnv, WRITER_RUNTIMES, WriterError, writerFor, type RemoveResult, type WriterEnv, type WriterMode, type WriterRuntime } from '../writers/index';
+import { removeSandbox, type SandboxRemoval } from '../sandbox/apply';
 import { daemonWriter } from '../writers/daemon';
 import { removeGitCredentialConfig } from '../writers/git-credential';
 import { removeNativeCredentialConfigs } from '../writers/native-credentials';
@@ -246,6 +247,11 @@ export async function uninstallMain(args: readonly string[], deps: Partial<Unins
     d.err(`governagents uninstall: refused: ${e instanceof Error ? e.message : String(e)}`);
     return 1;
   }
+  // The sandbox settings first: they share a file with the hooks, and each step then finds it as it left it.
+  let sandbox: SandboxRemoval[] = [];
+  if (mode === 'user' && !windows) {
+    try { sandbox = await removeSandbox(env); } catch (e) { d.err(`governagents uninstall: the sandbox settings could not be taken out: ${e instanceof Error ? e.message : String(e)}`); }
+  }
   const { runtimes, remaining } = await uninstallAll(env, d.runtimes);
   // On Windows init writes the GitHub helper and the native provider configuration too (not the side-door
   // restrictions), so uninstall removes those there; a user install writes no Run entry for the daemon, so none is removed.
@@ -271,6 +277,7 @@ export async function uninstallMain(args: readonly string[], deps: Partial<Unins
     }
   }
   const notes: string[] = [];
+  for (const r of sandbox) notes.push(r.outcome === 'failed' ? `Sandbox settings are still in ${r.file}: ${r.reason}` : `Sandbox settings are out of ${r.file}.`);
   const backups = backupsDir(env.platform, env.paths);
   notes.push(`Backups stay in ${backups}.`);
   if (mode === 'repo') notes.push('The repository files changed in your working tree: review and commit the change for the team.');

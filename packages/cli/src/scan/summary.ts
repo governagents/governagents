@@ -3,7 +3,7 @@
  *
  *   - Per runtime found (installed, or with a hook file): its version, its overall status, the hook
  *     status per install mode (present, trusted, fail-closed, switched off) and the number of MCP
- *     servers in the configs it reads.
+ *     servers in the configs it reads, and whether it runs its commands in its own sandbox.
  *   - The number of plaintext credential files per type.
  *
  * It holds **no value, no fingerprint and no path**: every field is an enum, a boolean, a count or a
@@ -17,6 +17,7 @@
  * Open source (`packages/cli`): no tenant or database code.
  */
 import type { HookInstallMode } from '@governagents/connectors';
+import type { AgentSandboxState } from '../sandbox/state';
 import { CREDENTIAL_TYPES, type CredentialType } from './credentials';
 import type { FailClosedState, HookFileReport, HookPresence, TrustState } from './hooks';
 import type { RuntimeStatus, ScanReport } from './report';
@@ -53,6 +54,8 @@ export interface ScanSummaryRuntime {
   hooks: Partial<Record<HookInstallMode, ScanSummaryHookMode>>;
   /** MCP servers in the config files this runtime reads (a shared file counts for each runtime that reads it). */
   mcpServers: number;
+  /** Whether it runs its commands in its own sandbox; absent when it is not installed. */
+  sandbox?: AgentSandboxState;
 }
 
 export interface ScanSummary {
@@ -101,6 +104,7 @@ export function buildScanSummary(report: Pick<ScanReport, 'build' | 'runtimes' |
       status: r.status,
       hooks,
       mcpServers: report.mcpServers.filter((s) => s.runtimes.includes(r.runtime)).length,
+      ...(r.sandbox ? { sandbox: r.sandbox.state } : {}),
     });
   }
   const credentialFiles = Object.fromEntries(CREDENTIAL_TYPES.map((t) => [t, 0])) as Record<CredentialType, number>;

@@ -99,7 +99,13 @@ export async function sendScanSummary(target: Extract<ScanTarget, { state: 'read
     const ids = configAgentIds(target.config);
     const agent = ids.map((id) => me.agents.find((a) => a.id === id && a.machine !== null)).find((a) => a !== undefined);
     if (!agent?.machine) return { state: 'not-sent', workspace, reason: `none of the agents this machine's hook config names is one of ${me.user.email}'s agents with a machine in ${workspace} (governagents init registers them)` };
-    const answer = await client.request<{ scan?: { id?: unknown } }>('POST', `/cli/machines/${encodeURIComponent(agent.machine.id)}/scan`, summary);
+    const at = `/cli/machines/${encodeURIComponent(agent.machine.id)}/scan`;
+    const post = (body: ScanSummary) => client.request<{ scan?: { id?: unknown } }>('POST', at, body);
+    const answer = await post(summary).catch((e: unknown) => {
+      // A service from before `sandbox` refuses a field it does not know: the rest of the scan still goes.
+      if (e instanceof CliApiError && e.status === 400 && summary.runtimes.some((r) => r.sandbox)) return post({ ...summary, runtimes: summary.runtimes.map(({ sandbox: _, ...r }) => r) });
+      throw e;
+    });
     const scanId = typeof answer.scan?.id === 'string' ? answer.scan.id : '';
     return { state: 'sent', workspace, machineId: agent.machine.id, hostname: agent.machine.hostname, scanId };
   } catch (e) {

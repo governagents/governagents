@@ -27,7 +27,8 @@
           "switchedOff": false
         }
       },
-      "mcpServers": 3
+      "mcpServers": 3,
+      "sandbox": "off"
     },
     {
       "runtime": "cursor",
@@ -54,7 +55,8 @@
           "switchedOff": false
         }
       },
-      "mcpServers": 1
+      "mcpServers": 1,
+      "sandbox": "unknown"
     },
     {
       "runtime": "codex",
@@ -75,7 +77,8 @@
           "switchedOff": false
         }
       },
-      "mcpServers": 1
+      "mcpServers": 1,
+      "sandbox": "on"
     },
     {
       "runtime": "copilot-cli",
@@ -96,7 +99,8 @@
           "switchedOff": false
         }
       },
-      "mcpServers": 1
+      "mcpServers": 1,
+      "sandbox": "off"
     },
     {
       "runtime": "copilot-vscode",
@@ -123,7 +127,8 @@
           "switchedOff": false
         }
       },
-      "mcpServers": 1
+      "mcpServers": 1,
+      "sandbox": "off"
     }
   ],
   "credentialFiles": {

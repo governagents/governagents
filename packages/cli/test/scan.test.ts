@@ -703,7 +703,7 @@ function keyPaths(v: unknown, prefix = ''): string[] {
 /** The key paths a summary may have: `ScanSummary` and nothing else. */
 const ALLOWED_SUMMARY_KEYS = new Set([
   'format', 'scanVersion', 'runtimes', 'credentialFiles',
-  ...['runtime', 'installed', 'version', 'status', 'hooks', 'mcpServers'].map((k) => `runtimes[].${k}`),
+  ...['runtime', 'installed', 'version', 'status', 'hooks', 'mcpServers', 'sandbox'].map((k) => `runtimes[].${k}`),
   ...['user', 'repo', 'managed'].flatMap((m) => [`runtimes[].hooks.${m}`, ...['present', 'failClosed', 'trust', 'switchedOff'].map((k) => `runtimes[].hooks.${m}.${k}`)]),
   ...CREDENTIAL_TYPES.map((t) => `credentialFiles.${t}`),
 ]);
@@ -813,7 +813,10 @@ describe('the signed-in summary', () => {
     cp = controlPlane({ scanStatus: 400 });
     r = await signedScan(x, [], cp.fetchImpl);
     expect(r.code).toBe(0);
-    expect(cp.sent.map((s) => s.method)).toEqual(['GET', 'POST']);
+    // A service from before the sandbox field refuses it: the same summary goes once more without it.
+    expect(cp.sent.map((s) => s.method)).toEqual(['GET', 'POST', 'POST']);
+    expect(cp.sent[1]!.body).toContain('"sandbox"');
+    expect(cp.sent[2]!.body).toBe(JSON.stringify(JSON.parse(cp.sent[1]!.body!), (k, v) => (k === 'sandbox' ? undefined : v)));
     expect(r.err).toContain('the summary was not sent to acme');
     expect(r.err).toContain('HTTP 400');
     expect(r.out).not.toContain('Summary sent');

@@ -114,6 +114,8 @@ export * from './surfaces';
 export * from './vscode-coverage';
 // Claude Code's managed sandbox block and the CLAUDE_CODE_SHELL_PREFIX spike record (the installer and the harness share them).
 export * from './managed-sandbox';
+// The sandbox settings suggested for a person's own tools, and the saved logins a sandbox hides.
+export * from './agent-sandbox';
 // The generated MDM payloads (the Claude Code plist, Codex's base64 requirements.toml), for the installer and GET /fleet/mdm-payloads.
 export * from './managed-mdm';
 // The VS Code device-policy values and payloads per OS.

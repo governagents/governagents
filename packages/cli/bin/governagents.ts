@@ -176,6 +176,15 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
     ],
     run: (args) => import('../src/commands/undo').then((m) => m.undoMain(args)),
   },
+  sandbox: {
+    usage: [
+      'sandbox [--json]                                  whether each coding tool here runs its commands in its own sandbox',
+      'sandbox on [--runtime <list>] [--allow-host <site,…>] [--certificate-checks] [--keep-logins] [--dry-run] [--yes] [--json]',
+      '                                                  settings that keep installs and clones working and hide saved logins, in the tools\' own files',
+      'sandbox off [--runtime <list>] [--dry-run] [--yes] [--json]   take them out again and put each file back',
+    ],
+    run: (args) => import('../src/commands/sandbox').then((m) => m.sandboxMain(args)),
+  },
   uninstall: {
     usage: [
       'uninstall [--json] [--repo [--dir <repo>]]       remove the Govern Agents hook entries from each runtime\'s config, restoring files byte for byte (backups kept)',
@@ -334,6 +343,9 @@ if ((typeof __SWAYANTRA_COMPILED__ !== 'undefined' && __SWAYANTRA_COMPILED__) ||
     // On Windows every command but `hook` and `exec` (whose start-up budget it would spend) first retries
     // deleting the `governagents.exe.old-*` (or `swayantra.exe.old-*`) files `update` renamed aside; one still in use is left for a later run.
     const sweep = process.platform === 'win32' && command?.run ? import('../src/release/update-windows-host').then((m) => { m.sweepUserInstallFolder(); }).catch(() => {}) : Promise.resolve();
-    sweep.then(() => runCommand(name, args)).then((code) => process.exit(code)).catch((err) => { console.error(err instanceof Error ? err.message : String(err)); process.exit(2); });
+    // Settings work under GOVERNAGENTS_* and the earlier SWAYANTRA_* names. Not for `hook` and `exec` above: the hook
+    // reads no environment variable, and neither spends its start-up on this.
+    const names = import('@governagents/agent-identity/env-names').then((m) => { m.applyEnvNameAliases(process.env, (line) => console.error(line)); }).catch(() => {});
+    names.then(() => sweep).then(() => runCommand(name, args)).then((code) => process.exit(code)).catch((err) => { console.error(err instanceof Error ? err.message : String(err)); process.exit(2); });
   }
 }

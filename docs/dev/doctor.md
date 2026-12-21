@@ -171,6 +171,15 @@ found. Never a `fail`:
   failed; or the last check is older than three intervals and a day, so the
   daemon may not be running.
 
+### `sandbox`
+
+Reads the coding tools' settings files and says whether each installed tool runs its commands in its own sandbox
+(agent-sandbox.md). Never a `fail`:
+
+- `ok`: on, off or not known, for each tool. Off is a choice.
+- `warn`: turned on, but this computer lacks something it needs, so it protects nothing (fix: install it, or
+  `governagents sandbox off`).
+
 ### `broker-side-doors`
 
 Checks the installed tenant opt-in and the actual native settings, including

@@ -39,6 +39,7 @@ import { scanRuntimeHooks, type HookFileReport } from './hooks';
 import { scanMcpConfigs, type McpConfigReport, type McpServerReport } from './mcp';
 import { detectScanRuntime, SCAN_RUNTIME_TABLE, type FoundBinary, type ScanRuntime } from './runtimes';
 import { ephemeralFingerprintKey, SecretRedactor, WITHHELD } from './secrets';
+import { readSandbox, type SandboxReading } from '../sandbox/state';
 import { buildScanSummary, type ScanSummary } from './summary';
 
 export const SCAN_JSON_VERSION = 1;
@@ -78,6 +79,8 @@ export interface RuntimeReport {
   warnings: string[];
   hooks: HookFileReport[];
   status: RuntimeStatus;
+  /** Whether it runs its commands in its own sandbox, read from its settings files; absent when it is not installed. */
+  sandbox?: SandboxReading;
 }
 
 export interface ScanFinding {
@@ -222,7 +225,7 @@ export async function runScan(opts: ScanOptions = {}): Promise<{ report: ScanRep
       ...(failClosedSupported === false && warnings[0] ? { failClosedWarning: warnings[0] } : {}),
     });
     const fails = findings.filter((f) => f.runtime === entry.runtime && f.status === 'fail').length;
-    runtimes.push({ runtime: entry.runtime, label: entry.label, installed, version, binaries, apps, configDirs, writer, warnings, hooks, status: runtimeStatus(installed, hooks, fails) });
+    runtimes.push({ runtime: entry.runtime, label: entry.label, installed, version, binaries, apps, configDirs, writer, warnings, hooks, status: runtimeStatus(installed, hooks, fails), ...(installed ? { sandbox: readSandbox(ctx, entry.runtime) } : {}) });
   }
 
   const mcp = scanMcpConfigs(platform, paths, redactor, scanFs);
@@ -295,6 +298,7 @@ function hookLine(h: HookFileReport, home: string, project: string | null): stri
 }
 
 const STATUS_TEXT: Readonly<Record<RuntimeStatus, string>> = { 'not-found': 'not found', 'no-hook': 'installed, no Govern Agents hook', hooked: 'hooked', 'needs-attention': 'hooked, needs attention' };
+const SANDBOX_TEXT: Readonly<Record<SandboxReading['state'], string>> = { on: 'commands run in it', off: 'off', 'cannot-start': 'cannot start', unknown: 'not known' };
 const MARK: Readonly<Record<DoctorStatus, string>> = { ok: 'ok  ', warn: 'warn', fail: 'FAIL' };
 
 /**
@@ -325,6 +329,7 @@ export function scanText(report: ScanReport, home: string, send: ScanSendNote = 
     out.push(`  ${`${r.label}${ver}`.padEnd(36)} ${STATUS_TEXT[r.status]}${where && r.installed ? `  (${dp(where)})` : ''}`);
     if (!r.installed && r.status === 'not-found') continue;
     for (const h of r.hooks) out.push(`      hooks  ${hookLine(h, home, report.project)}`);
+    if (r.sandbox) out.push(`      sandbox  ${SANDBOX_TEXT[r.sandbox.state]} (${r.sandbox.why})`);
     for (const w of r.warnings) out.push(`      note   ${w}`);
   }
   out.push('', `MCP servers (${report.mcpServers.length})`);
