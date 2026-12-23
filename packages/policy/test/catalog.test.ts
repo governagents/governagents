@@ -74,6 +74,7 @@ const PLAN_FAMILIES: Record<string, string> = {
   'Infrastructure, cloud and deploys': 'infrastructure',
   'Supply chain and publishing': 'supply-chain',
   'Secrets and exfiltration': 'secrets',
+  'Access, money and messages': 'people',
   'System and persistence': 'system',
   'Agent self-protection': 'agent',
   'Session and execution context': 'session',
@@ -155,6 +156,10 @@ function ruleFromPlan(tier: string, examples: string): TierRule {
     case 'none; the kernel-changes-need-approval pack decides, observe by default (decided 24 November 2026)':
       rule = r('none');
       break;
+    // 22 December 2026: the same harm by another route, labels with no tier; each label's starter pack decides.
+    case 'none; its starter pack decides, observe by default (decided 22 December 2026)':
+      rule = r('none');
+      break;
     default:
       throw new Error(`a tier cell this test does not know: ${tier}. Read the plan, then add it here and to TIER_MAP.`);
   }
@@ -166,7 +171,7 @@ function ruleFromPlan(tier: string, examples: string): TierRule {
 describe('RISK_CATALOG matches the plan tables', () => {
   it('has one entry per risk id, in table order, with its family', () => {
     expect(RISK_CATALOG.map((e) => e.id)).toEqual([...RISK_IDS]);
-    expect(RISK_CATALOG).toHaveLength(59);
+    expect(RISK_CATALOG).toHaveLength(65);
     for (const e of RISK_CATALOG) {
       expect(e.family).toBe(riskFamilyOf(e.id));
       expect(e.title.length).toBeGreaterThan(5);
@@ -291,11 +296,11 @@ describe('tierFor', () => {
   });
 
   it('reads the kind after the sub-verb of kubectl set (P1 review of 24191f7d)', () => {
-    expect(ids('kubectl --context kind-dev set subject clusterrolebinding admin --user=eve')).toEqual(['k8s.cluster-scope']);
-    expect(ids('kubectl --context kind-dev set subject clusterrolebinding,rolebinding admin --group=ops')).toEqual(['k8s.cluster-scope']);
+    expect(ids('kubectl --context kind-dev set subject clusterrolebinding admin --user=eve')).toEqual(['access.change', 'k8s.cluster-scope']);
+    expect(ids('kubectl --context kind-dev set subject clusterrolebinding,rolebinding admin --group=ops')).toEqual(['access.change', 'k8s.cluster-scope']);
     expect(ids('kubectl --context kind-dev set image daemonset/fluentd fluentd=fluentd:2')).toEqual(['k8s.cluster-scope']);
-    // namespaced kinds stay as they were
-    expect(ids('kubectl --context kind-dev set subject rolebinding dev --user=eve')).toEqual([]);
+    // a namespaced binding is not cluster-wide: only the label with no tier
+    expect(ids('kubectl --context kind-dev set subject rolebinding dev --user=eve')).toEqual(['access.change']);
     expect(ids('kubectl --context kind-dev set env deploy/web LOG=debug')).toEqual([]);
     expect(ids('kubectl --context kind-dev rollout restart deploy web')).toEqual([]);
   });

@@ -21,6 +21,9 @@
  *     or a GitHub Enterprise Server (`/api/v3/…`, `/api/graphql`), with the
  *     path read as GitHub routes it (`//repos`, `%6Derge`), which lands
  *     commits on the base branch as `gh pr merge` does;
+ *   - the harms a request's method does not say (`payment.move`, `email.send`,
+ *     `access.change`, `secrets.fetch`, `api.unstated-harm`; `./catalog-harms.ts`),
+ *     labels with no tier;
  *   - the database ids, for SQL sent to the Supabase management API's query
  *     endpoint.
  *
@@ -39,6 +42,7 @@
  * Pure: imports only this directory.
  */
 import type { RiskId } from './catalog';
+import { httpHarms } from './catalog-harms';
 import type { GraphqlSummary } from './graphql';
 import { classifySql } from './sql';
 
@@ -51,6 +55,8 @@ export interface HttpRuleInput {
   /** The body as text (`""` when there is none or it is unknown). */
   body: string;
   graphql: GraphqlSummary;
+  /** The query string without `?`, for the APIs that name the operation there. Never kept. */
+  query?: string;
 }
 
 const WRITE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -120,6 +126,8 @@ export function httpRuleRiskIds(r: HttpRuleInput): RiskId[] {
   if (r.host === 'api.supabase.com' && r.method === 'POST' && /^\/v1\/projects\/[^/]+\/database\/query\/?$/.test(r.path)) {
     for (const id of classifySql(jsonQuery(r.body) ?? r.body).riskIds) ids.add(id);
   }
+  const github = githubApiPath(r.host, r.path);
+  for (const f of httpHarms({ method: r.method, host: github === null ? r.host : 'api.github.com', path: github ?? r.path, body: r.body, query: r.query, mutations })) ids.add(f.riskId);
   return [...ids].sort();
 }
 

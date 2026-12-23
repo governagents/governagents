@@ -288,10 +288,13 @@ export type Transport = (req: TransportRequest) => Promise<TransportResponse>;
  */
 export class TransportError extends Error {
   readonly connectFailed: boolean;
-  constructor(readonly reason: 'timeout' | 'unreachable' | 'tls-error', opts: { connectFailed?: boolean } = {}) {
+  /** Certain that nothing of the request was sent: never connected, or the certificate was refused before the request was written. */
+  readonly notSent: boolean;
+  constructor(readonly reason: 'timeout' | 'unreachable' | 'tls-error', opts: { connectFailed?: boolean; notSent?: boolean } = {}) {
     super(reason);
     this.name = 'TransportError';
     this.connectFailed = reason === 'unreachable' && opts.connectFailed === true;
+    this.notSent = this.connectFailed || opts.notSent === true;
   }
 }
 
@@ -310,7 +313,10 @@ function transportFailure(err: unknown): TransportError {
   if (err instanceof TransportError) return err;
   const code = (err as { code?: unknown } | null)?.code;
   if (typeof code === 'string') {
-    if (code.startsWith('ERR_TLS_') || code.startsWith('ERR_SSL_') || TLS_ERROR_CODES.has(code)) return new TransportError('tls-error');
+    // A refused certificate ends the handshake, before the request is written. Any other TLS error (EPROTO, ERR_SSL_*)
+    // can also end a connection that already carried it.
+    if (TLS_ERROR_CODES.has(code) && code !== 'EPROTO') return new TransportError('tls-error', { notSent: true });
+    if (code.startsWith('ERR_TLS_') || code.startsWith('ERR_SSL_') || code === 'EPROTO') return new TransportError('tls-error');
     if (code === 'ETIMEDOUT') return new TransportError('timeout');
     if (CONNECT_ERROR_CODES.has(code)) return new TransportError('unreachable', { connectFailed: true });
   }
@@ -627,7 +633,8 @@ export type GuardedFetchResult =
       /** The URL that answered (after same-origin redirects). */
       url: string;
     }
-  | { ok: false; reason: GuardedFetchReason };
+  /** `sent` is false only when it is certain that no byte of the request left (refused, unresolved, never connected); absent otherwise. */
+  | { ok: false; reason: GuardedFetchReason; sent?: false };
 
 const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
 const DEFAULT_MAX_REDIRECTS = 3;
@@ -681,7 +688,8 @@ function raceDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
  * `redirect-limit`. 303, and 301/302 after a POST, continue as a bodiless GET;
  * 307 and 308 re-send the same method and body.
  *
- * Never throws. A failure is a fixed reason; no `err.message` passes through.
+ * Never throws. A failure is a fixed reason; no `err.message` passes through. `sent: false` on a failure says that
+ * nothing of the request was sent, so it cannot have taken effect.
  */
 export async function guardedFetch(input: string | URL, init: GuardedRequestInit = {}, opts: GuardedFetchOptions = {}): Promise<GuardedFetchResult> {
   const deadline = Date.now() + (opts.timeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS);
@@ -695,7 +703,7 @@ export async function guardedFetch(input: string | URL, init: GuardedRequestInit
     headers = new Headers(init.headers ?? {});
     body = await serializeBody(init.body, headers);
   } catch {
-    return { ok: false, reason: 'unreachable' };
+    return { ok: false, reason: 'unreachable', sent: false };
   }
   for (const h of DROPPED_REQUEST_HEADERS) headers.delete(h);
   let method = (init.method ?? 'GET').toUpperCase();
@@ -704,15 +712,17 @@ export async function guardedFetch(input: string | URL, init: GuardedRequestInit
   try {
     current = new URL(String(input));
   } catch {
-    return { ok: false, reason: 'destination-scheme' };
+    return { ok: false, reason: 'destination-scheme', sent: false };
   }
   let previous: URL | null = null;
   let hops = 0;
+  /** Certain only before the first hop was answered: a redirect is an answer to a request that was sent. */
+  const unsent = () => (hops === 0 ? { sent: false as const } : {});
   for (;;) {
     const remaining = deadline - Date.now();
-    if (remaining <= 0) return { ok: false, reason: 'timeout' };
+    if (remaining <= 0) return { ok: false, reason: 'timeout', ...unsent() };
     const check = await checkDestination(current, { ...opts, timeoutMs: Math.min(remaining, DEFAULT_RESOLVE_TIMEOUT_MS) });
-    if (!check.ok) return { ok: false, reason: check.reason };
+    if (!check.ok) return { ok: false, reason: check.reason, ...unsent() };
     if (previous && !sameOrigin(previous, check.url)) return { ok: false, reason: 'redirect-cross-origin' };
     const plain: Record<string, string> = {};
     headers.forEach((v, k) => { plain[k] = v; });
@@ -721,7 +731,7 @@ export async function guardedFetch(input: string | URL, init: GuardedRequestInit
     // answer is unreachable from this host). Every one of them passed the check above.
     for (const pinned of check.addresses) {
       const left = deadline - Date.now();
-      if (left <= 0) return { ok: false, reason: 'timeout' };
+      if (left <= 0) return { ok: false, reason: 'timeout', ...unsent() };
       try {
         res = await raceDeadline(
           Promise.resolve().then(() => transport({ url: check.url, hostname: check.hostname, address: pinned.address, family: pinned.family, method, headers: plain, body, timeoutMs: left, maxBodyBytes })),
@@ -730,10 +740,10 @@ export async function guardedFetch(input: string | URL, init: GuardedRequestInit
         break;
       } catch (err) {
         const failure = transportFailure(err);
-        if (!failure.connectFailed) return { ok: false, reason: failure.reason };
+        if (!failure.connectFailed) return { ok: false, reason: failure.reason, ...(failure.notSent ? unsent() : {}) };
       }
     }
-    if (!res) return { ok: false, reason: 'unreachable' };
+    if (!res) return { ok: false, reason: 'unreachable', ...unsent() };
     const location = res.headers.location;
     if (REDIRECT_STATUSES.has(res.status) && typeof location === 'string' && location.length > 0) {
       if (hops >= maxRedirects) return { ok: false, reason: 'redirect-limit' };

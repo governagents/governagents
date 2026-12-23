@@ -298,7 +298,7 @@ function hookLine(h: HookFileReport, home: string, project: string | null): stri
 }
 
 const STATUS_TEXT: Readonly<Record<RuntimeStatus, string>> = { 'not-found': 'not found', 'no-hook': 'installed, no Govern Agents hook', hooked: 'hooked', 'needs-attention': 'hooked, needs attention' };
-const SANDBOX_TEXT: Readonly<Record<SandboxReading['state'], string>> = { on: 'commands run in it', off: 'off', 'cannot-start': 'cannot start', unknown: 'not known' };
+const SANDBOX_TEXT: Readonly<Record<SandboxReading['state'], string>> = { on: 'commands run in it', off: 'off', 'cannot-start': 'cannot start', unknown: 'not known', openshell: 'inside OpenShell' };
 const MARK: Readonly<Record<DoctorStatus, string>> = { ok: 'ok  ', warn: 'warn', fail: 'FAIL' };
 
 /**

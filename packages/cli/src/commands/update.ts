@@ -157,10 +157,13 @@ export async function updateMain(args: readonly string[], deps: Partial<UpdateCo
         const current = currentAccount();
         const account = { name: current.ok ? current.account.name : 'local', uid: u.uid ?? process.getuid!(), home: u.home };
         const loaded = loadHookConfig(account);
-        if (!loaded.ok) throw new Error(loaded.reason);
-        const runtimes = Object.keys(loaded.config.runtimeAgents ?? {});
-        await syncNativeCredentialConfigs({ mode: 'user', paths: { home: u.home, env: {} }, platform }, outcome.binary,
-          runtimes.length ? runtimes : ['claude-code'], daemonApi({ loadConfig: () => loaded, fetch: deps.brokerFetch }));
+        // Local mode has no workspace, so there are no provider profiles to refresh.
+        if (loaded.ok || !loaded.local) {
+          if (!loaded.ok) throw new Error(loaded.reason);
+          const runtimes = Object.keys(loaded.config.runtimeAgents ?? {});
+          await syncNativeCredentialConfigs({ mode: 'user', paths: { home: u.home, env: {} }, platform }, outcome.binary,
+            runtimes.length ? runtimes : ['claude-code'], daemonApi({ loadConfig: () => loaded, fetch: deps.brokerFetch }));
+        }
       } catch (e) {
         const detail = `binary update completed, but native provider configuration failed: ${e instanceof Error ? e.message : 'unknown error'}`;
         if (flags.json) out(JSON.stringify({ update: 1, ok: false, reason: 'client-config-refresh', detail, binary: outcome.binary }));

@@ -140,11 +140,11 @@ import type { ExecFn, WindowsNpmBinaryInstaller } from '../writers/types';
 import type { CredManApi } from '../platform/credman-windows';
 
 export const INIT_USAGE: readonly string[] = [
-  'init [--url <origin>] [--non-interactive] [--allow-file-credentials] [--run-info] [--repo [--dir <repo>] [--code-owner <owner,…>]] [--wait <s>]',
+  'init [--url <origin>] [--non-interactive] [--allow-file-credentials] [--run-info] [--check-claims] [--repo [--dir <repo>] [--code-owner <owner,…>]] [--wait <s>]',
   '                                                  sign in (device login), check the workspace denies rm -rf ~, register this machine\'s agents and write their hooks',
   'init --local [--non-interactive]                  try it with no account: hooks that check calls on this machine only (no workspace, nothing is sent)',
   'init --rotate-key [--url <origin>]                give this machine\'s agents new keys (a fresh device login first; the old keys work until you confirm)',
-  'init --token <enrollment token> --tenant <slug> --runtime <runtime> --url <origin> [--run-info]',
+  'init --token <enrollment token> --tenant <slug> --runtime <runtime> --url <origin> [--run-info] [--check-claims]',
   '                                                  CI: enroll a key for a console-created agent and write that runtime\'s hooks (no device login)',
 ];
 
@@ -176,6 +176,8 @@ export interface InitFlags {
    * Null: keep what the hook files already have. Off by default.
    */
   runInfo?: boolean | null;
+  /** `--check-claims` also runs `governagents claims` when an agent has finished a message; `--no-check-claims` takes it out. Null: keep what the hook files have. */
+  checkClaims?: boolean | null;
 }
 
 /** The flags, or null for words `init` does not know (an observe-only or trial flag among them: there is none). */
@@ -197,6 +199,8 @@ export function parseInitArgs(args: readonly string[]): InitFlags | null {
       case '--allow-file-credentials': f.allowFileCredentials = true; break;
       case '--run-info': if (f.runInfo === false) return null; f.runInfo = true; break;
       case '--no-run-info': if (f.runInfo === true) return null; f.runInfo = false; break;
+      case '--check-claims': if (f.checkClaims === false) return null; f.checkClaims = true; break;
+      case '--no-check-claims': if (f.checkClaims === true) return null; f.checkClaims = false; break;
       case '--repo': f.repo = true; break;
       case '--rotate-key': f.rotateKey = true; break;
       case '--local': f.local = true; break;
@@ -1569,6 +1573,14 @@ export async function initMain(args: readonly string[], over: Partial<InitDeps> 
     const base = d.writerEnv;
     d = { ...d, writerEnv: (mode, projectDir) => ({ ...base(mode, projectDir), runInfo }) };
     if (runInfo && (f.repo || process.platform === 'win32')) d.err(`governagents init: note: --run-info changes only this machine's own hook commands on macOS and Linux; ${f.repo ? 'a repository\'s committed hooks keep the plain command, because every developer\'s own binary runs them' : 'on Windows the hook already sees these variables'}`);
+  }
+  if (typeof f.checkClaims === 'boolean') {
+    const checkClaims = f.checkClaims;
+    const base = d.writerEnv;
+    d = { ...d, writerEnv: (mode, projectDir) => ({ ...base(mode, projectDir), checkClaims }) };
+    if (checkClaims) d.err(f.repo || process.platform === 'win32'
+      ? `governagents init: note: --check-claims works in this machine's own hook files on macOS and Linux only, so nothing was added for it ${f.repo ? 'to the repository' : 'on Windows'}`
+      : 'governagents init: note: --check-claims covers Claude Code, ChatGPT (Codex) and Grok Build (Cursor); Copilot does not show a hook its last message. It sends nothing until the workspace turns the check on (Settings, Security). ChatGPT (Codex) asks you to trust the new hook in /hooks');
   }
   const run: Run = {
     d,

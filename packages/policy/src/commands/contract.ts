@@ -287,7 +287,7 @@ export const IRREVERSIBLE_RISK_IDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Risk ids that describe what a call reads or carries, not a change: they never lift an `informational` call. */
-export const NON_WRITE_RISK_IDS: ReadonlySet<string> = new Set(['secrets.read', 'mcp.sensitive-read', 'secrets.in-command', 'freeze']);
+export const NON_WRITE_RISK_IDS: ReadonlySet<string> = new Set(['secrets.read', 'secrets.fetch', 'mcp.sensitive-read', 'secrets.in-command', 'freeze']);
 
 function baseClass(output: ClassifierOutput): DerivedActionClass | undefined {
   switch (output.op) {

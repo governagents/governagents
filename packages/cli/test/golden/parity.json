@@ -28,7 +28,7 @@
           "git_branch": "main",
           "swayantra_local_verdicts": {
             "riskIds": [],
-            "classifierVersion": "swayantra-commands/0.22.0+unbash.5.0.0",
+            "classifierVersion": "swayantra-commands/0.23.0+unbash.5.0.0",
             "indirections": [
               {
                 "kind": "package-script",
@@ -97,7 +97,7 @@
           "git_branch": "main",
           "swayantra_local_verdicts": {
             "riskIds": [],
-            "classifierVersion": "swayantra-commands/0.22.0+unbash.5.0.0"
+            "classifierVersion": "swayantra-commands/0.23.0+unbash.5.0.0"
           },
           "ecd": {
             "v": "ecd1",
@@ -154,7 +154,7 @@
           "git_branch": "main",
           "swayantra_local_verdicts": {
             "riskIds": [],
-            "classifierVersion": "swayantra-commands/0.22.0+unbash.5.0.0"
+            "classifierVersion": "swayantra-commands/0.23.0+unbash.5.0.0"
           },
           "ecd": {
             "v": "ecd1",
@@ -200,7 +200,7 @@
           "git_branch": "main",
           "swayantra_local_verdicts": {
             "riskIds": [],
-            "classifierVersion": "swayantra-commands/0.22.0+unbash.5.0.0"
+            "classifierVersion": "swayantra-commands/0.23.0+unbash.5.0.0"
           },
           "swayantra_home": "<the sandbox home>",
           "swayantra_invocation_id": "<the invocation id>"
@@ -231,7 +231,7 @@
           "git_branch": "main",
           "swayantra_local_verdicts": {
             "riskIds": [],
-            "classifierVersion": "swayantra-commands/0.22.0+unbash.5.0.0"
+            "classifierVersion": "swayantra-commands/0.23.0+unbash.5.0.0"
           },
           "swayantra_home": "<the sandbox home>",
           "swayantra_invocation_id": "<the invocation id>"
@@ -403,7 +403,7 @@
           "git_branch": "main",
           "swayantra_local_verdicts": {
             "riskIds": [],
-            "classifierVersion": "swayantra-commands/0.22.0+unbash.5.0.0"
+            "classifierVersion": "swayantra-commands/0.23.0+unbash.5.0.0"
           },
           "ecd": {
             "v": "ecd1",
@@ -472,7 +472,7 @@
           "git_branch": "main",
           "swayantra_local_verdicts": {
             "riskIds": [],
-            "classifierVersion": "swayantra-commands/0.22.0+unbash.5.0.0"
+            "classifierVersion": "swayantra-commands/0.23.0+unbash.5.0.0"
           },
           "ecd": {
             "v": "ecd1",
@@ -524,7 +524,7 @@
           "git_branch": "main",
           "swayantra_local_verdicts": {
             "riskIds": [],
-            "classifierVersion": "swayantra-commands/0.22.0+unbash.5.0.0"
+            "classifierVersion": "swayantra-commands/0.23.0+unbash.5.0.0"
           },
           "ecd": {
             "v": "ecd1",
@@ -577,7 +577,7 @@
           "git_branch": "main",
           "swayantra_local_verdicts": {
             "riskIds": [],
-            "classifierVersion": "swayantra-commands/0.22.0+unbash.5.0.0"
+            "classifierVersion": "swayantra-commands/0.23.0+unbash.5.0.0"
           },
           "swayantra_home": "<the sandbox home>",
           "swayantra_invocation_id": "<the invocation id>"

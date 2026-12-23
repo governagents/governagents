@@ -233,6 +233,28 @@ describe('what the compiled hook sends, per §4 event', () => {
     }
   }, 90_000);
 
+  it('a failed run sends one word for how it ended, read from the error text that is itself never sent; the payload cannot set the word', async () => {
+    seedProfile();
+    const s = stub();
+    sandbox.writeUserConfig(s.url);
+    const words = marker('error-words');
+    const fail = (error: string, over: Record<string, unknown> = {}) => claude({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: 'npm publish' }, tool_use_id: 'toolu_e', error, is_interrupt: false, ...over });
+    const cases: Array<[Record<string, unknown>, string | undefined]> = [
+      [fail(`${words} Command timed out after 10m 0.0s`), 'timed-out'],
+      [fail(`${words} Exit code 137`), 'timed-out'],
+      [fail(words, { is_interrupt: true }), 'interrupted'],
+      [fail(`${words} Exit code 1`, { swayantra_post_result: 'interrupted' }), 'failed'],
+      [claude({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'npm publish' }, tool_response: { stdout: 'ok', stderr: '' }, tool_use_id: 'toolu_d', swayantra_post_result: 'timed-out' }), undefined],
+    ];
+    for (const [payload, word] of cases) {
+      const before = s.requests.length;
+      expect((await run(payload)).code).toBe(0);
+      const sent = s.requests[before]!;
+      expect(sent.json!.swayantra_post_result).toBe(word as never);
+      expectClean(sent, [words]);
+    }
+  }, 60_000);
+
   it('Cursor: shell, preToolUse, read, edit, MCP and prompt events send the allowlisted fields only', async () => {
     seedProfile();
     const s = stub();

@@ -257,8 +257,18 @@ describe('toOutput: exactly what Codex accepts, never ask', () => {
     }
   });
 
+  it('a note on an allow is printed alone, with no verdict, before and after a tool ran, and nowhere else', () => {
+    for (const label of labels) {
+      const event = ev(label);
+      const out = codexHooks.toOutput(outcomes[2]!, event);
+      if (event.eventName === 'PreToolUse' || event.eventName === 'PostToolUse') expect({ label, out: JSON.parse(out.stdout) }).toEqual({ label, out: { hookSpecificOutput: { hookEventName: event.eventName, additionalContext: 'context' } } });
+      else expect({ label, out }).toEqual({ label, out: { stdout: '', stderr: '', exitCode: 0 } });
+      expect(out.exitCode).toBe(0);
+    }
+  });
+
   it('a bare allow is empty on every event, auto-approve or not', () => {
-    for (const label of labels) for (const d of outcomes.slice(0, 3)) expect({ label, out: codexHooks.toOutput(d, ev(label)) }).toEqual({ label, out: { stdout: '', stderr: '', exitCode: 0 } });
+    for (const label of labels) for (const d of outcomes.slice(0, 2)) expect({ label, out: codexHooks.toOutput(d, ev(label)) }).toEqual({ label, out: { stdout: '', stderr: '', exitCode: 0 } });
   });
 
   it('a PreToolUse deny, wait or ask is the §3 recipe byte for byte: reason on stderr, the deny on stdout, exit 2', () => {
@@ -287,6 +297,8 @@ describe('toOutput: exactly what Codex accepts, never ask', () => {
     const observed = createCodexHooks({ capabilities: rec }).toOutput(rewrite, event);
     expect(JSON.parse(observed.stdout)).toEqual({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'allow', updatedInput: { command: 'governagents exec --lease n -- npm test' } } });
     expect(codexOutputProblems('PreToolUse', observed.stdout)).toEqual([]);
+    // A note never travels with a rewrite: a Codex that refused the extra key would run the call without the rewrite.
+    expect(createCodexHooks({ capabilities: rec }).toOutput({ ...rewrite, additionalContext: 'a note' }, event).stdout).toBe(observed.stdout);
     // Recorded for shell only: a patch's rewrite is still dropped.
     expect(createCodexHooks({ capabilities: rec }).toOutput(rewrite, ev('PreToolUse:apply_patch')).stdout).toBe('');
   });

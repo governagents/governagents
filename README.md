@@ -73,7 +73,7 @@ Same agent, same command, same evening. This time "no changes until Monday" is a
 
 1. **The agent asks.** Just before a command runs, Govern Agents reads it and works out what it would really do, even when it is hidden inside a script.
 2. **Your rules decide.** They are written down in plain files that your team can read, test and change. Another AI does not make the decision.
-3. **It goes ahead, waits or stops.** Routine work carries on. You choose what happens to the rest: only record it, show a warning, ask a person, or block it. A short list of disasters is always blocked.
+3. **It goes ahead, waits or stops.** Routine work carries on. You choose what happens to the rest: only record it, show a warning, ask a person, or block it. A short list of disasters is always blocked. The same harm is recognised by any route: a payment or a change of access is seen whether it comes from a command, a tool, a web request or a click on a named button.
 
 ## What it catches
 
@@ -100,11 +100,14 @@ Most companies cannot say how many AI agents they have, who owns them or how to 
 | Which ones need a look? | Marks for agents with no owner, an owner who left, no use, a possible twin or no protection |
 | How does a team get a new one? | A short request form. An admin says yes, and the agent starts with rules that suit it |
 | Is it still needed? | On its review date the owner gets one email, and keeps it, asks for a change or retires it |
+| Who loosened a rule? | A change that lets agents do more than before is marked, with what it opens. You can ask for a second person's yes first |
 | What can this agent reach? | A map of one agent: what it used lately, what it could use but has not, and who approves its risky work |
 | Can we stop it now? | One Freeze button for an agent, the agents it passed work to, or the whole workspace |
 | Has a connected tool changed? | An alert when an MCP tool changes its description or inputs after you approved it |
 | Do small steps add up to an attack? | Points for each session, with the reasons in plain words. Read a web page, open a secret, send it out: each looks fine, together they do not |
+| How far would an attack get? | Each test attack is marked attempted, blocked, noticed or achieved, beside everyday work, so you also see when a rule gets in the way |
 | Is the agent doing what the ticket asks? | The files, repositories and services the ticket names, beside those the agent touched. What it changed that the ticket does not name comes first |
+| Is "all tests pass" true? | What an agent says it did, beside the tests, builds, deploys and GitHub checks on record. What is not proven comes first |
 
 An agent that is only on the list is not controlled by it. Control starts when the agent works through the hook, the proxy or an SDK.
 
@@ -143,6 +146,7 @@ An agent that is only on the list is not controlled by it. Control starts when t
 | Record and offline verifier | ✓ | ✓ |
 | Incident replay, machine scan and SDKs | ✓ | ✓ |
 | Undo for files an agent deleted in your project | ✓ | ✓ |
+| A ready image and policy to run a coding agent inside OpenShell, a closed container, with the hook ([how](infra/openshell/README.md)) | ✓ | ✓ |
 | An alert when a connected tool changes after you approved it | ✓ in the proxy | ✓ |
 | The hook's live decisions in your coding agents | ✓ on one machine, with the built in rules | ✓ for the team, with your rules |
 | People approve in Slack, Teams, email or on a phone | | ✓ |

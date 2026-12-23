@@ -404,8 +404,8 @@ describe('parse failures are never an allow', () => {
 
 describe('the risk ids (2.2 tables)', () => {
   it('lists every row of the plan tables once, by table', () => {
-    expect([...RISK_FAMILIES]).toEqual(['filesystem', 'git', 'databases', 'infrastructure', 'supply-chain', 'secrets', 'system', 'agent', 'session']);
-    expect(RISK_IDS).toHaveLength(59); // 7.5.1 adds the tenant-opted-in standing-credential risk; the five finding rows; the maintainers' 21 November decision agent.governance-write; the 24 November one system.kernel-change.
+    expect([...RISK_FAMILIES]).toEqual(['filesystem', 'git', 'databases', 'infrastructure', 'supply-chain', 'secrets', 'people', 'system', 'agent', 'session']);
+    expect(RISK_IDS).toHaveLength(65); // 7.5.1 adds the tenant-opted-in standing-credential risk; the five finding rows; the maintainers' 21 November decision agent.governance-write; the 24 November one system.kernel-change; the six harm labels of 22 December.
     expect(new Set(RISK_IDS).size).toBe(RISK_IDS.length);
     expect(RISK_IDS.length).toBe(Object.values(RISK_IDS_BY_FAMILY).reduce((n, ids) => n + ids.length, 0));
     for (const id of RISK_IDS) {
@@ -448,7 +448,7 @@ describe('CLASSIFIER_VERSION and the classifyCommand skeleton', () => {
     // as the old ones are; the old names keep their classification.
     // 0.22.0: the project folder is compared in one spelling on Windows (`C:\app` and `/c/app`), so removing build output
     // and mounting the project in a container read there as they do elsewhere.
-    expect(CLASSIFIER_VERSION).toBe(`swayantra-commands/0.22.0+unbash.${UNBASH_VERSION}`);
+    expect(CLASSIFIER_VERSION).toBe(`swayantra-commands/0.23.0+unbash.${UNBASH_VERSION}`);
     const require = createRequire(join(import.meta.dir, '..', 'package.json'));
     let dir = dirname(require.resolve('unbash'));
     while (!existsSync(join(dir, 'package.json'))) dir = dirname(dir);

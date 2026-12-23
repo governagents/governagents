@@ -24,7 +24,9 @@
     "./safety-copies": "./src/safety-copies.ts",
     "./coverage": "./src/coverage.ts",
     "./visible-text": "./src/visible-text.ts",
-    "./tool-definition": "./src/tool-definition.ts"
+    "./tool-definition": "./src/tool-definition.ts",
+    "./outcome-unknown": "./src/outcome-unknown.ts",
+    "./claims": "./src/claims.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

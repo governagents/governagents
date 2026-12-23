@@ -86,7 +86,7 @@ export const BUNDLE_ONLY_ENTRIES = [];
 export const DISPATCHER = 'packages/cli/bin/governagents.ts';
 
 export const ALLOWED_SUBPATHS = {
-  '@governagents/policy': ['contract', 'commands', 'classify', 'hook-local'],
+  '@governagents/policy': ['contract', 'commands', 'classify', 'hook-local', 'outcome-unknown'],
   '@governagents/connectors': ['hooks', 'agent-rules'],
 };
 /**

@@ -61,7 +61,7 @@ import {
 } from '../src/index';
 import { FLOOR_PACK_SLUGS, floorPackCedar, isFloorPackSlug, isFloorPackText, normalizePackText } from '../src/index';
 import { codingAgentResourceId, type ClassifierOutput } from '../src/contract';
-import { assignTiers, classifyCommand, deriveActionClass } from '../src/commands';
+import { HARM_LABELS, assignTiers, classifyCommand, deriveActionClass } from '../src/commands';
 import { classifyCase, DEFAULT_CASE_CONTEXT, type CorpusCase } from './helpers/catalog-corpus';
 
 const readJsonl = <T>(...parts: string[]): T[] =>
@@ -171,8 +171,8 @@ describe('the five coding-agent packs', () => {
       expect({ id: e.id, critical: critical.includes(`@riskId("${e.id}")`), approve: approve.includes(`@riskId("${e.id}")`) }).toEqual({ id: e.id, critical: canCritical, approve: canApprove });
       // every id is in at least one of the two, except agent.definition-write: it has no tier, because the tenant's
       // agent-definition setting decides it in the overrides step, never a pack, and except
-      // system.kernel-change: a label only the kernel-changes-need-approval starter pack reads
-      expect({ id: e.id, tiered: canCritical || canApprove }).toEqual({ id: e.id, tiered: e.id !== 'agent.definition-write' && e.id !== 'system.kernel-change' });
+      // system.kernel-change: a label only the kernel-changes-need-approval starter pack reads, and the harm labels, which their own packs read
+      expect({ id: e.id, tiered: canCritical || canApprove }).toEqual({ id: e.id, tiered: e.id !== 'agent.definition-write' && e.id !== 'system.kernel-change' && !(HARM_LABELS as readonly string[]).includes(e.id) });
     }
     // The critical pack ends with the prompt-injection trifecta
     expect(CRITICAL_PACK_RISK_IDS.length + 1).toBe((parsePolicySet(critical) as { statements: string[] }).statements.length);

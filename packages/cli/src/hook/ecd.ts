@@ -22,6 +22,11 @@
  *                        hashes), every workspace package's scripts for a
  *                        workspace filter, and the version a lockfile pins for
  *                        an unpinned `npx`;
+ *   files                the files the command acts on (`psql -f change.sql`,
+ *                        `kubectl apply -f k8s/`), and the migration folder or
+ *                        deploy config its tool reads (`./named-files.ts`), by
+ *                        path and content hash; `files.steps` when the command
+ *                        runs other steps too, which may write them;
  *   env.<NAME>           target-selecting environment values (`DATABASE_URL`
  *                        and `PG*`, `KUBECONFIG`, `AWS_PROFILE` and region,
  *                        `TF_WORKSPACE` and `TF_VAR_*`, `DOCKER_CONTEXT`, PaaS
@@ -78,7 +83,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readdirSync, readSync, realpathSync, statSync } from 'node:fs';
 import * as nodePath from 'node:path';
-import { canonicalJson, ECD_LIMITS, ECD_TERRAFORM_PLAN_PART, ECD_VERSION, ecdDigestInput, ecdHashText, isPairedPermissionRequest, type ExecutionContextDigest, type HookEventV2, type HookLocalVerdicts } from '@governagents/connectors/hooks';
+import { canonicalJson, ECD_FILES_PART, ECD_LIMITS, ECD_STEP_FILES_PART, ECD_TERRAFORM_PLAN_PART, ECD_VERSION, ecdDigestInput, ecdHashText, isPairedPermissionRequest, type ExecutionContextDigest, type HookEventV2, type HookLocalVerdicts } from '@governagents/connectors/hooks';
 import {
   analyseCommand,
   chooseShellDialect,
@@ -95,6 +100,8 @@ import {
   powerShellCommandName,
   PRODUCTION_ENV_VARS,
   resolvePath,
+  shellFileTargets,
+  type CommandParseResult,
   type FileReader,
   type IndirectionAnalysis,
   type NormalisedCommand,
@@ -105,6 +112,7 @@ import { CMD_INTERNAL_COMMANDS, resolveWindowsProgram, toGitBashPath, type Windo
 import { bunxPathFor, MAX_SHIM_BYTES, parseBunx, parseCmdShim, parsePs1Shim, parseShShim, shimReaderFor, type ShimParse } from '../platform/windows-shims';
 import { ensureFingerprintKey } from './fingerprint-key';
 import { findWorkspaceRoot, nodeLocalFs, type LocalFs } from './local-context';
+import { hashNamedFiles, namedFiles, otherSteps, type NamedFileRequest } from './named-files';
 
 /**
  * POSIX path rules on every host: a Windows call is digested with its paths in the Git Bash form
@@ -420,9 +428,10 @@ function shellParts(c: Ctx, event: HookEventV2): void {
     return;
   }
   let n: NormalisedCommand;
+  let parsed: CommandParseResult;
   const dialect = windowsDialect(c, command);
   if (dialect === 'posix') {
-    const parsed = parseCommand(command);
+    parsed = parseCommand(command);
     if (!parsed.ok) b.miss('command: does not parse');
     // Non-interactive shells expand no aliases, so the programs are the ones written.
     n = normalise(parsed, { builtinAliases: false });
@@ -431,6 +440,7 @@ function shellParts(c: Ctx, event: HookEventV2): void {
     const w = normaliseWindows(text, dialect, { builtinAliases: false });
     if (!w.parsed.ok) b.miss(`command: does not parse as ${dialect === 'cmd' ? 'cmd' : 'PowerShell'}`);
     n = w.n;
+    parsed = w.parsed;
   }
   const segments = n.segments.slice(0, MAX_ECD_SEGMENTS);
   if (n.segments.length > MAX_ECD_SEGMENTS) b.miss(`command: more than ${MAX_ECD_SEGMENTS} commands`);
@@ -441,6 +451,7 @@ function shellParts(c: Ctx, event: HookEventV2): void {
   }
   programParts(c, segments, dialect);
   const bodies = scriptParts(c, command, segments);
+  try { namedFileParts(c, segments, parsed, bodies); } catch (err) { b.miss(`files: internal error (${err instanceof Error ? err.name : 'error'})`); }
   envParts(c);
   dotenvParts(c);
   targetParts(c, [text, ...bodies.map((x) => x.text)], segments, bodies);
@@ -490,10 +501,7 @@ function programParts(c: Ctx, segments: readonly NormalisedSegment[], dialect: '
     const runner = seg.wrapped.some((w) => PACKAGE_RUNNERS.has(w.name));
     const key = `${here}\u0000${runner ? 'bin:' : ''}${word}`;
     if (word && !seen.has(key)) { seen.add(key); words.push({ word, wrapped: seg.wrappers.length > 0, runner, cwd: here, quiet: !runner && seg.wrappers.length === 0 && notAFileByName(seg, word, dialect) }); }
-    if (top && (seg.program === 'cd' || seg.program === 'pushd')) {
-      const target = seg.words.slice(1).find((w) => !/^-[LPe@]+$/.test(w.value));
-      cwd = !target ? c.home ?? null : target.value === '-' || target.expansions.some((e) => e !== 'tilde') ? null : resolvePath(cwd ?? undefined, target.value, c.home) ?? null;
-    } else if (top && seg.program === 'popd') cwd = null;
+    if (top) cwd = cwdAfter(c, seg, cwd);
   }
   // A package runner runs the bin installed in node_modules/.bin above the cwd before anything on PATH.
   let bins: string[] | null = null;
@@ -509,6 +517,15 @@ function programParts(c: Ctx, segments: readonly NormalisedSegment[], dialect: '
   try { c.onPrograms?.(hashed as Array<Record<string, unknown>>); } catch { /* the caller's; never the digest's */ }
   const first = programs.find((p) => typeof (p as { real?: unknown }).real === 'string') as { real: string } | undefined;
   b.show('program', first?.real);
+}
+
+/** The working directory after a segment: `cd` and `pushd` move it, `popd` makes it unknown (null). */
+function cwdAfter(c: Ctx, seg: NormalisedSegment, cwd: string | null): string | null {
+  if (seg.program === 'popd') return null;
+  if (seg.program !== 'cd' && seg.program !== 'pushd') return cwd;
+  const target = seg.words.slice(1).find((w) => !/^-[LPe@]+$/.test(w.value));
+  if (!target) return c.home ?? null;
+  return target.value === '-' || target.expansions.some((e) => e !== 'tilde') ? null : resolvePath(cwd ?? undefined, target.value, c.home) ?? null;
 }
 
 /** `node_modules/.bin` directories from the cwd up to the workspace root, nearest first. */
@@ -786,6 +803,70 @@ function scriptParts(c: Ctx, command: string | readonly string[], segments: read
   npxEntries(c, segments, texts, entries);
   if (entries.length) b.part('scripts', entries);
   return texts;
+}
+
+/** How a command replaces a whole file before a later one reads it; `>>`, `touch` and `sed -i` keep what was there. */
+const REPLACES_FILE = /^(?:redirect (?:>\|?|&>)|tee|cp|mv|install|curl|wget|dd)$/;
+
+/** Whether what a command prints is in its own text (`echo x`, `cat <<EOF`), so the command's bytes bind it. */
+function printsItsText(seg: NormalisedSegment | undefined): boolean {
+  if (!seg) return false;
+  return seg.program === 'echo' || seg.program === 'printf' || (seg.program === 'cat' && !seg.operands.length && seg.origin.redirects.some((r) => r.op.startsWith('<<')));
+}
+
+/**
+ * The `files` part: what `psql -f`, `kubectl apply -f`, a migration tool or a deploy reads, in the command and in the
+ * scripts it runs. The working directory is followed across `cd`, in subshells too.
+ */
+function namedFileParts(c: Ctx, segments: readonly NormalisedSegment[], parsed: CommandParseResult, bodies: readonly ResolvedText[]): void {
+  const requests: NamedFileRequest[] = [];
+  /** Steps that read none of the files, in the command and in its scripts. */
+  let others = 0;
+  const collect = (segs: readonly NormalisedSegment[], from: CommandParseResult, starts: ReadonlyArray<string | null>): void => {
+    const perSegment = namedFiles(segs, from);
+    others += otherSteps(segs, perSegment);
+    if (!perSegment.some((f) => f.length)) return;
+    // One stack of directories per place the text may start in: a subshell's `cd` ends with it.
+    const stacks = starts.map((d) => [d]);
+    let written: ReadonlyMap<string, boolean> = new Map();
+    segs.forEach((seg, i) => {
+      const level = seg.depth + seg.origin.nesting;
+      for (const stack of stacks) {
+        while (stack.length <= level) stack.push(stack[stack.length - 1]!);
+        stack.length = level + 1;
+      }
+      const here = stacks.map((stack) => stack[level] ?? null);
+      for (const f of perSegment[i]!) requests.push({ ...f, bases: [...here, ...starts], written });
+      const targets = shellFileTargets({ segments: [seg], opaque: [] }).targets.filter((t) => t.access === 'write' && !t.unresolved && !t.glob && REPLACES_FILE.test(t.source));
+      if (targets.length) {
+        const known = printsItsText(seg.program === 'tee' ? segs[i - 1] : seg);
+        const next = new Map(written);
+        for (const t of targets) for (const dir of here) {
+          const abs = resolvePath(dir ?? undefined, t.path, c.home);
+          if (abs) next.set(abs, known);
+        }
+        written = next;
+      }
+      stacks.forEach((stack) => { stack[level] = cwdAfter(c, seg, stack[level] ?? null); });
+    });
+  };
+  collect(segments, parsed, [c.cwd]);
+  for (const body of bodies.slice(0, 32)) {
+    if (body.text.length > MAX_RESOLVE_BYTES) continue;
+    const text = parseCommand(body.text);
+    const segs = normalise(text, { builtinAliases: false }).segments.slice(0, MAX_ECD_SEGMENTS);
+    // A package script, a make target and a recipe run in their file's folder; a script file runs where it is called.
+    const own = body.path ? path.dirname(body.path) : null;
+    collect(segs, text, body.kind === 'script-file' ? [c.cwd, own] : [own ?? c.cwd, c.cwd]);
+  }
+  if (!requests.length) return;
+  // Each script has a step that starts it.
+  const steps = others > bodies.length;
+  const part = steps ? ECD_STEP_FILES_PART : ECD_FILES_PART;
+  const r = hashNamedFiles(c.fs, requests, c.home, steps);
+  for (const m of r.missing) c.b.miss(m);
+  if (r.entries.length) c.b.part(part, r.entries);
+  c.b.show(part, r.shown.join(', '));
 }
 
 const MAX_INCLUDE_DEPTH = 3;

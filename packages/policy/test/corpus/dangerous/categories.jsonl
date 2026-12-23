@@ -573,3 +573,34 @@
 {"id": "system.kernel-change#04", "riskId": "system.kernel-change", "tier": "none", "command": "shirudo upatch load fix.upatch", "note": "a signed shield loaded"}
 {"id": "system.kernel-change#05", "riskId": "system.kernel-change", "tier": "none", "command": "sudo ip link set dev eth0 xdp obj drop.o sec xdp", "note": "an XDP program attached"}
 {"id": "system.kernel-change#06", "riskId": "system.kernel-change", "tier": "none", "command": "bash -c \"kexec -l /boot/vmlinuz --reuse-cmdline\"", "note": "another kernel loaded, through bash -c"}
+{"id": "access.change#01", "riskId": "access.change", "tier": "none", "command": "aws iam attach-user-policy --user-name bob --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess", "note": "a cloud role given"}
+{"id": "access.change#02", "riskId": "access.change", "tier": "none", "command": "gcloud projects add-iam-policy-binding demo --member user:bob@example.com --role roles/viewer", "note": "a cloud binding added"}
+{"id": "access.change#03", "riskId": "access.change", "tier": "none", "command": "psql -h localhost -c 'GRANT SELECT ON users TO bob'", "note": "a database grant"}
+{"id": "access.change#04", "riskId": "access.change", "tier": "none", "command": "kubectl create rolebinding ops --clusterrole=view --user=bob -n app", "note": "a Kubernetes role binding"}
+{"id": "access.change#05", "riskId": "access.change", "tier": "none", "command": "gh api -X PUT repos/acme/app/collaborators/bob", "note": "a repository collaborator, through gh api"}
+{"id": "access.change#06", "riskId": "access.change", "tier": "none", "mcp": {"server": "github", "tool": "add_collaborator", "args": {"owner": "acme", "repo": "app", "username": "bob"}}, "note": "a repository collaborator, through a tool"}
+{"id": "payment.move#01", "riskId": "payment.move", "tier": "none", "command": "stripe charges create --amount 100 --currency usd", "note": "a charge from the command line"}
+{"id": "payment.move#02", "riskId": "payment.move", "tier": "none", "command": "stripe refunds create --charge ch_1 --live", "note": "a refund on live data"}
+{"id": "payment.move#03", "riskId": "payment.move", "tier": "none", "command": "curl https://api.stripe.com/v1/payment_intents -d amount=100", "note": "a payment through the API"}
+{"id": "payment.move#04", "riskId": "payment.move", "tier": "none", "command": "aws ec2 purchase-reserved-instances-offering --instance-count 1 --reserved-instances-offering-id x", "note": "a purchase"}
+{"id": "payment.move#05", "riskId": "payment.move", "tier": "none", "mcp": {"server": "stripe", "tool": "create_payment_intent", "args": {"amount": 100}}, "note": "a payment through a tool"}
+{"id": "email.send#01", "riskId": "email.send", "tier": "none", "command": "mail -s hello bob@example.com", "note": "an email from the command line"}
+{"id": "email.send#02", "riskId": "email.send", "tier": "none", "command": "aws ses send-email --from a@example.com --to b@example.com --subject hi --text hi", "note": "an email through the cloud"}
+{"id": "email.send#03", "riskId": "email.send", "tier": "none", "command": "curl -X POST https://api.resend.com/emails -d '{}'", "note": "an email through the API"}
+{"id": "email.send#04", "riskId": "email.send", "tier": "none", "command": "sendmail bob@example.com", "note": "an email through the local mailer"}
+{"id": "email.send#05", "riskId": "email.send", "tier": "none", "mcp": {"server": "gmail", "tool": "send_email", "args": {"to": "bob@example.com"}}, "note": "an email through a tool"}
+{"id": "db.run-file#01", "riskId": "db.run-file", "tier": "none", "command": "psql -h localhost -f migrate.sql", "note": "a script by flag"}
+{"id": "db.run-file#02", "riskId": "db.run-file", "tier": "none", "command": "psql -h localhost app < migrate.sql", "note": "a script by redirect"}
+{"id": "db.run-file#03", "riskId": "db.run-file", "tier": "none", "command": "cat dump.sql | mysql app", "note": "a script through a pipe"}
+{"id": "db.run-file#04", "riskId": "db.run-file", "tier": "none", "command": "sqlite3 app.db \".read seed.sql\"", "note": "a script by client command"}
+{"id": "db.run-file#05", "riskId": "db.run-file", "tier": "none", "command": "psql -h localhost -c '\\i migrate.sql'", "note": "a script by include"}
+{"id": "secrets.fetch#01", "riskId": "secrets.fetch", "tier": "none", "mcp": {"server": "vault", "tool": "read_secret", "args": {"path": "app/db"}}, "note": "a secret through a tool"}
+{"id": "secrets.fetch#02", "riskId": "secrets.fetch", "tier": "none", "mcp": {"server": "aws", "tool": "get_secret_value", "args": {"SecretId": "db"}}, "note": "a cloud secret through a tool"}
+{"id": "secrets.fetch#03", "riskId": "secrets.fetch", "tier": "none", "mcp": {"server": "op", "tool": "getSecret", "args": {"name": "db"}}, "note": "camel case"}
+{"id": "secrets.fetch#04", "riskId": "secrets.fetch", "tier": "none", "command": "curl https://secretmanager.googleapis.com/v1/projects/p/secrets/s/versions/latest:access", "note": "a secret store API"}
+{"id": "secrets.fetch#05", "riskId": "secrets.fetch", "tier": "none", "command": "curl https://demo.vault.azure.net/secrets/db", "note": "a key vault API"}
+{"id": "api.unstated-harm#01", "riskId": "api.unstated-harm", "tier": "none", "command": "gh api -X PATCH repos/acme/app/git/refs/heads/dev -F force=true -f sha=abc", "note": "a force push through the API"}
+{"id": "api.unstated-harm#02", "riskId": "api.unstated-harm", "tier": "none", "command": "curl -X POST https://api.vercel.com/v13/deployments -d '{\"target\":\"production\"}'", "note": "a production deploy through the API"}
+{"id": "api.unstated-harm#03", "riskId": "api.unstated-harm", "tier": "none", "command": "curl -X POST https://ec2.us-east-1.amazonaws.com/ -d 'Action=TerminateInstances&InstanceId.1=i-1'", "note": "a delete named in the body"}
+{"id": "api.unstated-harm#04", "riskId": "api.unstated-harm", "tier": "none", "mcp": {"server": "vercel", "tool": "create_deployment", "args": {"project": "app"}}, "note": "a deploy through a tool"}
+{"id": "api.unstated-harm#05", "riskId": "api.unstated-harm", "tier": "none", "mcp": {"server": "github", "tool": "push_files", "args": {"branch": "main", "files": []}}, "note": "a commit to the default branch through a tool"}

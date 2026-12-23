@@ -121,30 +121,33 @@ export function describeServerRefusal(err: unknown): string | null {
   return `the server refused it (HTTP 422${typeof body.code === 'string' ? ` ${body.code}` : ''}${named.length ? `: ${named.join(', ')}` : ''}): ${text}`;
 }
 
-export async function applyPlan(loaded: LoadedPolicyDir, plan: Plan, client: ApiClient, log: (line: string) => void = () => {}): Promise<{ applied: number; refused: number }> {
+export async function applyPlan(loaded: LoadedPolicyDir, plan: Plan, client: ApiClient, log: (line: string) => void = () => {}): Promise<{ applied: number; refused: number; waiting: number }> {
   let applied = 0;
   let refused = 0;
+  // Changes the workspace keeps for a second person because they widen access (the server answers `held: true`).
+  let waiting = 0;
   for (const change of plan.changes) {
     // A change the floor lock refuses is never sent.
     if (change.kind === 'refused') { refused++; log(`refused, not sent: ${change.detail}`); continue; }
     const local = loaded.policies.find((p) => p.slug === change.slug);
+    const replies: unknown[] = [];
     try {
       switch (change.kind) {
         case 'create': {
           const created = await client.post<{ policy: { id: string } }>('/policies', { slug: local!.slug, name: local!.name, description: local!.description ?? undefined, cedar: cedarToSend(local!) });
-          await client.post(`/policies/${created.policy.id}/publish`, {});
-          await client.post(`/policies/${created.policy.id}/bindings`, { agentId: null, mode: local!.mode, enabled: true });
+          replies.push(await client.post(`/policies/${created.policy.id}/publish`, {}));
+          replies.push(await client.post(`/policies/${created.policy.id}/bindings`, { agentId: null, mode: local!.mode, enabled: true }));
           break;
         }
         case 'update': {
           const v = await client.post<{ version: { id: string } }>(`/policies/${change.policyId}/versions`, { cedar: cedarToSend(local!), notes: 'governagents policy apply' });
-          await client.post(`/policies/${change.policyId}/publish`, { versionId: v.version.id });
+          replies.push(await client.post(`/policies/${change.policyId}/publish`, { versionId: v.version.id }));
           break;
         }
-        case 'publish': await client.post(`/policies/${change.policyId}/publish`, {}); break;
-        case 'bind': await client.post(`/policies/${change.policyId}/bindings`, { agentId: null, mode: change.mode, enabled: true }); break;
-        case 'mode': await client.patch(`/policy-bindings/${change.bindingId}`, { mode: change.mode }); break;
-        case 'archive': await client.post(`/policies/${change.policyId}/archive`, {}); break;
+        case 'publish': replies.push(await client.post(`/policies/${change.policyId}/publish`, {})); break;
+        case 'bind': replies.push(await client.post(`/policies/${change.policyId}/bindings`, { agentId: null, mode: change.mode, enabled: true })); break;
+        case 'mode': replies.push(await client.patch(`/policy-bindings/${change.bindingId}`, { mode: change.mode })); break;
+        case 'archive': replies.push(await client.post(`/policies/${change.policyId}/archive`, {})); break;
       }
     } catch (err) {
       // A 422 (a floor-pack text the server's catalog does not hold, say) stops the run here, shown as the server sent it.
@@ -152,8 +155,9 @@ export async function applyPlan(loaded: LoadedPolicyDir, plan: Plan, client: Api
       if (refusal) log(`stopped at: ${change.detail}: ${refusal}`);
       throw err;
     }
+    if (replies.some((r) => (r as { held?: unknown } | null)?.held === true)) { waiting++; log(`waits for a second person (it widens access): ${change.detail}`); continue; }
     applied++;
     log(`applied: ${change.detail}`);
   }
-  return { applied, refused };
+  return { applied, refused, waiting };
 }

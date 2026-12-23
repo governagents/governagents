@@ -12,6 +12,7 @@
     ".": "./src/index.ts",
     "./hooks": "./src/hooks/index.ts",
     "./agent-rules": "./src/agent-rules.ts",
+    "./claims-install": "./src/claims-install.ts",
     "./mcp-upstream-client": "./src/mcp-upstream-client.ts"
   },
   "bin": {

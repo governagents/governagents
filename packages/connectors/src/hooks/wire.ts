@@ -101,6 +101,8 @@ export const WIRE_HOOK_FIELDS = [
   // A post event's output and a prompt, as summaries.
   'swayantra_output',
   'swayantra_prompt',
+  // How a failed run ended (failed, interrupted or timed-out), read on the machine before the error becomes a hash.
+  'swayantra_post_result',
   // The home directory, only when the runtime's own fields already name it (`WIRE_HOME_FIELD`).
   'swayantra_home',
   // An agent definition write's secret-free text, the file it replaces and its link facts (`WIRE_AGENT_DEFINITIONS_FIELD`).

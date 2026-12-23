@@ -145,11 +145,11 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   // Reserved: each step below gives its entry a `run` that loads `../src/commands/<name>`.
   init: {
     usage: [
-      'init [--url <origin>] [--non-interactive] [--allow-file-credentials] [--run-info] [--repo [--dir <repo>] [--code-owner <owner,…>]] [--wait <s>]',
+      'init [--url <origin>] [--non-interactive] [--allow-file-credentials] [--run-info] [--check-claims] [--repo [--dir <repo>] [--code-owner <owner,…>]] [--wait <s>]',
       '                                                  sign in (device login), check the workspace denies rm -rf ~, register this machine\'s agents and write their hooks',
       'init --local [--non-interactive]                  try it with no account: hooks that check calls on this machine only (no workspace, nothing is sent)',
       'init --rotate-key [--url <origin>]                give this machine\'s agents new keys (a fresh device login first; the old keys work until you confirm)',
-      'init --token <enrollment token> --tenant <slug> --runtime <runtime> --url <origin> [--run-info]',
+      'init --token <enrollment token> --tenant <slug> --runtime <runtime> --url <origin> [--run-info] [--check-claims]',
       '                                                  CI: enroll a key for a console-created agent and write that runtime\'s hooks (no device login)',
     ],
     // The nine steps in order (src/commands/init.ts); there is no observe-only flag (5.8: a console action).
@@ -175,6 +175,10 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
       'undo clear [--all] [--yes]                        remove the copies of this project, or all of them',
     ],
     run: (args) => import('../src/commands/undo').then((m) => m.undoMain(args)),
+  },
+  claims: {
+    usage: ['claims <runtime>                                   reads an agent\'s last message for the claims check (started by the coding tool, never by hand)'],
+    run: (args) => import('../src/claims/main').then((m) => m.claimsMain(args)),
   },
   sandbox: {
     usage: [

@@ -128,7 +128,8 @@ export const UPSTREAM_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 export type UpstreamFailure = GuardedFetchReason | 'response-too-large' | 'invalid-response' | 'streaming-unsupported' | `HTTP ${number}` | `MCP error ${number}` | 'MCP error';
 
 export class UpstreamCallError extends Error {
-  constructor(readonly reason: UpstreamFailure) {
+  /** `sent` is false only when nothing of the call left this server, so it cannot have taken effect. */
+  constructor(readonly reason: UpstreamFailure, readonly sent?: false) {
     super(`upstream ${reason}`);
     this.name = 'UpstreamCallError';
   }
@@ -186,7 +187,7 @@ async function invokeJsonRpcGuarded<T>(url: string, request: UpstreamJsonRpcRequ
     { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', ...(options.headers ?? {}) }, body: JSON.stringify(request) },
     { ...(options.guard ?? {}), timeoutMs: options.timeoutMs ?? UPSTREAM_TIMEOUT_MS, maxBodyBytes },
   );
-  if (!res.ok) throw new UpstreamCallError(res.reason);
+  if (!res.ok) throw new UpstreamCallError(res.reason, res.sent);
   if (res.status < 200 || res.status >= 300) throw new UpstreamCallError(`HTTP ${res.status}`);
   if (res.headers['content-type']?.split(';', 1)[0]?.trim().toLowerCase() === 'text/event-stream') throw new UpstreamCallError('streaming-unsupported');
   if (res.bodyTruncated) throw new UpstreamCallError('response-too-large');

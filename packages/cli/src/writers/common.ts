@@ -61,7 +61,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { accessSync, chmodSync, closeSync, constants, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, writeSync } from 'node:fs';
 import * as path from 'node:path';
-import { belowMinimumVersion, HOOK_TIMEOUT_RANGE, isLegacyHookCommand, isOwnedHookCommand, isOwnedMcpBridgeEntry, mcpCommandLine, mcpEntryWords, ownedCommandPrefixes, renderHookCommand, renderMcpBridgeEntry, type HookFileShape, type HookInstallFile, type HookInstallModeSpec, type HookInstallSpec, type McpBridgeInstallModeSpec, type McpBridgeInstallSpec } from '@governagents/connectors';
+import { CLAIMS_HOOKS, CLAIMS_TIMEOUT_SECONDS, claimsCommand, claimsCommandPrefixes, looksLikeClaimsCommand, belowMinimumVersion, HOOK_TIMEOUT_RANGE, isLegacyHookCommand, isOwnedHookCommand, isOwnedMcpBridgeEntry, mcpCommandLine, mcpEntryWords, ownedCommandPrefixes, renderHookCommand, renderMcpBridgeEntry, type HookFileShape, type HookInstallFile, type HookInstallModeSpec, type HookInstallSpec, type McpBridgeInstallModeSpec, type McpBridgeInstallSpec } from '@governagents/connectors';
 import { compileNativeFloor, isNativeFloorRuntime, type NativeFloor } from '@governagents/policy/floors';
 import { backupsDir, expandHome, locksDir, resolveInstallFile, runtimeConfigDir, userInstallPath as platformUserInstallPath } from '../platform/index';
 import { WINDOWS_HOOK_LAUNCHERS, type WindowsHookLauncher } from '../platform/windows-table';
@@ -615,7 +615,7 @@ function desiredEntriesWindows(spec: HookInstallModeSpec, binary: string, launch
  * `windows`, an absolute-path mode is spelled for that Windows launcher; a per-machine (repo) or fixed form is
  * the same text on every OS.
  */
-export function desiredEntries(spec: HookInstallModeSpec, binary: string | undefined, windows?: { launcher: WindowsHookLauncher }, opts: { runInfo?: boolean } = {}): DesiredEntry[] {
+export function desiredEntries(spec: HookInstallModeSpec, binary: string | undefined, windows?: { launcher: WindowsHookLauncher }, opts: { runInfo?: boolean; checkClaims?: boolean } = {}): DesiredEntry[] {
   if (windows && spec.command.binary.kind === 'absolute') {
     if (!binary) throw new WriterError('no-binary', 'an absolute-path hook command needs the binary path (the real path of governagents.exe)');
     return desiredEntriesWindows(spec, binary, windows.launcher);
@@ -624,7 +624,7 @@ export function desiredEntries(spec: HookInstallModeSpec, binary: string | undef
   // repository's committed command runs with every developer's own binary, and an older one denies an option it does
   // not know; on Windows the hook already sees the environment (no `env -i`).
   const runEnv = opts.runInfo && spec.command.binary.kind === 'absolute' ? ` ${runEnvWords().join(' ')}` : '';
-  return spec.events.map((e) => {
+  const entries: DesiredEntry[] = spec.events.map((e) => {
     const command = renderHookCommand(spec.command, e.timeoutSeconds, binary) + runEnv;
     const entry: JsonObject = {};
     if (spec.shape.entryType) entry.type = spec.shape.entryType;
@@ -634,6 +634,13 @@ export function desiredEntries(spec: HookInstallModeSpec, binary: string | undef
     for (const [k, v] of Object.entries(e.fields ?? {})) entry[k] = v;
     return { event: e.event, ...(e.matcher !== undefined ? { matcher: e.matcher } : {}), entry, command };
   });
+  const claims = opts.checkClaims ? claimsCommand(spec, binary) : null;
+  if (claims) {
+    // It decides nothing, so it gets none of the fields that make a failed hook stop the agent.
+    const { event } = CLAIMS_HOOKS[spec.command.runtime]!;
+    entries.push({ event, entry: { ...(spec.shape.entryType ? { type: spec.shape.entryType } : {}), [spec.shape.commandKey]: claims, [spec.shape.timeoutKey]: CLAIMS_TIMEOUT_SECONDS }, command: claims });
+  }
+  return entries;
 }
 
 export type OwnedTest = (command: unknown) => boolean;
@@ -1275,16 +1282,23 @@ export function createHookWriter(def: HookWriterDefinition, env: WriterEnv): Run
     const set = new Set(known);
     // A Windows absolute-path entry is ours when its line is `"<this binary>" hook …`, the path compared as Windows compares it.
     if (windows && s.command.binary.kind === 'absolute') return (c) => set.has(c as string) || (binary !== undefined && isWindowsHookLineFor(c, binary)) || isLegacyHookCommand(c);
-    const prefixes = s.command.binary.kind === 'absolute' && !binary ? [] : ownedCommandPrefixes(s.command, binary);
+    const prefixes = s.command.binary.kind === 'absolute' && !binary ? [] : [...ownedCommandPrefixes(s.command, binary), ...claimsCommandPrefixes(s, binary)];
     return (c) => isOwnedHookCommand(c, prefixes, set) || isLegacyHookCommand(c);
   };
   /** The mode's entries for this OS (the Windows launcher's form for an absolute-path mode). */
-  const entriesFor = (s: HookInstallModeSpec, binary: string | undefined, runInfo = false) => desiredEntries(s, binary, launcher ? { launcher } : undefined, { runInfo });
+  const entriesFor = (s: HookInstallModeSpec, binary: string | undefined, runInfo = false, checkClaims = false) => desiredEntries(s, binary, launcher ? { launcher } : undefined, { runInfo, checkClaims });
   /** `--run-info` as asked (`env.runInfo`), else as this hook file already has it from an earlier `init`. */
   const runInfoFor = (doc: JsonObject | null, s: HookInstallModeSpec, owned: OwnedTest): boolean => {
     if (typeof env.runInfo === 'boolean') return env.runInfo;
     if (!doc) return false;
     try { return [...ownedCommandsByEvent(doc, s.shape, owned).values()].flat().some(hasRunEnvWords); } catch { return false; }
+  };
+
+  /** `--check-claims` as asked (`env.checkClaims`), else as this hook file already has it from an earlier `init`. */
+  const checkClaimsFor = (doc: JsonObject | null, s: HookInstallModeSpec, owned: OwnedTest): boolean => {
+    if (typeof env.checkClaims === 'boolean') return env.checkClaims;
+    if (!doc) return false;
+    try { return [...ownedCommandsByEvent(doc, s.shape, owned).values()].flat().some(looksLikeClaimsCommand); } catch { return false; }
   };
 
   /** What the extras get. */
@@ -1316,7 +1330,7 @@ export function createHookWriter(def: HookWriterDefinition, env: WriterEnv): Run
       const entry = index.entries[hooksPath];
       const owned = ownedTest(s, binary, entry?.owned.commands ?? []);
       let doc: JsonObject = cur.text === null ? (s.shape.version !== undefined && !external ? { version: s.shape.version, hooks: {} } : {}) : parseJsonObject(cur.text, hooksPath);
-      desired = external ? [] : entriesFor(s, binary, runInfoFor(cur.text === null ? null : doc, s, owned));
+      desired = external ? [] : entriesFor(s, binary, runInfoFor(cur.text === null ? null : doc, s, owned), checkClaimsFor(cur.text === null ? null : doc, s, owned));
       // With an external source, only our earlier entries come out; nothing is added, not even an empty "hooks".
       const merged = external ? (() => { const r = removeHookEntries(doc, s.shape, owned); return { doc: r.doc, replaced: r.removed }; })() : mergeHookEntries(doc, s.shape, desired, owned);
       doc = merged.doc;
@@ -1585,6 +1599,13 @@ export function createHookWriter(def: HookWriterDefinition, env: WriterEnv): Run
         const mine = byEvent.get(d.event) ?? [];
         checks.push({ id: `hook:${d.event}`, ok: exact, detail: exact ? `${d.event} runs ${d.command}` : mine.length ? `${d.event} has an entry of ours that differs from what the installer writes` : `${d.event} has no Govern Agents entry`, path: hooksPath });
         if (mine.length > 1) checks.push({ id: `duplicate:${d.event}`, ok: false, detail: `${d.event} runs the Govern Agents hook ${mine.length} times, so each call is decided ${mine.length} times`, path: hooksPath });
+      }
+      // The opt-in claims command, only when the file has it: its absence is a choice, not a fault.
+      const claims = [...byEvent].flatMap(([event, commands]) => commands.filter(looksLikeClaimsCommand).map((command) => ({ event, command })));
+      if (claims.length) {
+        const want = claimsCommand(s, binary);
+        const ok = claims.length === 1 && claims[0]!.command === want && claims[0]!.event === CLAIMS_HOOKS[s.command.runtime]?.event;
+        checks.push({ id: 'claims', ok, detail: ok ? `${claims[0]!.event} runs ${want}` : 'the claims command differs from what the installer writes; run governagents init again', path: hooksPath });
       }
       // Another Govern Agents hook (a different binary path) beside ours: every call would be checked twice.
       const foreign = [...ownedCommandsByEvent(doc, s.shape, (c) => typeof c === 'string' && looksLikeOurHook(c) && !owned(c)).values()].flat();

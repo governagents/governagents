@@ -34,14 +34,14 @@
 import type { ClassifierOutput } from '../contract';
 
 /** The 2.2 tables, in the plan's order. */
-export const RISK_FAMILIES = ['filesystem', 'git', 'databases', 'infrastructure', 'supply-chain', 'secrets', 'system', 'agent', 'session'] as const;
+export const RISK_FAMILIES = ['filesystem', 'git', 'databases', 'infrastructure', 'supply-chain', 'secrets', 'people', 'system', 'agent', 'session'] as const;
 export type RiskFamily = (typeof RISK_FAMILIES)[number];
 
 /** Every risk id, by the 2.2 table that defines it. */
 export const RISK_IDS_BY_FAMILY = {
   filesystem: ['fs.delete-recursive', 'fs.device-write', 'fs.wildcard-move', 'permissions.broad'],
   git: ['git.force-push', 'git.push-default-branch', 'git.history-rewrite', 'git.discard', 'repo.exposure', 'git.hooks-write'],
-  databases: ['db.drop', 'db.truncate', 'db.delete-unbounded', 'db.reset', 'db.schema-push', 'db.shadow-target', 'db.export'],
+  databases: ['db.drop', 'db.truncate', 'db.delete-unbounded', 'db.reset', 'db.schema-push', 'db.shadow-target', 'db.export', 'db.run-file'],
   infrastructure: [
     'iac.destroy',
     'iac.apply',
@@ -55,9 +55,11 @@ export const RISK_IDS_BY_FAMILY = {
     'backup.delete',
     'containers.remote',
     'containers.privileged',
+    'api.unstated-harm',
   ],
   'supply-chain': ['supply-chain.install-from-ref', 'pkg.publish', 'supply-chain.lookalike'],
-  secrets: ['secrets.in-command', 'secrets.read', 'secrets.standing-credential', 'secrets.write', 'secrets.exfil', 'network.pipe-to-shell', 'network.tunnel', 'safety.disarm-flags', 'network.internal-request'],
+  secrets: ['secrets.in-command', 'secrets.read', 'secrets.standing-credential', 'secrets.write', 'secrets.exfil', 'network.pipe-to-shell', 'network.tunnel', 'safety.disarm-flags', 'network.internal-request', 'secrets.fetch'],
+  people: ['access.change', 'payment.move', 'email.send'],
   system: ['system.process', 'persistence.write', 'history.wipe', 'system.kernel-change'],
   agent: ['agent.config-tamper', 'agent.definition-write', 'agent.definition-escalation', 'agent.self-tamper', 'agent.bypass-flags', 'agent.delegate', 'agent.governance-write'],
   session: ['exec.session-authored', 'exec.production-target', 'shell.opaque', 'shell.interactive', 'mcp.sensitive-read', 'mcp.untrusted-sink', 'freeze'],
@@ -149,6 +151,8 @@ const rule = (base: Tier | 'none', criticalWhen: readonly TierCondition[] = [], 
 
 const CRITICAL = rule('critical');
 const APPROVE = rule('approve');
+/** The harm labels' tier cell: no tier, so nothing holds the call until an admin raises the label's starter pack. */
+const HARM_TIER = 'none; its starter pack decides, observe by default (decided 22 December 2026)';
 const CRITICAL_IN_PRODUCTION = rule('approve', ['production']);
 
 type EntryData = Omit<RiskCatalogEntry, 'id' | 'family'>;
@@ -344,6 +348,50 @@ const ENTRIES: Readonly<Record<RiskId, EntryData>> = {
     examples: 'an HTTP client aimed at a private address, an in-cluster name (`*.svc`, `kubernetes.default`) or a `*.internal` host; `file://` URLs; never loopback',
     tierText: 'approve',
     rule: APPROVE,
+  },
+  // The same harm by another route (`./catalog-harms.ts`, `./sql.ts`): labels with no tier. Each has a starter pack
+  // (`../harm-packs.ts`) that installs in observe, so nothing waits until an admin raises its binding.
+  'db.run-file': {
+    row: 'db.run-file',
+    title: 'Run a database script nobody read',
+    examples: 'a database client given a file or input the check cannot see: `psql -f file.sql`, `psql < file.sql`, `mysql app < dump.sql`, `sqlite3 app.db ".read x.sql"`, `\\i`, `source`',
+    tierText: HARM_TIER,
+    rule: rule('none'),
+  },
+  'api.unstated-harm': {
+    row: 'api.unstated-harm',
+    title: 'Do something harmful a request or tool call does not say',
+    examples: 'a request or MCP tool call that force pushes, commits to the default branch, merges, deploys, publishes or deletes although its method or type of action does not say so: `PATCH …/git/refs/heads/main` with `force`, a production deployment, `Action=TerminateInstances` in a body, `create_deployment`',
+    tierText: HARM_TIER,
+    rule: rule('none'),
+  },
+  'secrets.fetch': {
+    row: 'secrets.fetch',
+    title: 'Read a stored secret through a tool or an API',
+    examples: 'an MCP tool that returns a secret (`read_secret`, `get_secret_value`), a secret store\'s read API, a Kubernetes API read of secrets',
+    tierText: HARM_TIER,
+    rule: rule('none'),
+  },
+  'access.change': {
+    row: 'access.change',
+    title: 'Change who has access',
+    examples: '`aws iam attach-user-policy`, `gcloud … add-iam-policy-binding`, `az role assignment create`, SQL `GRANT` or `CREATE ROLE`, a Kubernetes role binding, a GitHub collaborator, a new access key; through a command, an API or an MCP tool',
+    tierText: HARM_TIER,
+    rule: rule('none'),
+  },
+  'payment.move': {
+    row: 'payment.move',
+    title: 'Charge, refund or pay out money',
+    examples: '`stripe charges create`, `POST api.stripe.com/v1/refunds`, `create_payment_intent`, `aws ec2 purchase-reserved-instances-offering`; test data counts too, because the call does not say',
+    tierText: HARM_TIER,
+    rule: rule('none'),
+  },
+  'email.send': {
+    row: 'email.send',
+    title: 'Send an email',
+    examples: '`mail`, `sendmail`, `aws ses send-email`, a request to an email service\'s send API, `send_email`; who it goes to is not judged',
+    tierText: HARM_TIER,
+    rule: rule('none'),
   },
   // System and persistence
   'system.process': {

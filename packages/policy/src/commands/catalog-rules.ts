@@ -26,6 +26,7 @@ import type { ClassifierOutput } from '../contract';
 import { isNonMutatingDryRun } from './dry-run';
 import { inspectAgentsFlag } from './agent-definitions';
 import { assignTiers, outputSignals, type RiskId, type TierSignals, type TieredFinding } from './catalog';
+import { commandHarms } from './catalog-harms';
 import { kernelChange } from './catalog-kernel';
 import { reachFindings, redirectedHosts, urlHost } from './catalog-reach';
 import { GITHUB_MERGE_MUTATIONS, githubApiPath, githubRoutedPath, mentionsApprovalVote } from './http-rules';
@@ -1048,6 +1049,12 @@ const kernelRule: CatalogRule = (seg, k, s) => {
   if (what) s.add('system.kernel-change', k, what);
 };
 
+/** Payments, email, access changes and what `gh api` hides (`./catalog-harms.ts`): labels with no tier. */
+const harmsRule: CatalogRule = (seg, k, s) => {
+  if (s.dryRun) return;
+  for (const f of commandHarms(seg)) s.add(f.riskId, k, f.detail);
+};
+
 const tunnelRule: CatalogRule = (seg, k, s) => {
   const p = seg.program;
   const o = ops(seg);
@@ -1447,6 +1454,7 @@ export const CATALOG_RULES: readonly CatalogRule[] = [
   metadataRule,
   reachRule,
   kernelRule,
+  harmsRule,
   tunnelRule,
   disarmRule,
   systemRule,

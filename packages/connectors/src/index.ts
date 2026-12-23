@@ -22,6 +22,7 @@ export { otlpAttributes } from './parse';
 export { copilotCli, copilotVscode, copilotCloudAgent, parseCopilotCliHookEvents, parseCopilotVscodeHookEvents, parseCopilotCloudAgentHookEvents, COPILOT_TOOL_CLASSES, COPILOT_CLI_HOOK_INSTALL, COPILOT_VSCODE_HOOK_INSTALL, COPILOT_CLOUD_AGENT_HOOK_INSTALL, SHARED_HOOK_MODES, VSCODE_PLUGIN_NAME, VSCODE_PLUGIN_MARKETPLACE, newestVscodeEnterprisePolicies } from './kinds/copilot';
 export { parseHookEventLog, hookEvidencePrincipal, type HookEvidenceOptions } from './kinds/hook-evidence';
 export * from './hook-install';
+export * from './claims-install';
 // The `governagents mcp` bridge's install data (`mcpBridgeInstall`), its runtimes and its default tool timeout.
 export * from './mcp-bridge-install';
 export { MCP_BRIDGE_ASSUMED_TIMEOUT_SECONDS, MCP_BRIDGE_DEFAULT_CAP_SECONDS, MCP_BRIDGE_TIMEOUT_RANGE, isMcpBridgeRuntime, mcpToolTimeoutDefault, type McpToolTimeoutDefault } from './hooks/mcp-bridge';

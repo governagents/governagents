@@ -10,7 +10,8 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { readSignatureHeaders, signedPathCandidates, verifySignedRequest } from '@governagents/agent-identity';
-import { ACTIONS, BUILTIN_DETECTORS, compileBundle, egressBodyText, egressResourceFor, evaluate, redactValue, resolveOutcome, toolResourceId, validateEgressRequest, EGRESS_HOP_BY_HOP, EGRESS_RESPONSE_HEADERS, EGRESS_TIMEOUT_MS, scanValue, type CompiledBundle, type EgressRequest, type EnforcementMode } from '@governagents/policy';
+import { headerNamesMiddleware } from '@governagents/agent-identity/header-names';
+import { ACTIONS, BUILTIN_DETECTORS, classifyToolByVerb, compileBundle, egressBodyText, egressResourceFor, endingOfFailure, endingOfStatus, evaluate, followsForwardedCall, forwardedCallAfterRun, redactValue, resolveOutcome, toolResourceId, validateEgressRequest, EGRESS_HOP_BY_HOP, EGRESS_RESPONSE_HEADERS, EGRESS_TIMEOUT_MS, scanValue, type CompiledBundle, type EgressRequest, type EnforcementMode } from '@governagents/policy';
 import type { InspectionRecord } from '@governagents/policy/coverage';
 import { callUpstreamTool, listUpstreamTools } from '@governagents/connectors/mcp-upstream-client';
 import { guardedFetch, type Resolver, type Transport } from '@governagents/policy/destination';
@@ -36,8 +37,25 @@ export interface ProxyDeps {
   now?: () => number;
 }
 
+/** Errors raised before a connection existed: nothing was sent. */
+const NOT_SENT = new Set(['ConnectionRefused', 'FailedToOpenSocket', 'ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
+
+/**
+ * What to say when a tool call that cannot be taken back (a delete, a merge, a payment, by the tool's name) was sent and
+ * got no usable answer: it may have taken effect. The proxy never sends a call a second time itself. Null when the
+ * failure is certain, or the call is an ordinary one.
+ */
+export function unknownToolOutcome(toolName: string, error: unknown): string | null {
+  if (!followsForwardedCall(classifyToolByVerb(toolName).actionClass)) return null;
+  const e = error as { message?: unknown; code?: unknown } | null;
+  const reason = /^upstream (HTTP \d{3}|MCP error -?\d+)/.exec(typeof e?.message === 'string' ? e.message : '')?.[1] ?? 'no-answer';
+  return forwardedCallAfterRun(endingOfFailure(reason, typeof e?.code === 'string' && NOT_SENT.has(e.code) ? false : undefined));
+}
+
 export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
   const app = new Hono();
+  // `x-governagents-*` and `x-swayantra-*` request and response headers both work (header-names.ts).
+  app.use('*', headerNamesMiddleware());
   const evidence = new EvidenceLog(config.evidence.file, PROXY_TENANT_ID, config.evidence.signingKeyPem, config.evidence.keyId);
   // The policies in force: the configuration file's, until hybrid mode applies a verified bundle (`setPolicies`).
   // `/policies/reload` re-compiles these, so a reload never swaps a signed bundle's policies for the file's.
@@ -226,19 +244,22 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
         }
         if (check) return ok({ outcome: d.outcome, reason: d.outcome === 'denied' ? `denied by policy: ${d.determining.join(', ') || 'default-deny'}` : d.wouldDeny ? `allowed in ${d.mode} mode; policy would deny: ${d.determining.join(', ')}` : 'allowed', decisionId: d.requestId, policies: d.determining, dataClasses: d.dataClasses, wouldDeny: d.wouldDeny, mode: d.mode });
         if (d.outcome === 'denied') return err(-32602, `denied by policy: ${d.determining.join(', ') || 'default-deny'}`, { decisionId: d.requestId, policies: d.determining, dataClasses: d.dataClasses });
+        let sending = false;
         try {
           if (!upstreamSchemas.has(name)) {
             const tool = (await listTools(up)).find((candidate) => candidate.name === toolName);
             if (!tool) throw new Error('tool is absent from discovery or has an invalid x-mcp-header schema');
             upstreamSchemas.set(name, tool.inputSchema);
           }
+          sending = true;
           const result = await callUpstreamTool({ url: up.url, toolName, arguments: d.forwardArgs, inputSchema: upstreamSchemas.get(name), headers: up.headers, fetchImpl });
           const masked = redactValue(result, BUILTIN_DETECTORS, { classes: new Set(['secret']) });
           evidence.append({ actor: `agent:${auth.principal.slug}`, action: 'tool.result', resource: toolResourceId(upName, toolName), requestId: d.requestId, status: 200, after: { responseHash: sha(JSON.stringify(result)), redactions: masked.redactions, inspection: responseInspection({ text: true, limitExceeded: masked.limitExceeded }) } });
           return ok(masked.value);
         } catch (e) {
-          evidence.append({ actor: `agent:${auth.principal.slug}`, action: 'tool.error', resource: toolResourceId(upName, toolName), requestId: d.requestId, status: 502, after: { error: (e as Error).message } });
-          return err(-32603, (e as Error).message, { decisionId: d.requestId });
+          const unknown = sending ? unknownToolOutcome(toolName, e) : null;
+          evidence.append({ actor: `agent:${auth.principal.slug}`, action: 'tool.error', resource: toolResourceId(upName, toolName), requestId: d.requestId, status: 502, after: { error: (e as Error).message, ...(unknown ? { outcomeUnknown: true } : {}) } });
+          return err(-32603, unknown ? `${(e as Error).message}. ${unknown}` : (e as Error).message, { decisionId: d.requestId, ...(unknown ? { outcomeUnknown: true } : {}) });
         }
       }
       default:
@@ -261,9 +282,12 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
     const tool = egressResourceFor(v.url, v.method, egressBodyText(req));
     const d = decide(auth.principal, ACTIONS.httpRequest, { id: v.url.hostname.toLowerCase(), server: 'egress', name: tool.toolName, actionClass: tool.actionClass, riskStatus: 'classified', kind: 'egress', attributes: tool.attributes }, { method: v.method, url: v.url.toString(), body: req.body ?? null });
     if (d.outcome === 'denied') return c.json({ error: 'denied-by-policy', message: `denied by policy: ${d.determining.join(', ') || 'default-deny'}`, decisionId: d.requestId, policies: d.determining, dataClasses: d.dataClasses }, 403);
+    const followed = followsForwardedCall(tool.actionClass);
+    let unknown: string | null = null;
     try {
       const body = req.body == null ? undefined : req.bodyEncoding === 'base64' ? new Uint8Array(Buffer.from(req.body, 'base64')) : String((d.forwardArgs as { body?: string }).body ?? req.body);
       const guarded = await guardedFetch(v.url, { method: v.method, headers, body: v.method === 'GET' || v.method === 'HEAD' ? undefined : body }, { ...deps.outbound, timeoutMs: EGRESS_TIMEOUT_MS, maxBodyBytes: maxResponse, maxRedirects: 0 });
+      if (followed) unknown = forwardedCallAfterRun(guarded.ok ? endingOfStatus(guarded.status) : endingOfFailure(guarded.reason, guarded.sent));
       if (!guarded.ok) throw new Error(`egress destination refused: ${guarded.reason}`);
       const res = new Response(v.method === 'HEAD' || [204, 205, 304].includes(guarded.status) ? null : guarded.body ? Uint8Array.from(guarded.body) : null, { status: guarded.status, headers: guarded.headers });
       const bytes = Buffer.from(await res.arrayBuffer());
@@ -272,11 +296,11 @@ export function createProxy(config: ProxyConfig, deps: ProxyDeps = {}) {
       const textual = /^(text\/|application\/(json|xml|javascript|x-www-form-urlencoded|problem\+json|graphql))/i.test(contentType) || contentType === '';
       const masked = textual ? redactValue(slice.toString('utf8'), BUILTIN_DETECTORS, { classes: new Set(['secret']) }) : null;
       const text = masked ? masked.value as string : slice.toString('base64');
-      evidence.append({ actor: `agent:${auth.principal.slug}`, action: 'egress.response', resource: v.url.hostname, requestId: d.requestId, status: res.status, after: { responseHash: sha(bytes.toString('base64')), bytes: bytes.length, inspection: responseInspection({ text: textual, limitExceeded: masked?.limitExceeded ?? false }) } });
-      return c.json({ decisionId: d.requestId, responseHash: sha(bytes.toString('base64')), wouldDeny: d.wouldDeny, response: { status: res.status, headers: Object.fromEntries(EGRESS_RESPONSE_HEADERS.filter((h) => res.headers.has(h)).map((h) => [h, res.headers.get(h)!])), body: text, bodyEncoding: textual ? 'utf8' : 'base64', truncated: guarded.bodyTruncated || bytes.length > maxResponse, bytes: bytes.length } });
+      evidence.append({ actor: `agent:${auth.principal.slug}`, action: 'egress.response', resource: v.url.hostname, requestId: d.requestId, status: res.status, after: { responseHash: sha(bytes.toString('base64')), bytes: bytes.length, inspection: responseInspection({ text: textual, limitExceeded: masked?.limitExceeded ?? false }), ...(unknown ? { outcomeUnknown: true } : {}) } });
+      return c.json({ decisionId: d.requestId, responseHash: sha(bytes.toString('base64')), wouldDeny: d.wouldDeny, ...(unknown ? { outcomeUnknown: unknown } : {}), response: { status: res.status, headers: Object.fromEntries(EGRESS_RESPONSE_HEADERS.filter((h) => res.headers.has(h)).map((h) => [h, res.headers.get(h)!])), body: text, bodyEncoding: textual ? 'utf8' : 'base64', truncated: guarded.bodyTruncated || bytes.length > maxResponse, bytes: bytes.length } });
     } catch (e) {
-      evidence.append({ actor: `agent:${auth.principal.slug}`, action: 'egress.error', resource: v.url.hostname, requestId: d.requestId, status: 502, after: { error: (e as Error).message } });
-      return c.json({ error: 'upstream-error', message: (e as Error).message, decisionId: d.requestId }, 502);
+      evidence.append({ actor: `agent:${auth.principal.slug}`, action: 'egress.error', resource: v.url.hostname, requestId: d.requestId, status: 502, after: { error: (e as Error).message, ...(unknown ? { outcomeUnknown: true } : {}) } });
+      return c.json({ error: 'upstream-error', message: unknown ? `${(e as Error).message}. ${unknown}` : (e as Error).message, decisionId: d.requestId, ...(unknown ? { outcomeUnknown: true } : {}) }, 502);
     }
   });
 

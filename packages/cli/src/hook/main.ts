@@ -205,6 +205,7 @@ import { bundleProfileClaim, fileLocalProfileStore, PROFILE_REFRESH_BUDGET_MS, p
 import { catalogBehindNote, catalogProblem, localScan, profileCatalogProblem, profileDetectors, type LocalScanOptions, type LocalScanResult } from './local-scan';
 import { leaseScanText, minimisePostEvent, minimisePromptEvent, offlineEventWithoutProfile } from './post-output';
 import type { Detector } from '@governagents/policy/classify';
+import { postResultOf, WIRE_POST_RESULT_FIELD } from '@governagents/policy/outcome-unknown';
 import { localContextFor, withLocalContext } from './local-context';
 import { executionContextFor, withExecutionContext, type ExecutionContextDigest } from './ecd';
 import { accountLoginShell, dropLease, eventBeforeLease, issueExecLease, planExecLease, type ExecLeaseHost, type LeasePlan, type WindowsLeaseHost } from './exec-lease';
@@ -1117,6 +1118,10 @@ async function decide(parsed: HookArgs, io: HookIo, deps: HookDeps, answerAt: nu
   }
   outputScrubbed = true;
   updatedOutput = post.updatedOutput;
+  // A failure's error text is sent only as a hash, so how the run ended (a timeout, a kill, a plain failure) is read here
+  // and sent as one word. The word is this hook's own: one already in the payload is replaced.
+  const postResult = event.phase === 'post' ? postResultOf(event) : 'done';
+  if (postResult !== 'done') post.payload = { ...post.payload, [WIRE_POST_RESULT_FIELD]: postResult };
   // Review of 2b.3: the tool already ran, so a refusal from here on (an HTTP error, a local failure, the deadline) cannot
   // undo it; the runtime still gets the redacted output, as offline mode gives it, with the reason on stderr. A post
   // event with nothing redacted, and every other phase, gets the refusal as before.
@@ -1129,7 +1134,7 @@ async function decide(parsed: HookArgs, io: HookIo, deps: HookDeps, answerAt: nu
   state.onDeadline = () => postRefuse(NO_ANSWER_REASON);
   // Only the fields the runtime's allowlist names for this event, file contents as summaries (SHA-256, size,
   // fingerprints, redacted excerpts), before the scan, so the scan limit applies only to what is still sent as text.
-  const wire = buildWirePayload(post.payload, event, { runtime, profile: profile.profile, home, carry: post.scrub ? ['swayantra_output'] : [] });
+  const wire = buildWirePayload(post.payload, event, { runtime, profile: profile.profile, home, carry: [...(post.scrub ? ['swayantra_output'] : []), ...(postResult !== 'done' ? [WIRE_POST_RESULT_FIELD] : [])] });
   if (!wire.ok) return postRefuse(wire.reason);
   // A shell command's words are checked for a secret the shell assembles from quoted pieces.
   const shellCommand = event.family === 'shell' ? (typeof event.rawInput === 'string' || Array.isArray(event.rawInput) ? (event.rawInput as string | string[]) : typeof event.args?.command === 'string' ? event.args.command : null) : null;

@@ -140,7 +140,7 @@ export function classifyHttpRequest(req: HttpRequestInput): HttpRequestClassific
     const fields = graphql.operations.filter((o) => o.type === 'mutation').flatMap((o) => o.fields.map((f) => f.name));
     cls = fields.map((f) => classifyToolByVerb(f)).reduce<VerbClassification>((a, b) => moreSevere(a, b), { actionClass: 'reversible-write', confidence: 'medium', matched: 'mutation', source: 'heuristic' });
   }
-  let riskIds = httpRuleRiskIds({ method, host, path, body, graphql });
+  let riskIds = httpRuleRiskIds({ method, host, path, body, graphql, query: url ? url.search.slice(1) : '' });
   // A GraphQL request the classifier could not read in full (a document past `GRAPHQL_MAX_DOCUMENT`, a batch past
   // `GRAPHQL_MAX_BATCH`, a body past `HTTP_CLASSIFY_MAX_BODY`, or text that does not parse) may hide a mutation the
   // vendor rules would stop (`volumeDelete` after 300 KB of padding): `shell.opaque`, the approve tier, never clean.

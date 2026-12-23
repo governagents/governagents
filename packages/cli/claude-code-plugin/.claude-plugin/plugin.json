@@ -1,7 +1,7 @@
 {
   "name": "governagents",
   "displayName": "Govern Agents",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Runs the Govern Agents hook (governagents hook claude-code) on Claude Code's tool calls and prompts, so your Govern Agents workspace's policies decide them before they run. Needs the governagents binary installed at ~/.governagents/bin/governagents and governagents init run first.",
   "author": {
     "name": "Govern Agents"

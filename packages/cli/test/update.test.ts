@@ -540,6 +540,23 @@ describe('governagents update, the native provider refresh', () => {
     expect(await updateMain(['--json'], { ...io, out: (s) => { out.push(s); }, update: fx.deps({ ...account, build: { version: '0.3.0', target: TARGET, compiled: true } }) })).toBe(1);
     expect(JSON.parse(out[0]!)).toMatchObject({ ok: false, reason: 'client-config-refresh' });
   });
+
+  it('in local mode there is no provider configuration to refresh: the update succeeds, says so plainly and sends nothing', async () => {
+    const fx = installed();
+    const uid = process.getuid?.() ?? 501;
+    const account = { uid, euid: process.geteuid?.() ?? uid, ownerOf: () => uid };
+    fx.serve(manifest('0.3.0', NEW_BIN));
+    writeFileSync(path.join(m.home, '.governagents/config.json'), JSON.stringify({ version: 1, mode: 'local', whenItCannotAsk: 'allow' }), { mode: 0o600 });
+    const out: string[] = [], err: string[] = [];
+    let calls = 0;
+    const io = { out: (t: string) => { out.push(t); }, err: (t: string) => { err.push(t); }, brokerFetch: async () => { calls++; return Response.json({}); } };
+    expect(await updateMain([], { ...io, update: fx.deps(account) })).toBe(0);
+    expect(out.join('\n')).toContain('updated from 0.2.0 to 0.3.0');
+    expect(err).toEqual([]);
+    expect(await updateMain(['--json'], { ...io, update: fx.deps({ ...account, build: { version: '0.3.0', target: TARGET, compiled: true } }) })).toBe(0);
+    expect(JSON.parse(out.pop()!)).toMatchObject({ update: 1, ok: true, action: 'current' });
+    expect(calls).toBe(0);
+  });
 });
 
 describe('governagents update, the command', () => {

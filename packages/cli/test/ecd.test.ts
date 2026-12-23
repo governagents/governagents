@@ -68,6 +68,7 @@ function fixture() {
   // scripts
   w('package.json', JSON.stringify({ name: 'app', scripts: { predeploy: 'npm run build', deploy: './scripts/deploy.sh', postdeploy: 'echo done', build: 'tsc -p .', test: 'jest' } }, null, 2));
   w('scripts/deploy.sh', '#!/bin/sh\nkubectl apply -f k8s/\n', 0o755);
+  w('k8s/web.yaml', 'kind: Deployment\n');
   w('Makefile', 'include common.mk\n\nrelease:\n\t./scripts/deploy.sh\n');
   w('common.mk', 'VERSION = 1\n');
   w('justfile', 'import "tasks.just"\n\nship:\n  echo ship\n');
@@ -147,7 +148,7 @@ describe('the digest', () => {
     for (const [name, h] of Object.entries(a.parts)) expect(h, name).toMatch(name === ECD_TERRAFORM_PLAN_PART ? /^sha256:[0-9a-f]{64}$/ : /^h1:[a-z2-7]{52}$/);
     expect(parseExecutionContextDigest(JSON.parse(JSON.stringify(a)))).toEqual(a);
     // the parts npm run deploy needs: the command, the programs, PATH, the scripts (deploy.sh runs kubectl), the environment, .env, the kube context, git
-    expect(Object.keys(a.parts).sort()).toEqual(['command', 'cwd', 'dotenv', 'env.AWS_SECRET_ACCESS_KEY', 'env.DATABASE_URL', 'env.NODE_ENV', 'git.branch', 'git.head', 'git.push', 'git.upstream', 'kube.context', 'kube.namespace', 'path', 'program', 'scripts']);
+    expect(Object.keys(a.parts).sort()).toEqual(['command', 'cwd', 'dotenv', 'env.AWS_SECRET_ACCESS_KEY', 'env.DATABASE_URL', 'env.NODE_ENV', 'files', 'git.branch', 'git.head', 'git.push', 'git.upstream', 'kube.context', 'kube.namespace', 'path', 'program', 'scripts']);
     expect(a.unresolved).toEqual([]);
     // another key: other hashes, the same shape
     const found = findWorkspaceRoot(nodeLocalFs(), f.root)!;
@@ -512,8 +513,8 @@ describe('budget and isolation', () => {
     // Local-context.ts binds the browser-safe local pass, @governagents/policy/hook-local, to node:path.
     // `../platform/host` is imported for its types only (`import type`, erased at run time).
     // The pure Windows resolver and shim readers (node:path and each other only, checked below).
-    const allowed = new Set(['node:crypto', 'node:fs', 'node:path', '@governagents/connectors/hooks', '@governagents/policy/commands', '@governagents/policy/hook-local', './fingerprint-key', './local-context', '../platform/host', '../platform/windows-resolve', '../platform/windows-shims']);
-    for (const file of ['ecd.ts', 'fingerprint-key.ts', 'local-context.ts']) {
+    const allowed = new Set(['node:crypto', 'node:fs', 'node:path', '@governagents/connectors/hooks', '@governagents/policy/commands', '@governagents/policy/hook-local', './fingerprint-key', './local-context', './named-files', './ecd', '../platform/host', '../platform/windows-resolve', '../platform/windows-shims']);
+    for (const file of ['ecd.ts', 'named-files.ts', 'fingerprint-key.ts', 'local-context.ts']) {
       const text = readFileSync(path.join(import.meta.dir, '..', 'src', 'hook', file), 'utf8');
       const specs = [...text.matchAll(/^\s*import\s[^'"]*['"]([^'"]+)['"]/gm), ...text.matchAll(/\b(?:import|require)\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1]!);
       for (const spec of specs) expect(allowed.has(spec), `${file} imports ${spec}`).toBe(true);

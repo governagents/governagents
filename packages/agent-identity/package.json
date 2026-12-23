@@ -11,7 +11,8 @@
     ".": "./src/index.ts",
     "./token-family": "./src/token-family.ts",
     "./env-names": "./src/env-names.ts",
-    "./env-names/apply": "./src/env-names-apply.ts"
+    "./env-names/apply": "./src/env-names-apply.ts",
+    "./header-names": "./src/header-names.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

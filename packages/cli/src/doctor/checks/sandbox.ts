@@ -18,8 +18,8 @@ export const sandbox: DoctorCheck = {
       if (!(await ctx.detect(runtime)).installed) continue;
       const label = SCAN_RUNTIME_TABLE.find((e) => e.runtime === runtime)?.label ?? runtime;
       const r = readSandbox(ctx, runtime);
-      if (r.state === 'cannot-start') out.push({ status: 'warn', runtime, ...(r.file ? { path: r.file } : {}), message: `${label}: its sandbox is ${r.why}, so it does not protect anything`, fix: 'install what is missing (https://governagents.io/docs/cli/sandbox), or turn it off: governagents sandbox off' });
-      else said.push(`${label} ${r.state === 'on' ? 'on' : r.state === 'off' ? 'off' : 'not known'}`);
+      if (r.state === 'cannot-start') out.push({ status: 'warn', runtime, ...(r.file ? { path: r.file } : {}), message: `${label}: its sandbox is ${r.why}, so it does not protect anything`, fix: 'install what is missing (https://governagents.io/docs/cli/sandbox#linux), or turn it off: governagents sandbox off' });
+      else said.push(`${label} ${r.state === 'on' ? 'on' : r.state === 'off' ? 'off' : r.state === 'openshell' ? 'inside OpenShell' : 'not known'}`);
     }
     if (said.length) out.push({ status: 'ok', message: `sandbox for commands: ${said.join(', ')} (governagents sandbox shows and sets it)` });
     return out;

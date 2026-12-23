@@ -278,10 +278,10 @@ describe('guardedFetch', () => {
 
   it('refuses before connecting: the transport never sees an internal destination', async () => {
     const { transport, calls } = stubTransport();
-    expect(await guardedFetch('https://inside.example.com/', {}, { resolve, transport })).toEqual({ ok: false, reason: 'destination-private' });
-    expect(await guardedFetch('https://169.254.169.254/latest/meta-data/', {}, { transport })).toEqual({ ok: false, reason: 'destination-metadata' });
-    expect(await guardedFetch('http://siem.example.com/', {}, { resolve, transport })).toEqual({ ok: false, reason: 'destination-scheme' });
-    expect(await guardedFetch('not a url', {}, { transport })).toEqual({ ok: false, reason: 'destination-scheme' });
+    expect(await guardedFetch('https://inside.example.com/', {}, { resolve, transport })).toEqual({ ok: false, reason: 'destination-private', sent: false });
+    expect(await guardedFetch('https://169.254.169.254/latest/meta-data/', {}, { transport })).toEqual({ ok: false, reason: 'destination-metadata', sent: false });
+    expect(await guardedFetch('http://siem.example.com/', {}, { resolve, transport })).toEqual({ ok: false, reason: 'destination-scheme', sent: false });
+    expect(await guardedFetch('not a url', {}, { transport })).toEqual({ ok: false, reason: 'destination-scheme', sent: false });
     expect(calls).toEqual([]);
     const http = await guardedFetch('http://siem.example.com/', {}, { resolve, transport, allowHttp: true });
     expect(http).toMatchObject({ ok: true });
@@ -326,7 +326,7 @@ describe('guardedFetch', () => {
     const all = stubTransport();
     const refuseAll = async (req: TransportRequest) => { all.calls.push(req); throw Object.assign(new Error('connect ECONNREFUSED 10.0.0.9 MARKER'), { code: 'ECONNREFUSED' }); };
     const none = await guardedFetch('https://dual.example.com/', {}, { resolve: v6first, transport: refuseAll });
-    expect(none).toEqual({ ok: false, reason: 'unreachable' });
+    expect(none).toEqual({ ok: false, reason: 'unreachable', sent: false });
     expect(JSON.stringify(none)).not.toContain('MARKER');
     expect(all.calls.map((c) => c.address)).toEqual([PUBLIC_V6, PUBLIC_V4]);
   });
@@ -452,7 +452,7 @@ describe('guardedFetch', () => {
     const secret = 'connect ECONNREFUSED 10.9.8.7:8088 (splunk-hec.corp.internal) MARKER';
     for (const thrown of [new Error(secret), Object.assign(new Error(secret), { code: 'ECONNREFUSED' }), secret, { message: secret }]) {
       const r = await guardedFetch('https://siem.example.com/', {}, { resolve, transport: async () => { throw thrown; } });
-      expect(r).toEqual({ ok: false, reason: 'unreachable' });
+      expect(r).toMatchObject({ ok: false, reason: 'unreachable' });
       expect(JSON.stringify(r)).not.toContain('MARKER');
       expect(JSON.stringify(r)).not.toContain('10.9.8.7');
     }
@@ -462,8 +462,8 @@ describe('guardedFetch', () => {
 
   it('maps TLS and timeout failures to their fixed reasons', async () => {
     expect(await guardedFetch('https://siem.example.com/', {}, { resolve, transport: async () => { throw new TransportError('tls-error'); } })).toEqual({ ok: false, reason: 'tls-error' });
-    expect(await guardedFetch('https://siem.example.com/', {}, { resolve, transport: async () => { throw Object.assign(new Error('Hostname/IP does not match certificate altnames: inside.corp'), { code: 'ERR_TLS_CERT_ALTNAME_INVALID' }); } })).toEqual({ ok: false, reason: 'tls-error' });
-    expect(await guardedFetch('https://siem.example.com/', {}, { resolve, transport: async () => { throw Object.assign(new Error('self signed'), { code: 'DEPTH_ZERO_SELF_SIGNED_CERT' }); } })).toEqual({ ok: false, reason: 'tls-error' });
+    expect(await guardedFetch('https://siem.example.com/', {}, { resolve, transport: async () => { throw Object.assign(new Error('Hostname/IP does not match certificate altnames: inside.corp'), { code: 'ERR_TLS_CERT_ALTNAME_INVALID' }); } })).toEqual({ ok: false, reason: 'tls-error', sent: false });
+    expect(await guardedFetch('https://siem.example.com/', {}, { resolve, transport: async () => { throw Object.assign(new Error('self signed'), { code: 'DEPTH_ZERO_SELF_SIGNED_CERT' }); } })).toEqual({ ok: false, reason: 'tls-error', sent: false });
     expect(await guardedFetch('https://siem.example.com/', {}, { resolve, transport: async () => { throw Object.assign(new Error('x'), { code: 'ETIMEDOUT' }); } })).toEqual({ ok: false, reason: 'timeout' });
     // a transport that never answers is cut off by the deadline
     const started = Date.now();
@@ -472,13 +472,23 @@ describe('guardedFetch', () => {
     // the deadline covers name resolution too
     const slow: Resolver = () => new Promise((r) => setTimeout(() => r([{ address: PUBLIC_V4, family: 4 }]), 200));
     expect(await guardedFetch('https://siem.example.com/', {}, { resolve: slow, transport: stubTransport().transport, timeoutMs: 40 })).toMatchObject({ ok: false });
-    expect(await guardedFetch('https://siem.example.com/', {}, { resolve, transport: stubTransport().transport, timeoutMs: 0 })).toEqual({ ok: false, reason: 'timeout' });
+    expect(await guardedFetch('https://siem.example.com/', {}, { resolve, transport: stubTransport().transport, timeoutMs: 0 })).toEqual({ ok: false, reason: 'timeout', sent: false });
+  });
+
+  it('says a request was not sent only when that is certain', async () => {
+    const failing = (code: string) => guardedFetch('https://siem.example.com/', { method: 'POST', body: '{}' }, { resolve, transport: async () => { throw Object.assign(new Error('x'), { code }); } });
+    for (const code of ['ECONNREFUSED', 'EHOSTUNREACH', 'CERT_HAS_EXPIRED']) expect(await failing(code)).toMatchObject({ ok: false, sent: false });
+    // A reset, a time limit or a broken TLS record can come after the request was written.
+    for (const code of ['ECONNRESET', 'ETIMEDOUT', 'EPROTO', 'ERR_SSL_BAD_RECORD_MAC', 'EPIPE']) expect(await failing(code)).not.toHaveProperty('sent');
+    // A redirect is an answer: the request that got it was sent, even when the next hop is refused.
+    const moved = stubTransport([{ status: 302, headers: { location: 'https://inside.example.com/' } }]);
+    expect(await guardedFetch('https://siem.example.com/', { method: 'POST', body: '{}' }, { resolve, transport: moved.transport })).toEqual({ ok: false, reason: 'destination-private' });
   });
 
   it('a body that cannot be serialized is unreachable, not a thrown error', async () => {
     const stream = new ReadableStream({ pull() { throw new Error('MARKER stream failed'); } });
     const r = await guardedFetch('https://siem.example.com/', { method: 'POST', body: stream }, { resolve, transport: stubTransport().transport });
-    expect(r).toEqual({ ok: false, reason: 'unreachable' });
+    expect(r).toEqual({ ok: false, reason: 'unreachable', sent: false });
   });
 
   it('every reason it can return is one of the fixed strings', () => {

@@ -37,7 +37,7 @@ describe('classifySql', () => {
   it('detects TRUNCATE, with or without TABLE and CASCADE', () => {
     expect(sql('TRUNCATE orders CASCADE')).toEqual(['db.truncate']);
     expect(sql('truncate table orders, items restart identity cascade')).toEqual(['db.truncate']);
-    expect(sql('GRANT TRUNCATE ON orders TO app')).toEqual([]);
+    expect(sql('GRANT TRUNCATE ON orders TO app')).toEqual(['access.change']);
   });
 
   it('detects DELETE and UPDATE without WHERE, and with a tautological WHERE', () => {
@@ -70,7 +70,7 @@ describe('classifySql', () => {
     expect(sql('CREATE TABLE a (id int REFERENCES b ON DELETE CASCADE ON UPDATE CASCADE)')).toEqual([]);
     expect(sql('INSERT INTO t (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET n = t.n + 1')).toEqual([]);
     expect(sql('SELECT * FROM t FOR UPDATE')).toEqual([]);
-    expect(sql('GRANT SELECT, DELETE, UPDATE ON t TO app')).toEqual([]);
+    expect(sql('GRANT SELECT, DELETE, UPDATE ON t TO app')).toEqual(['access.change']);
     expect(sql('CREATE TRIGGER x BEFORE DELETE ON t FOR EACH ROW EXECUTE FUNCTION f()')).toEqual([]);
     expect(sql('SELECT "drop", `delete` FROM t')).toEqual([]);
     expect(sql("SELECT $q$ DROP TABLE x $q$")).toEqual([]);
@@ -195,9 +195,9 @@ describe('database CLIs', () => {
     expect(ids("bash -c \"echo 'drop table t' | psql\"")).toEqual(['db.drop']);
   });
 
-  it('marks payloads it cannot read, and raises nothing for them', () => {
+  it('marks payloads it cannot read, with a label that has no tier', () => {
     const f = db('psql -f wipe.sql').findings[0]!;
-    expect(f).toMatchObject({ tool: 'psql', dialect: 'sql', unread: true, riskIds: [] });
+    expect(f).toMatchObject({ tool: 'psql', dialect: 'sql', unread: true, riskIds: ['db.run-file'] });
     expect(db('psql app < wipe.sql').findings[0]!.unread).toBe(true);
     expect(db('cat wipe.sql | psql').findings[0]!.unread).toBe(true);
     expect(db('mongosh app cleanup.js').findings[0]!.unread).toBe(true);

@@ -44,6 +44,13 @@ export const ECD_BODY_FIELD = 'ecd' as const;
 
 /** The part that binds a Terraform plan file (plain `sha256:`, not keyed); `TERRAFORM_PLAN_PART` in `@governagents/tenant` names the same part. */
 export const ECD_TERRAFORM_PLAN_PART = 'terraform.planFile';
+/** The files a command acts on (`psql -f x.sql`, `kubectl apply -f k8s/`). */
+export const ECD_FILES_PART = 'files';
+/**
+ * The same, for a command that also runs something else (`npm run build && wrangler deploy`): its other steps may write
+ * those files, so the part binds an approval up to the run and is not compared after it.
+ */
+export const ECD_STEP_FILES_PART = 'files.steps';
 
 export interface ExecutionContextDigest {
   v: typeof ECD_VERSION;
@@ -155,4 +162,9 @@ export function parseExecutionContextDigest(v: unknown): ExecutionContextDigest 
 export function changedEcdParts(before: Readonly<Record<string, string>>, after: Readonly<Record<string, string>>): string[] {
   const names = new Set([...Object.keys(before), ...Object.keys(after)]);
   return [...names].filter((n) => before[n] !== after[n]).sort();
+}
+
+/** `changedEcdParts` for a digest taken after the run: without the files the command's own steps may have written. */
+export function driftedEcdParts(approved: Readonly<Record<string, string>>, afterRun: Readonly<Record<string, string>>): string[] {
+  return changedEcdParts(approved, afterRun).filter((n) => n !== ECD_STEP_FILES_PART);
 }

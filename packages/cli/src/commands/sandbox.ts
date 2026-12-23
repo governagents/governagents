@@ -12,7 +12,7 @@ import { AGENT_SANDBOX_MEASURED, AGENT_SANDBOX_RUNTIMES, type AgentSandboxRuntim
 import { createDoctorContext, type DoctorContext, type DoctorOptions } from '../doctor/context';
 import { terminalPrompt } from '../init/prompt';
 import { applySandbox, macTempDir, planSandbox, prepareCaches, readSandboxRecord, removeSandbox, sandboxFile, type SandboxChoices, type SandboxPlan } from '../sandbox/apply';
-import { readSandbox, type AgentSandboxState, type SandboxReading } from '../sandbox/state';
+import { APPARMOR_PROFILE, readSandbox, type AgentSandboxState, type SandboxReading } from '../sandbox/state';
 import { detectScanRuntime, SCAN_RUNTIMES, scanRuntimeEntry, type ScanRuntime } from '../scan/runtimes';
 import type { WriterEnv } from '../writers/types';
 
@@ -28,7 +28,7 @@ export interface SandboxDeps {
 }
 
 const COMMAND = 'governagents sandbox';
-export const SANDBOX_STATE_WORDS: Readonly<Record<AgentSandboxState, string>> = Object.freeze({ on: 'on', off: 'off', 'cannot-start': 'cannot start', unknown: 'not known' });
+export const SANDBOX_STATE_WORDS: Readonly<Record<AgentSandboxState, string>> = Object.freeze({ on: 'on', off: 'off', 'cannot-start': 'cannot start', unknown: 'not known', openshell: 'OpenShell' });
 const nameOf = (runtime: ScanRuntime): string => scanRuntimeEntry(runtime).label;
 const HOST = /^(?:\*\.)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
@@ -77,8 +77,22 @@ function show(args: Args, ctx: DoctorContext, env: WriterEnv, deps: SandboxDeps)
   if (args.json) { deps.write(JSON.stringify({ tools: rows })); return 0; }
   if (rows.length === 0) { deps.write('No coding tool was found on this computer.'); return 0; }
   for (const r of rows) deps.write(`${nameOf(r.runtime)}: ${line(r)}${r.ours ? ', with the settings from this command' : ''}`);
-  if (rows.some((r) => r.state !== 'on' && (AGENT_SANDBOX_RUNTIMES as readonly string[]).includes(r.runtime)) && ctx.platform.os !== 'win32') deps.write(`Turn it on with: ${COMMAND} on`);
+  for (const f of startFixes(rows)) deps.write(f);
+  const canTurnOn = rows.some((r) => (AGENT_SANDBOX_RUNTIMES as readonly string[]).includes(r.runtime) && (r.state === 'off' || (r.state === 'unknown' && !r.ours)));
+  if (canTurnOn && ctx.platform.os !== 'win32') deps.write(`Turn it on with: ${COMMAND} on`);
   return 0;
+}
+/** Debian and Ubuntu package names for the programs a sandbox needs. */
+const PACKAGE_OF: Readonly<Record<string, string>> = Object.freeze({ bwrap: 'bubblewrap', socat: 'socat', slirp4netns: 'slirp4netns' });
+
+/** How to let the sandboxes that cannot start do so: once for every tool. */
+export function startFixes(readings: readonly SandboxReading[]): string[] {
+  const missing = [...new Set(readings.flatMap((r) => (r.state === 'cannot-start' ? r.missing ?? [] : [])))];
+  const packages = missing.filter((m) => m !== APPARMOR_PROFILE).map((m) => PACKAGE_OF[m] ?? m);
+  const out: string[] = [];
+  if (packages.length) out.push(`To let it start, install what is missing. On Debian or Ubuntu: sudo apt-get install ${packages.join(' ')}`);
+  if (missing.includes(APPARMOR_PROFILE)) out.push('Ubuntu\'s AppArmor stops bubblewrap until it has a profile. The steps: https://governagents.io/docs/cli/sandbox#linux');
+  return out;
 }
 const line = (r: SandboxReading): string => (r.why === 'turned on' || r.why === 'not turned on' ? SANDBOX_STATE_WORDS[r.state] : `${SANDBOX_STATE_WORDS[r.state]} (${r.why})`);
 
@@ -100,6 +114,7 @@ async function on(args: Args, ctx: DoctorContext, env: WriterEnv, deps: SandboxD
   const choices: SandboxChoices = { hosts: [...new Set([...before.hosts, ...args.hosts])], keepLogins: before.keepLogins || args.keepLogins, certificateChecks: before.certificateChecks || args.certificateChecks };
   const tempDir = macTempDir(env);
   const plans: SandboxPlan[] = [];
+  const after: SandboxReading[] = [];
   let failed = 0;
   const planAll = () => {
     plans.length = 0; failed = 0;
@@ -130,6 +145,7 @@ async function on(args: Args, ctx: DoctorContext, env: WriterEnv, deps: SandboxD
     for (const p of plans) {
       try { await applySandbox(env, p, choices); } catch (e) { failed += 1; deps.warn(`${nameOf(p.runtime)}: not written. ${e instanceof Error ? e.message : String(e)}`); continue; }
       const r = readSandbox(ctx, p.runtime);
+      after.push(r);
       done.push({ runtime: p.runtime, file: p.file, state: r.state, kept: p.kept, notes: notes(p.runtime, choices, ctx.platform.os) });
       say(`${nameOf(p.runtime)}: ${p.runtime === 'cursor' ? 'settings written' : line(r)}`);
       for (const k of p.kept) say(`  Your own setting is kept: ${k}`);
@@ -137,7 +153,7 @@ async function on(args: Args, ctx: DoctorContext, env: WriterEnv, deps: SandboxD
     }
   }
   if (args.json) deps.write(JSON.stringify({ written: done }));
-  else if (done.length) say('Start a new session in each tool to use it.');
+  else if (done.length) { for (const f of startFixes(after)) say(f); say('Start a new session in each tool to use it.'); }
   return failed ? 1 : 0;
 }
 

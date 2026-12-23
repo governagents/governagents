@@ -20,6 +20,7 @@
   "./wait",
   "./wire-payload",
   "@governagents/connectors/hooks",
+  "@governagents/policy/outcome-unknown",
   "node:fs",
   "node:path"
 ]

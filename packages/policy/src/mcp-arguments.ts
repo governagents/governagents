@@ -14,8 +14,10 @@
  * Pure: no database, no I/O, no Cedar. `@swayantra/mcp-gateway` re-exports
  * every name here from its `classification.ts`.
  */
-import { assignTiers, classifyFileTargets, classifySql, FILE_PATH_FIELDS, FILE_PATHS_FIELDS, isInternalHost, isMetadataHost, outputSignals, urlHost, type FileTarget, type PathContext } from './commands';
+import { HARM_LABELS, assignTiers, classifyCommand, classifyFileTargets, classifySql, FILE_PATH_FIELDS, FILE_PATHS_FIELDS, isInternalHost, isMetadataHost, outputSignals, urlHost, type FileTarget, type PathContext } from './commands';
 import { emptyClassifierOutput, type ClassifierOutput } from './contract';
+import { toolHarms } from './commands/catalog-harms';
+import { readScreenAction, screenHarms, type ScreenPage } from './commands/screen-actions';
 import { classifyHttpRequest } from './verbs';
 
 /** Keys whose string is SQL whatever the tool. */
@@ -50,6 +52,8 @@ export interface McpArgumentsInput {
   server: string;
   tool: string;
   args: Readonly<Record<string, unknown>>;
+  /** For a tool that works a screen: the page it is on and the page's own words for the element, when the caller knows them. */
+  page?: ScreenPage | null;
 }
 
 /** SQL statements that change data or the database (`classifySql`'s verbs). */
@@ -206,9 +210,39 @@ export function analyseMcpArguments(call: McpArgumentsInput, ctx: PathContext = 
     riskIds.add('agent.delegate');
     writes = true;
   }
+  // What the tool does by its name (`create_payment_intent`, `add_collaborator`): labels with no tier.
+  for (const f of toolHarms(call.server, call.tool, call.args ?? {})) riskIds.add(f.riskId);
+  const screen = readScreenAction(call.server, call.tool, call.args ?? {});
+  if (screen) for (const f of screenHarms(screen, call.page ?? undefined)) riskIds.add(f.riskId);
+  for (const id of commandTextHarms(call.args ?? {})) riskIds.add(id);
   out.command.riskIds = [...riskIds].sort();
   assignTiers(out, { ...outputSignals(out), ...(cloudMetadata ? { cloudMetadata: true } : {}) });
   return { output: out, writes };
+}
+
+/** Keys whose string is a whole command, for tools that run one (`call_aws`, `execute_command`). */
+const COMMAND_KEYS = ['command', 'cmd', 'cli_command', 'shell_command', 'script'] as const;
+
+/**
+ * A tool that takes a whole command as text does what the command does. The command's harm labels are kept as they are;
+ * a risk the shell would ask about or stop becomes `api.unstated-harm`, a label with no tier, so a tool call that runs
+ * today still runs and the record says what was in it.
+ */
+function commandTextHarms(args: Readonly<Record<string, unknown>>): string[] {
+  const out = new Set<string>();
+  for (const key of COMMAND_KEYS) {
+    const text = args[key];
+    if (typeof text !== 'string' || !text.trim() || text.length > 16_384) continue;
+    try {
+      const { command, file } = classifyCommand(text);
+      for (const id of command.riskIds) if ((HARM_LABELS as readonly string[]).includes(id)) out.add(id);
+      const named = [...command.approveRiskIds, ...command.criticalRiskIds, ...file.approveRiskIds, ...file.criticalRiskIds].filter((id) => id !== 'shell.opaque' && id !== 'shell.interactive');
+      if (named.length) out.add('api.unstated-harm');
+    } catch {
+      /* a command the reader cannot take adds nothing; the call is judged by its name and its other arguments */
+    }
+  }
+  return [...out];
 }
 
 function delegates(call: McpArgumentsInput): boolean {

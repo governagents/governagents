@@ -70,7 +70,9 @@
  *                 allow: nothing, exit 0 (a bare allow is invalid output), except
  *                 an input rewrite where `capabilities.json`
  *                 records `inputRewrite.<surface>.updatedInput` as `blocks`:
- *                 then only `permissionDecision: "allow"` with `updatedInput`.
+ *                 then only `permissionDecision: "allow"` with `updatedInput`;
+ *                 or `decision.additionalContext` alone, a note for the model
+ *                 that decides nothing.
  *   PermissionRequest  deny, `wait` and ask: `decision.behavior: "deny"` with
  *                 the reason as `message`, exit 0 (the hooks page documents the
  *                 decision object for this event, not exit 2), the reason on
@@ -249,15 +251,15 @@ const eventNameRule = (name: string): OutputRule => ({ type: 'enum', values: [na
 
 /**
  * The keys this adapter may print, per event: a subset of what the Codex hooks page documents for each
- * (read 2026-10-16). `systemMessage`, `additionalContext`, the legacy `decision: "block"` PreToolUse form
- * and the parsed-but-unsupported keys (`ask`, `approve`, `continue`, `stopReason`, `suppressOutput`) are
+ * (read 2026-10-16; `additionalContext` 2026-12-22, printed on PreToolUse and PostToolUse for a note to the
+ * model on an allow). `systemMessage`, the legacy `decision: "block"` PreToolUse form and the parsed-but-unsupported keys (`ask`, `approve`, `continue`, `stopReason`, `suppressOutput`) are
  * left out on purpose, so a test that validates against this set also proves nothing else is printed. An
  * event that is not listed gets no stdout at all.
  */
 export const CODEX_OUTPUT_KEYS: Readonly<Record<string, EventOutputKeys>> = Object.freeze({
   PreToolUse: {
     top: {},
-    specific: { hookEventName: eventNameRule('PreToolUse'), permissionDecision: { type: 'enum', values: ['allow', 'deny'] }, permissionDecisionReason: reasonRule, updatedInput: { type: 'object' } },
+    specific: { hookEventName: eventNameRule('PreToolUse'), permissionDecision: { type: 'enum', values: ['allow', 'deny'] }, permissionDecisionReason: reasonRule, updatedInput: { type: 'object' }, additionalContext: reasonRule },
   },
   PermissionRequest: {
     top: {},
@@ -265,7 +267,7 @@ export const CODEX_OUTPUT_KEYS: Readonly<Record<string, EventOutputKeys>> = Obje
   },
   PostToolUse: {
     top: { decision: { type: 'enum', values: ['block'] }, reason: reasonRule },
-    specific: { hookEventName: eventNameRule('PostToolUse'), updatedMCPToolOutput: { type: 'any' } },
+    specific: { hookEventName: eventNameRule('PostToolUse'), updatedMCPToolOutput: { type: 'any' }, additionalContext: reasonRule },
   },
   UserPromptSubmit: {
     top: { decision: { type: 'enum', values: ['block'] }, reason: reasonRule },
@@ -311,6 +313,9 @@ const OUTPUT_REWRITE_DROPPED = 'Govern Agents: the tool-output rewrite is not ve
 const print = (json: unknown, stderr: string, exitCode: 0 | 2): HookOutput => ({ stdout: json === undefined ? '' : JSON.stringify(json), stderr, exitCode });
 const nothing = (stderr = ''): HookOutput => ({ stdout: '', stderr, exitCode: 0 });
 
+/** The note for the model on an allow: `additionalContext`, which Codex documents as "without blocking", so it is printed without a verdict. */
+const noteFor = (d: HookDecisionV2): { additionalContext?: string } => (d.outcome === 'allow' && typeof d.additionalContext === 'string' && d.additionalContext.trim() !== '' ? { additionalContext: d.additionalContext } : {});
+
 /** The deny for an event (see the table above). Without an event, or for another runtime's event, it is the PreToolUse recipe. */
 function denyFor(event: HookEventV2 | undefined, why: string): HookOutput {
   if (!event || event.runtime !== 'codex' || event.eventName === 'PreToolUse') return denyRecipe('codex', why);
@@ -340,16 +345,19 @@ export function createCodexHooks(opts: CodexAdapterOptions = {}): HookAdapterV2 
 
   const preToolUse = (d: HookDecisionV2, event: HookEventV2): HookOutput => {
     if (isDeny(d)) return denyFor(event, why(d));
-    if (!isPlainObject(d.updatedInput)) return nothing();
-    if (!rewriteWorks(caps(), 'input', rewriteSurfaceFor(event.family), 'updatedInput')) return nothing(INPUT_REWRITE_DROPPED);
-    return print({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'allow', updatedInput: d.updatedInput } }, '', 0);
+    const rewrite = isPlainObject(d.updatedInput) && rewriteWorks(caps(), 'input', rewriteSurfaceFor(event.family), 'updatedInput');
+    // The note never travels with a rewrite: a Codex that refused the extra key would run the call without the rewrite.
+    const extra = rewrite ? { permissionDecision: 'allow', updatedInput: d.updatedInput } : noteFor(d);
+    const stderr = isPlainObject(d.updatedInput) && !rewrite ? INPUT_REWRITE_DROPPED : '';
+    return Object.keys(extra).length ? print({ hookSpecificOutput: { hookEventName: 'PreToolUse', ...extra } }, stderr, 0) : nothing(stderr);
   };
 
   const postToolUse = (d: HookDecisionV2, event: HookEventV2): HookOutput => {
     if (isDeny(d)) return denyFor(event, why(d));
-    if (d.updatedOutput === undefined) return nothing();
-    if (event.family !== 'mcp' || !rewriteWorks(caps(), 'output', 'mcp', 'updatedMCPToolOutput')) return nothing(OUTPUT_REWRITE_DROPPED);
-    return print({ hookSpecificOutput: { hookEventName: 'PostToolUse', updatedMCPToolOutput: d.updatedOutput } }, '', 0);
+    const rewrite = d.updatedOutput !== undefined && event.family === 'mcp' && rewriteWorks(caps(), 'output', 'mcp', 'updatedMCPToolOutput');
+    const extra = { ...(rewrite ? { updatedMCPToolOutput: d.updatedOutput } : {}), ...noteFor(d) };
+    const stderr = d.updatedOutput !== undefined && !rewrite ? OUTPUT_REWRITE_DROPPED : '';
+    return Object.keys(extra).length ? print({ hookSpecificOutput: { hookEventName: 'PostToolUse', ...extra } }, stderr, 0) : nothing(stderr);
   };
 
   return {

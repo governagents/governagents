@@ -24,9 +24,13 @@ export const AGENT_SANDBOX_SOURCES: Readonly<Record<AgentSandboxRuntime, readonl
   'copilot-cli': Object.freeze(['https://docs.github.com/en/copilot/how-tos/cloud-and-local-sandboxes/configuring-local-sandbox-settings', 'https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference']),
 });
 
-/** How a tool's sandbox stands on a computer: `cannot-start` is turned on, with something it needs missing. */
-export const AGENT_SANDBOX_STATES = ['on', 'off', 'cannot-start', 'unknown'] as const;
+/** How a tool's sandbox stands on a computer: `cannot-start` is turned on, with something it needs missing; `openshell`
+ * is the whole tool running inside OpenShell, whatever its own sandbox says (`docs/dev/openshell.md`). */
+export const AGENT_SANDBOX_STATES = ['on', 'off', 'cannot-start', 'unknown', 'openshell'] as const;
 export type AgentSandboxState = (typeof AGENT_SANDBOX_STATES)[number];
+
+/** What OpenShell leaves where a program inside can see it (looked at in 0.1.12; its documentation promises none of it). */
+export const OPENSHELL_SIGNS = Object.freeze({ folder: '/.openshell', firstProgram: '/.openshell/' });
 
 /** Where ordinary development work goes: the public package registries and GitHub. */
 export const SANDBOX_HOSTS: readonly string[] = Object.freeze(['registry.npmjs.org', 'pypi.org', 'files.pythonhosted.org', 'proxy.golang.org', 'sum.golang.org', 'index.crates.io', 'static.crates.io', 'github.com', 'api.github.com', 'codeload.github.com', 'objects.githubusercontent.com']);

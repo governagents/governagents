@@ -64,6 +64,11 @@ export interface WriterEnv {
    * the plain command; absent keeps what the hook file already has.
    */
   runInfo?: boolean;
+  /**
+   * `governagents init --check-claims`: also run `governagents claims` when the agent has finished a message (POSIX user
+   * installs of Claude Code, ChatGPT (Codex) and Grok Build (Cursor)). `false` takes it out; absent keeps what is there.
+   */
+  checkClaims?: boolean;
   /** Test seam: the running binary's realpath, as `realpath(process.execPath)` of a compiled build would give it. */
   execPath?: string;
   /** The release keys an npm package's manifest is checked with before its binary is copied (default: the compiled-in keys). */

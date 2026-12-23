@@ -6,12 +6,12 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
-import { sandbox } from '../src/commands/sandbox';
+import { sandbox, startFixes } from '../src/commands/sandbox';
 import { uninstallMain } from '../src/commands/uninstall';
 import { createDoctorContext, type DoctorOptions } from '../src/doctor/context';
 import { sandbox as sandboxCheck } from '../src/doctor/checks/sandbox';
 import { PLATFORM_TABLES, WINDOWS_TABLE } from '../src/platform/index';
-import { readSandbox } from '../src/sandbox/state';
+import { APPARMOR_PROFILE, readSandbox, type SandboxReading } from '../src/sandbox/state';
 import type { ScanRuntime } from '../src/scan/runtimes';
 import { parseToml } from '../src/writers/toml-edit';
 
@@ -189,6 +189,25 @@ describe.skipIf(process.platform === 'win32')('the state of each sandbox', () =>
     expect(JSON.parse((await c.run(['--json'], { installed: ['codex'] })).out)).toEqual({ tools: [expect.objectContaining({ runtime: 'codex', state: 'off', ours: false })] });
   });
 
+  it('says when the whole tool runs inside OpenShell, and only then', async () => {
+    const c = computer('linux', { OPENSHELL_SANDBOX: '1' });
+    expect(c.state('claude-code')).toBe('off');
+    mkdirSync(path.join(c.system, '.openshell'));
+    for (const r of ['claude-code', 'codex', 'cursor', 'copilot-cli'] as const) expect(c.state(r)).toBe('openshell');
+    const shown = await c.run([], { installed: ['claude-code'] });
+    expect(shown.out).toBe('Claude Code: OpenShell (the whole tool runs inside it)');
+    // Without the variable (a hook gets none), the first program says it; the folder alone does not.
+    const d = computer('linux');
+    mkdirSync(path.join(d.system, '.openshell'));
+    expect(d.state('claude-code')).toBe('off');
+    mkdirSync(path.join(d.system, 'proc/1'), { recursive: true });
+    writeFileSync(path.join(d.system, 'proc/1/cmdline'), '/.openshell/runtime/openshell-sandbox\0--bootstrap\0');
+    expect(d.state('claude-code')).toBe('openshell');
+    const mac = computer('darwin', { OPENSHELL_SANDBOX: '1' });
+    mkdirSync(path.join(mac.system, '.openshell'));
+    expect(mac.state('claude-code')).toBe('off');
+  });
+
   it('says when one that is turned on cannot start', async () => {
     const c = computer('linux');
     c.put(FILES['claude-code'], '{"sandbox":{"enabled":true}}');
@@ -199,6 +218,34 @@ describe.skipIf(process.platform === 'win32')('the state of each sandbox', () =>
     writeFileSync(path.join(c.system, 'proc/sys/kernel/apparmor_restrict_unprivileged_userns'), '1\n');
     expect(c.state('claude-code')).toBe('cannot-start');
     expect(await sandboxCheck.run(createDoctorContext(c.doctor))).toContainEqual(expect.objectContaining({ status: 'warn', runtime: 'claude-code', message: expect.stringContaining('AppArmor') }));
+  });
+
+  it('says how to let one start, and asks to turn on only a tool that is off', async () => {
+    const c = computer('linux');
+    c.put(FILES['claude-code'], '{"sandbox":{"enabled":true}}');
+    c.program('bwrap');
+    const missingSocat = await c.run([], { installed: ['claude-code'] });
+    expect(missingSocat.out).toContain('sudo apt-get install socat');
+    expect(missingSocat.out).not.toContain('Turn it on with');
+    c.program('socat');
+    mkdirSync(path.join(c.system, 'proc/sys/kernel'), { recursive: true });
+    writeFileSync(path.join(c.system, 'proc/sys/kernel/apparmor_restrict_unprivileged_userns'), '1\n');
+    const apparmor = await c.run([], { installed: ['claude-code'] });
+    expect(apparmor.out).toContain('https://governagents.io/docs/cli/sandbox#linux');
+    expect(apparmor.out).not.toContain('apt-get');
+    mkdirSync(path.join(c.system, 'etc/apparmor.d'), { recursive: true });
+    writeFileSync(path.join(c.system, 'etc/apparmor.d/bwrap'), 'profile bwrap {}\n');
+    expect((await c.run([], { installed: ['claude-code'] })).out).toBe('Claude Code: on');
+    expect((await c.run([], { installed: ['claude-code', 'codex'] })).out).not.toContain('Turn it on with');
+  });
+
+  it('names each missing package once, with its Debian name', () => {
+    const r = (missing: string[]): SandboxReading => ({ state: 'cannot-start', why: 'x', file: null, missing });
+    expect(startFixes([r(['bwrap', 'socat']), r(['bwrap', 'slirp4netns', APPARMOR_PROFILE])])).toEqual([
+      'To let it start, install what is missing. On Debian or Ubuntu: sudo apt-get install bubblewrap socat slirp4netns',
+      expect.stringContaining('#linux'),
+    ]);
+    expect(startFixes([{ state: 'on', why: 'turned on', file: null }])).toEqual([]);
   });
 
   it('follows the company\'s setting before the person\'s', () => {

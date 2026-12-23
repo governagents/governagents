@@ -71,8 +71,10 @@
  *                 (the tool already ran; it is what the model sees next).
  *                 allow and ask: nothing, or `updated_mcp_tool_output` from
  *                 `decision.updatedOutput` for an MCP tool where the record
- *                 observed it working (`outputRewrite.mcp.updated_mcp_tool_output`).
- *   postToolUseFailure  deny and `wait`: `additional_context`; else nothing.
+ *                 observed it working (`outputRewrite.mcp.updated_mcp_tool_output`),
+ *                 and `additional_context` from an allow's `decision.additionalContext`.
+ *   postToolUseFailure  deny and `wait`: `additional_context`; else nothing,
+ *                 or that same note.
  *   sessionStart  allow and ask: nothing, or `additional_context` from
  *                 `decision.additionalContext`. deny and `wait`: nothing on
  *                 stdout, the reason on stderr, exit 0 (Cursor does not
@@ -384,12 +386,16 @@ export function createCursorHooksV2(opts: CursorAdapterOptions = {}): HookAdapte
     return print({ permission: 'allow' }, '', 0);
   };
 
+  /** A note for the model after the tool ran. Before it runs Cursor documents no such key on an allow, so nothing is printed there. */
+  const noteFor = (d: HookDecisionV2): { additional_context?: string } => (d.outcome === 'allow' && typeof d.additionalContext === 'string' && d.additionalContext.trim() !== '' ? { additional_context: d.additionalContext } : {});
+
   const postToolUse = (d: HookDecisionV2, event: HookEventV2): HookOutput => {
     if (blocking(d.outcome)) return denyFor(event, reasonOrFallback(d.reason, DENY_FALLBACK));
-    if (d.updatedOutput === undefined) return nothing();
     // `updated_mcp_tool_output` is an object, for MCP tools only (the hooks reference).
     const works = event.family === 'mcp' && isPlainObject(d.updatedOutput) && rewriteWorks(capsFor(event), 'output', 'mcp', 'updated_mcp_tool_output');
-    return works ? print({ updated_mcp_tool_output: d.updatedOutput }, '', 0) : nothing(OUTPUT_REWRITE_DROPPED);
+    const extra = { ...(works ? { updated_mcp_tool_output: d.updatedOutput } : {}), ...noteFor(d) };
+    const stderr = d.updatedOutput !== undefined && !works ? OUTPUT_REWRITE_DROPPED : '';
+    return Object.keys(extra).length ? print(extra, stderr, 0) : nothing(stderr);
   };
 
   return {
@@ -420,7 +426,8 @@ export function createCursorHooksV2(opts: CursorAdapterOptions = {}): HookAdapte
         case 'postToolUse':
           return postToolUse(d, event);
         case 'postToolUseFailure':
-          return blocking(d.outcome) ? deny() : nothing();
+          if (blocking(d.outcome)) return deny();
+          return noteFor(d).additional_context ? print(noteFor(d), '', 0) : nothing();
         case 'sessionStart':
           if (blocking(d.outcome)) return deny();
           return typeof d.additionalContext === 'string' && d.additionalContext.trim() !== '' ? print({ additional_context: d.additionalContext }, '', 0) : nothing();

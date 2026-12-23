@@ -4,7 +4,7 @@
  * server takes only a well-formed, bounded digest.
  */
 import { describe, expect, it } from 'bun:test';
-import { canonicalJson, changedEcdParts, ECD_LIMITS, ecdDigestInput, ecdHashText, parseExecutionContextDigest } from '../src/hooks/ecd';
+import { canonicalJson, changedEcdParts, driftedEcdParts, ECD_LIMITS, ecdDigestInput, ecdHashText, parseExecutionContextDigest } from '../src/hooks/ecd';
 
 const enc = new TextEncoder();
 const part = (c: string) => `h1:${c.repeat(52)}`;
@@ -33,5 +33,9 @@ describe('the shared digest shape', () => {
   it('names the parts that changed, never values', () => {
     expect(changedEcdParts({ a: part('a'), b: part('b'), c: part('c') }, { a: part('a'), b: part('x'), d: part('d') })).toEqual(['b', 'c', 'd']);
     expect(changedEcdParts({ a: part('a') }, { a: part('a') })).toEqual([]);
+    // After the run, the files the command's own steps may have written are left out; before it they count.
+    const [before, after] = [{ files: part('a'), 'files.steps': part('a') }, { files: part('b'), 'files.steps': part('b') }];
+    expect(changedEcdParts(before, after)).toEqual(['files', 'files.steps']);
+    expect(driftedEcdParts(before, after)).toEqual(['files']);
   });
 });

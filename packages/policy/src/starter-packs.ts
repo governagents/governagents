@@ -6,6 +6,7 @@
  */
 import { CODING_AGENT_PACKS, type CommandExample } from './coding-agent-packs';
 import { CODING_AGENT_SERVER, codingAgentEntityRef, emptyClassifierOutput } from './contract';
+import { HARM_PACKS } from './harm-packs';
 import type { EnforcementMode, ParentDecisionContextValue, ResourceKind } from './model';
 
 export interface StarterPackExample {
@@ -604,6 +605,8 @@ when { context.delegation.depth > 0 && !["github", "jira"].contains(resource.ser
   REAL_DATA_NEEDS_APPROVAL,
   // Kernel changes, observe until an admin raises it.
   KERNEL_CHANGES_NEED_APPROVAL,
+  // Payments, email, access changes, unread database scripts and what an API call hides: observe until an admin raises one.
+  ...HARM_PACKS,
 ];
 
 export function starterPack(slug: string): StarterPack | undefined {

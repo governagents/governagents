@@ -36,6 +36,11 @@ marked `truncated`), 5 MiB each by default. The evidence log uses canonical hash
 self-attested with the proxy signing key. Configure `evidence.signingKeyFile`
 to retain a stable key across restarts. A TSA is a control-plane feature.
 
+A delete, a merge or a payment can take effect even when no answer comes back.
+When such a call was sent and got no usable answer, the reply says so with
+`outcomeUnknown`, tells the agent to look first, and the evidence entry is
+marked. The proxy never sends a call a second time itself.
+
 `/policies/reload` only re-compiles the policies already in force and cannot
 change them. To limit who can trigger it, set
 `reloadToken` in the config file (or `GOVERNAGENTS_PROXY_RELOAD_TOKEN`): the

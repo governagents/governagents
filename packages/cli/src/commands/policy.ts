@@ -52,8 +52,8 @@ export async function policyMain(args: readonly string[]): Promise<number | 'usa
     return 1;
   }
   try {
-    const { applied } = await applyPlan(loaded, plan, client, (l) => console.log(l));
-    console.log(`${applied} change(s) applied`);
+    const { applied, waiting } = await applyPlan(loaded, plan, client, (l) => console.log(l));
+    console.log(`${applied} change(s) applied${waiting ? `, ${waiting} waiting for a second person (Rules page in the console)` : ''}`);
     return 0;
   } catch (err) {
     // A 422 the server still sent (applyPlan printed it as it came): stop here, exit 1.

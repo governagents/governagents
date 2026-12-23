@@ -241,6 +241,88 @@ export async function deleteGithubUserToken(input: { clientId: string; clientSec
   return res.status === 204;
 }
 
+// ---- "Outcome unknown": did an action that cannot be taken back take effect? ----
+
+/** What is looked up: a pull request's merge, a release, or a workflow that was started by hand. */
+export type GithubOutcomeTarget = { kind: 'pull'; number: number } | { kind: 'release'; tag: string } | { kind: 'workflow'; workflow: string };
+/** `settled: null` when GitHub cannot tell. */
+export interface GithubOutcomeState { settled: 'happened' | 'did-not-happen' | null; detail: string }
+
+const OUTCOME_CLOCK_SLACK_MS = 2 * 60_000;
+const OUTCOME_WORKFLOW_WINDOW_MS = 10 * 60_000;
+
+/**
+ * Whether a merge, a release or a workflow start that began at `startedAt` took effect, read with a short installation
+ * token narrowed to the one repository and the one permission the look needs (`pull_requests`, `contents` or
+ * `actions`, read only), revoked as soon as the state is read. An App without that permission is a failure, so the
+ * run stays unknown. Only the status code is reported on failure, never GitHub's message.
+ */
+export async function githubOutcomeState(input: { appId: string; privateKeyPem: string; installationId: string; owner: string; repo: string; target: GithubOutcomeTarget; startedAt: Date; fetchImpl?: FetchLike; apiBase?: string; now?: Date }): Promise<GithubOutcomeState> {
+  const { target, startedAt } = input;
+  const base = (input.apiBase ?? API).replace(/\/+$/, '');
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const permissions: Record<string, 'read'> = { metadata: 'read', ...(target.kind === 'pull' ? { pull_requests: 'read' as const } : target.kind === 'release' ? { contents: 'read' as const } : { actions: 'read' as const }) };
+  const reader = await githubInstallationToken({ appId: input.appId, privateKeyPem: input.privateKeyPem, installationId: input.installationId, permissions, repositories: [input.repo], fetchImpl, apiBase: input.apiBase, now: input.now });
+  const from = new Date(startedAt.getTime() - OUTCOME_CLOCK_SLACK_MS);
+  const to = new Date(startedAt.getTime() + OUTCOME_WORKFLOW_WINDOW_MS);
+  try {
+    const path = target.kind === 'pull' ? `pulls/${target.number}`
+      : target.kind === 'release' ? `releases/tags/${target.tag.split('/').map(encodeURIComponent).join('/')}`
+        : `actions/workflows/${encodeURIComponent(target.workflow)}/runs?event=workflow_dispatch&per_page=1&created=${encodeURIComponent(`${from.toISOString()}..${to.toISOString()}`)}`;
+    const res = await fetchImpl(`${base}/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/${path}`, { method: 'GET', headers: { authorization: `Bearer ${reader.secret}`, ...GITHUB_HEADERS } });
+    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (target.kind === 'release' && res.status === 404) return { settled: 'did-not-happen', detail: `there is no release ${target.tag}` };
+    if (!res.ok || !json) throw new ProviderError('github-app', res.status, `GitHub ${target.kind} read failed (HTTP ${res.status})`);
+    if (target.kind === 'pull') {
+      if (json.merged === true || (typeof json.merged_at === 'string' && json.merged_at)) return { settled: 'happened', detail: `pull request ${target.number} is merged` };
+      if (json.auto_merge) return { settled: null, detail: `pull request ${target.number} is waiting to be merged by GitHub` };
+      if (json.state === 'open' || json.state === 'closed') return { settled: 'did-not-happen', detail: `pull request ${target.number} is ${json.state} and not merged` };
+      throw new ProviderError('github-app', res.status, 'GitHub pull read had no state');
+    }
+    if (target.kind === 'release') {
+      const at = Date.parse(typeof json.published_at === 'string' ? json.published_at : '');
+      if (Number.isNaN(at)) return { settled: null, detail: `release ${target.tag} has no publish time` };
+      return at >= from.getTime() ? { settled: 'happened', detail: `release ${target.tag} was published` } : { settled: 'did-not-happen', detail: `release ${target.tag} was already there before` };
+    }
+    if (typeof json.total_count !== 'number') throw new ProviderError('github-app', res.status, 'GitHub workflow read had no count');
+    return json.total_count > 0 ? { settled: 'happened', detail: `workflow ${target.workflow} was started by hand at that time` } : { settled: 'did-not-happen', detail: `workflow ${target.workflow} was not started at that time` };
+  } finally {
+    await revokeGithubInstallationToken(reader.secret, { fetchImpl, apiBase: input.apiBase }).catch(() => undefined);
+  }
+}
+
+/** What GitHub says about the checks on one commit: null when there are none, or too many to say. */
+export type GithubCommitChecks = 'passed' | 'failed' | 'running' | null;
+
+/** Our own check run on a commit is not evidence for itself. */
+const OWN_CHECK = 'Govern Agents proof certificate';
+const CHECK_GOOD = new Set(['success', 'neutral', 'skipped']);
+const CHECK_BAD = new Set(['failure', 'timed_out', 'cancelled', 'startup_failure', 'action_required']);
+
+/**
+ * The checks on one commit (`GET /repos/{owner}/{repo}/commits/{sha}/check-runs`), read with a short installation token
+ * narrowed to `checks: read` on that repository and revoked afterwards. Only the status code is reported on failure.
+ */
+export async function githubCommitChecks(input: { appId: string; privateKeyPem: string; installationId: string; owner: string; repo: string; sha: string; fetchImpl?: FetchLike; apiBase?: string }): Promise<GithubCommitChecks> {
+  const base = (input.apiBase ?? API).replace(/\/+$/, '');
+  const fetchImpl = input.fetchImpl ?? fetch;
+  const reader = await githubInstallationToken({ appId: input.appId, privateKeyPem: input.privateKeyPem, installationId: input.installationId, permissions: { metadata: 'read', checks: 'read' }, repositories: [input.repo], fetchImpl, apiBase: input.apiBase });
+  try {
+    const res = await fetchImpl(`${base}/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/commits/${encodeURIComponent(input.sha)}/check-runs?filter=latest&per_page=100`, { method: 'GET', headers: { authorization: `Bearer ${reader.secret}`, ...GITHUB_HEADERS } });
+    // The commit is not on GitHub (yet): nothing can be said.
+    if (res.status === 404 || res.status === 422) return null;
+    const json = (await res.json().catch(() => null)) as { total_count?: unknown; check_runs?: unknown } | null;
+    if (!res.ok || !Array.isArray(json?.check_runs)) throw new ProviderError('github-app', res.status, `GitHub check read failed (HTTP ${res.status})`);
+    const runs = (json.check_runs as Array<{ name?: unknown; status?: unknown; conclusion?: unknown }>).filter((r) => r.name !== OWN_CHECK);
+    if (runs.some((r) => r.status === 'completed' && CHECK_BAD.has(String(r.conclusion)))) return 'failed';
+    if (runs.some((r) => r.status !== 'completed')) return 'running';
+    if (!runs.some((r) => r.conclusion === 'success') || typeof json.total_count !== 'number' || json.total_count > 100) return null;
+    return runs.every((r) => CHECK_GOOD.has(String(r.conclusion))) ? 'passed' : null;
+  } finally {
+    await revokeGithubInstallationToken(reader.secret, { fetchImpl, apiBase: input.apiBase }).catch(() => undefined);
+  }
+}
+
 
 
 /** What a task scope needs to know about its GitHub issue or pull request. */

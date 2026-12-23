@@ -6,10 +6,11 @@
  *   off           not turned on, or turned off, or the tool's sandbox does not run on this system
  *   cannot-start  turned on, but something it needs is missing, so commands run without it or not at all
  *   unknown       the tool keeps this choice where no file shows it, or the file does not read
+ *   openshell     the whole tool runs inside OpenShell (`insideOpenShell`)
  *
  * A session can still be started with other settings, and these files do not show that.
  */
-import { AGENT_SANDBOX_STATES, type AgentSandboxState } from '@governagents/connectors';
+import { AGENT_SANDBOX_STATES, OPENSHELL_SIGNS, type AgentSandboxState } from '@governagents/connectors';
 import type { DoctorContext } from '../doctor/context';
 import { claudeHookSwitches, readJsonFile } from '../doctor/hook-files';
 import { configFileCandidates, runtimeConfigDir } from '../platform/index';
@@ -27,6 +28,8 @@ export interface SandboxReading {
   why: string;
   /** The file that decided it, when one did. */
   file: string | null;
+  /** For one that cannot start on Linux: the programs it lacks, and APPARMOR_PROFILE when Ubuntu's rule stops it. */
+  missing?: readonly string[];
 }
 
 const reading = (state: AgentSandboxState, why: string, file: string | null = null): SandboxReading => ({ state, why, file });
@@ -40,6 +43,9 @@ export function sandboxConfigPath(ctx: Pick<DoctorContext, 'platform' | 'paths'>
 
 const BIN_DIRS = ['/usr/bin', '/bin', '/usr/local/bin', '/usr/sbin', '/sbin'];
 
+/** What missingOnLinux names when Ubuntu's rule stops bubblewrap. */
+export const APPARMOR_PROFILE = 'an AppArmor profile for bubblewrap';
+
 /** What a sandbox on Linux needs and this computer lacks: its programs, and on Ubuntu a rule that lets bubblewrap start. */
 export function missingOnLinux(ctx: Pick<DoctorContext, 'platform' | 'fs' | 'systemPath' | 'paths'>, programs: readonly string[]): string[] {
   if (ctx.platform.os !== 'linux') return [];
@@ -49,14 +55,14 @@ export function missingOnLinux(ctx: Pick<DoctorContext, 'platform' | 'fs' | 'sys
   try {
     const restricted = ctx.fs.readFile(ctx.systemPath('/proc/sys/kernel/apparmor_restrict_unprivileged_userns')).trim() === '1';
     const profile = (() => { try { return ctx.fs.readdir(ctx.systemPath('/etc/apparmor.d')).some((f) => /bwrap|bubblewrap/.test(f)); } catch { return false; } })();
-    if (restricted && !profile) out.push('an AppArmor profile for bubblewrap');
+    if (restricted && !profile) out.push(APPARMOR_PROFILE);
   } catch { /* not a system with that rule */ }
   return out;
 }
 
 const orMissing = (ctx: DoctorContext, programs: readonly string[], on: SandboxReading): SandboxReading => {
   const missing = missingOnLinux(ctx, programs);
-  return missing.length ? reading('cannot-start', `turned on, but this computer lacks ${missing.join(' and ')}`, on.file) : on;
+  return missing.length ? { ...reading('cannot-start', `turned on, but this computer lacks ${missing.join(' and ')}`, on.file), missing } : on;
 };
 
 function claudeCode(ctx: DoctorContext): SandboxReading {
@@ -123,6 +129,19 @@ function vscode(ctx: DoctorContext): SandboxReading {
 
 const READERS: Readonly<Record<ScanRuntime, (ctx: DoctorContext) => SandboxReading>> = { 'claude-code': claudeCode, cursor, codex, 'copilot-cli': copilotCli, 'copilot-vscode': vscode };
 
+/**
+ * Whether this computer is the inside of an OpenShell sandbox: its own folder is there, and either the first program is
+ * OpenShell's or its variable is set. One sign alone is not enough. It is for people to read, not proof: a program inside
+ * could make the same signs.
+ */
+export function insideOpenShell(ctx: Pick<DoctorContext, 'platform' | 'fs' | 'systemPath' | 'paths'>): boolean {
+  if (ctx.platform.os !== 'linux') return false;
+  try { if (!ctx.fs.stat(ctx.systemPath(OPENSHELL_SIGNS.folder)).isDirectory) return false; } catch { return false; }
+  if (ctx.paths.env.OPENSHELL_SANDBOX === '1') return true;
+  try { return ctx.fs.readFile(ctx.systemPath('/proc/1/cmdline')).startsWith(OPENSHELL_SIGNS.firstProgram); } catch { return false; }
+}
+
 export function readSandbox(ctx: DoctorContext, runtime: ScanRuntime): SandboxReading {
+  if (insideOpenShell(ctx)) return reading('openshell', 'the whole tool runs inside it');
   try { return READERS[runtime](ctx); } catch { return reading('unknown', 'its settings could not be read'); }
 }

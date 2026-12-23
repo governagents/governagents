@@ -8,6 +8,8 @@ export * from './egress';
 export * from './contract';
 
 export * from './commands';
+// Whether a rule change widens access (loads cedar-wasm; main entry only).
+export * from './widening';
 // A statement's resource scope (loads cedar-wasm; main entry only).
 export * from './scope';
 // AWS CLI calls to IAM actions and resource ARNs (pure, Cedar-free; the intents use it).
@@ -22,8 +24,11 @@ export * from './freeze';
 export * from './session';
 export * from './session-score';
 export * from './task-match';
+export * from './outcome-unknown';
+export * from './claims';
 // Moved: the MCP argument classifier the classify step and the offline incident runner share (pure, Cedar-free).
 export * from './mcp-arguments';
+export { HARM_PACKS, HARM_PACK_SLUGS } from './harm-packs';
 // Moved: a shell command's DLP destinations and split secret words (pure, Cedar-free).
 export * from './dlp-destinations';
 // The offline floors (Claude Code and Cursor CLI native deny rules), also the cedar-free subpath `@swayantra/policy/floors`.

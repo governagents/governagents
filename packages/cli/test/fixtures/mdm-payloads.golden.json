@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "catalogVersion": "swayantra-floors/3+tiers.29f3a729e91b",
+  "catalogVersion": "swayantra-floors/3+tiers.b6e3e05dc661",
   "binary": "/usr/local/lib/governagents/governagents",
   "payloads": [
     {
@@ -36,7 +36,7 @@
         "https://learn.chatgpt.com/docs/enterprise/managed-configuration (read 2026-10-19): com.openai.codex:requirements_toml_base64, a base64-encoded TOML payload with no wrapping; the MDM layer ranks above /etc/codex/requirements.toml, and \"Higher-precedence layers override ordinary scalar and list values from lower layers\""
       ],
       "bytes": 124057,
-      "sha256": "d4d43544e3f6155e60ecaad4c04f1154cc7fee19b3d221e767da2534d0b84112"
+      "sha256": "e94943897cea02c54a198790f719cf9b58c2446089acc3fb88517a152f6802c4"
     },
     {
       "id": "codex.macos-plist",
@@ -53,7 +53,7 @@
         "https://learn.chatgpt.com/docs/enterprise/managed-configuration (read 2026-10-19): com.openai.codex:requirements_toml_base64, a base64-encoded TOML payload with no wrapping; the MDM layer ranks above /etc/codex/requirements.toml, and \"Higher-precedence layers override ordinary scalar and list values from lower layers\""
       ],
       "bytes": 124300,
-      "sha256": "f9d1b0d848f87c8726ca4e720f3988276b569e63404a4a52c17dd158063eafd2"
+      "sha256": "dd6f3cf345ba7a5a7ac57ccd292d368f1072d418e4bbaaf6d42bb3fce6ce8fa3"
     }
   ],
   "notes": [

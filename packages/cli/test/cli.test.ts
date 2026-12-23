@@ -259,7 +259,7 @@ describe('governagents policy plan / apply and the floor lock', () => {
     expect(plan.changes).toEqual([{ kind: 'refused', slug: 'coding-agent-critical', rule: 'mode', detail: expect.stringContaining('enforce → approve is refused: coding-agent-critical is a safety floor and is locked at enforce') }]);
     expect(refusedChanges(plan)).toHaveLength(1);
     const lines: string[] = [];
-    expect(await applyPlan(loaded, plan, stub.client, (l) => lines.push(l))).toEqual({ applied: 0, refused: 1 });
+    expect(await applyPlan(loaded, plan, stub.client, (l) => lines.push(l))).toEqual({ applied: 0, refused: 1, waiting: 0 });
     expect(stub.writes()).toEqual([]);
     expect(lines[0]).toStartWith('refused, not sent: coding-agent-critical');
     // a drifted binding (a pre-lock row in approve) moves to enforce: the one mode change the lock allows
@@ -292,6 +292,15 @@ describe('governagents policy plan / apply and the floor lock', () => {
     expect(stub.writes()).toEqual([]); // not even the other policy's mode change: a plan never stops half-applied
   }, 60_000);
 
+  it('a change that waits for a second person is said to wait, never counted as applied', async () => {
+    const loaded = loadPolicyDir(packDir({ 'coding-agent-files': 'observe' }));
+    const change = { kind: 'mode', slug: 'other', bindingId: 'b1', mode: 'observe', detail: 'other: enforce → observe' } as const;
+    const client = { patch: async () => ({ held: true, review: { id: 'r1' } }) } as unknown as Parameters<typeof applyPlan>[2];
+    const lines: string[] = [];
+    expect(await applyPlan(loaded, { changes: [change], unchanged: [], remoteOnly: [] } as unknown as Parameters<typeof applyPlan>[1], client, (l) => lines.push(l))).toEqual({ applied: 0, refused: 0, waiting: 1 });
+    expect(lines).toEqual(['waits for a second person (it widens access): other: enforce → observe']);
+  });
+
   it('a directory with coding-agent-critical in approve, applied to a tenant without it, sends nothing', async () => {
     const stub = stubTenant([]);
     const dir = packDir({ 'coding-agent-critical': 'approve' });
@@ -316,7 +325,7 @@ describe('governagents policy plan / apply and the floor lock', () => {
     // the library skips the refused archives and sends the rest
     const lib = stubTenant([installed('coding-agent-critical'), legacy]);
     const libPlan = await planPolicies(loadPolicyDir(dir), lib.client, { prune: true });
-    expect(await applyPlan(loadPolicyDir(dir), libPlan, lib.client)).toEqual({ applied: 2, refused: 1 });
+    expect(await applyPlan(loadPolicyDir(dir), libPlan, lib.client)).toEqual({ applied: 2, refused: 1, waiting: 0 });
     expect(lib.writes().map((c) => `${c.method} ${c.path}`)).not.toContain('POST /policies/p-coding-agent-critical/archive');
     expect(lib.writes().map((c) => `${c.method} ${c.path}`)).toContain('POST /policies/p-legacy/archive');
     // the binary exits 1 and archives nothing

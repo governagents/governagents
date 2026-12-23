@@ -63,7 +63,7 @@ export interface SqlClassification {
 }
 
 /** Ids this module can raise. */
-export type DbRiskId = Extract<RiskId, 'db.drop' | 'db.truncate' | 'db.delete-unbounded' | 'db.reset' | 'db.schema-push' | 'db.shadow-target' | 'shell.opaque'>;
+export type DbRiskId = Extract<RiskId, 'db.drop' | 'db.truncate' | 'db.delete-unbounded' | 'db.reset' | 'db.schema-push' | 'db.shadow-target' | 'db.run-file' | 'access.change' | 'shell.opaque'>;
 
 /** Longest payload read; the rest is not classified (the call is already unusual). */
 export const SQL_MAX_TEXT = 262_144;
@@ -266,6 +266,8 @@ function lexSql(src: string, dialect: SqlDialectRules): SqlTok[] {
 /** Words after which a DML or DDL keyword starts a (sub-)statement. */
 const START_AFTER = new Set(['EXPLAIN', 'ANALYZE', 'ANALYSE', 'VERBOSE', 'BEGIN', 'THEN', 'ELSE', 'LOOP', 'ATOMIC']);
 const DROP_RISK_OBJECTS = new Set(['DATABASE', 'SCHEMA', 'TABLE', 'OWNED', 'KEYSPACE', 'COLLECTION']);
+/** Objects that are an account or a role: creating, changing or dropping one changes who has access. */
+const ACCOUNT_OBJECTS = new Set(['ROLE', 'USER', 'LOGIN', 'GROUP']);
 const CLAUSE_END = new Set(['RETURNING', 'ORDER', 'LIMIT', 'GROUP', 'HAVING', 'OPTION', 'WINDOW']);
 
 function analyseStatement(toks: readonly SqlTok[], out: SqlClassification, nesting: number): void {
@@ -314,7 +316,7 @@ function statementAt(toks: readonly SqlTok[], k: number, depthAt: readonly numbe
       let j = k + 1;
       while (['TEMPORARY', 'TEMP', 'MATERIALIZED', 'FOREIGN', 'UNLOGGED', 'EXTERNAL', 'VIRTUAL'].includes(word(j))) j++;
       const obj = word(j);
-      return { verb: 'drop', object: obj.toLowerCase(), bounded: true, riskIds: DROP_RISK_OBJECTS.has(obj) ? ['db.drop'] : [] };
+      return { verb: 'drop', object: obj.toLowerCase(), bounded: true, riskIds: DROP_RISK_OBJECTS.has(obj) ? ['db.drop'] : ACCOUNT_OBJECTS.has(obj) ? ['access.change'] : [] };
     }
     case 'TRUNCATE':
       return { verb: 'truncate', object: '', bounded: true, riskIds: ['db.truncate'] };
@@ -352,13 +354,14 @@ function statementAt(toks: readonly SqlTok[], k: number, depthAt: readonly numbe
       return { verb: 'insert', object: '', bounded: true, riskIds: [] };
     case 'MERGE':
       return { verb: 'merge', object: '', bounded: true, riskIds: [] };
+    // Who may use the database (`access.change`, a label with no tier).
     case 'CREATE':
-      return { verb: 'create', object: '', bounded: true, riskIds: [] };
+      return { verb: 'create', object: '', bounded: true, riskIds: ACCOUNT_OBJECTS.has(word(k + 1)) ? ['access.change'] : [] };
     case 'ALTER':
-      return { verb: 'alter', object: '', bounded: true, riskIds: [] };
+      return { verb: 'alter', object: '', bounded: true, riskIds: ACCOUNT_OBJECTS.has(word(k + 1)) ? ['access.change'] : [] };
     case 'GRANT':
     case 'REVOKE':
-      return { verb: 'grant', object: '', bounded: true, riskIds: [] };
+      return { verb: 'grant', object: '', bounded: true, riskIds: ['access.change'] };
     default:
       return undefined;
   }
@@ -655,6 +658,9 @@ function clientPayloads(n: NormalisedCommand, i: number, tool: DbTool, a: Return
   return { payloads, redisArgv, unread };
 }
 
+/** Client commands that run another file: psql's `\i`, sqlite3's `.read`, mysql's `source` and `\.`. */
+const RUNS_FILE = /(?:^|[;\n])\s*(?:\\(?:ir?|include(?:_relative)?|\.)|\.read|source)\s+\S/i;
+
 function clientToolOf(seg: NormalisedSegment): DbTool | undefined {
   return DB_TOOLS.find((t) => t.programs.includes(seg.program) && (!t.sub || t.sub.every((s, k) => seg.args.filter((a) => !a.startsWith('-'))[k] === s)));
 }
@@ -682,7 +688,9 @@ function classifyClient(n: NormalisedCommand, i: number, seg: NormalisedSegment,
   if (tool.dialect === 'redis') cls = classifyRedis([...redisArgv, ...payloads.flatMap((p) => redisCommandsFromText(p))]);
   else if (tool.dialect === 'mongo') cls = merge(payloads.map((p) => classifyMongo(p)));
   else cls = merge(payloads.map((p) => classifySql(p)));
-  const riskIds = uniqueIds([...cls.riskIds, ...(cls.shellEscapes.length ? (['shell.opaque'] as const) : [])]) as DbRiskId[];
+  // A script the client reads from a file, or from input nobody can see: what it does is not known here.
+  const script = unread || (tool.dialect === 'sql' && payloads.some((p) => RUNS_FILE.test(p)));
+  const riskIds = uniqueIds([...cls.riskIds, ...(script ? (['db.run-file'] as const) : []), ...(cls.shellEscapes.length ? (['shell.opaque'] as const) : [])]) as DbRiskId[];
   return { segment: i, tool: tool.sub ? `${seg.program} ${tool.sub.join(' ')}` : seg.program, dialect: tool.dialect, unread, statements: cls.statements, riskIds, targets, shellEscapes: cls.shellEscapes };
 }
 
@@ -794,6 +802,7 @@ function classifyMigrationTool(n: NormalisedCommand, i: number, seg: NormalisedS
         }
       }
       if (value('--file') !== undefined) unread = true;
+      if (unread) ids.push('db.run-file');
       ids.push(...(uniqueIds(statements.flatMap((s) => s.riskIds)) as DbRiskId[]));
     }
     const shadow = value('--shadow-database-url') ?? seg.origin.assignments.find((x) => x.name === 'SHADOW_DATABASE_URL')?.value;

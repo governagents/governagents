@@ -78,6 +78,16 @@ describe('swayantra-proxy', () => {
     expect((await signed('/%6Dcp', ping)).status).toBe(200);
   });
 
+  it('accepts a signed request under the x-governagents-* names, and the nonce is shared across both names', async () => {
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' });
+    const old = signedHeaders({ agentId, method: 'POST', path: '/mcp', body, privateKeyPem: kp.privateKeyPem });
+    const renamed = Object.fromEntries(Object.entries(old).map(([k, v]) => [k.replace(/^x-swayantra-/, 'x-governagents-'), v]));
+    expect(Object.keys(renamed).every((k) => !k.startsWith('x-swayantra-'))).toBe(true);
+    expect((await proxy.app.request('/mcp', { method: 'POST', headers: { 'content-type': 'application/json', ...renamed }, body })).status).toBe(200);
+    // The same signed request again, under the earlier names: a replay, refused as before.
+    expect((await proxy.app.request('/mcp', { method: 'POST', headers: { 'content-type': 'application/json', ...old }, body })).status).toBe(401);
+  });
+
   it('discovers and mirrors annotated schemas even when the first operation is tools/call', async () => {
     const result = await rpc('tools/call', { name: 'github__get_issue', arguments: { repo: 'acme/direct' } });
     expect(result.error).toBeUndefined();

@@ -118,7 +118,12 @@ export interface AiChangePredicate {
     /** True when the selection matched more decisions than one certificate lists. */
     truncated: boolean;
   };
+  /** What the agents said they did, beside the record: the newest of each session. Present only when the workspace checks claims and some were made. */
+  claims?: { results: AiChangeClaim[]; proven: number; notProven: number; cannotTell: number };
 }
+
+/** One kind of claim (`tests-pass`, `deployed`, …), what the record says, and why. Never the agent's own words. */
+export interface AiChangeClaim { type: string; state: 'proven' | 'not-proven' | 'cannot-tell'; why: string }
 
 export interface AiChangeStatement {
   _type: typeof IN_TOTO_STATEMENT_TYPE;

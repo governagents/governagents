@@ -99,6 +99,12 @@
       "tier": "approve in production"
     },
     {
+      "family": "databases",
+      "row": "db.run-file",
+      "examples": "a database client given a file or input the check cannot see: `psql -f file.sql`, `psql < file.sql`, `mysql app < dump.sql`, `sqlite3 app.db \".read x.sql\"`, `\\i`, `source`",
+      "tier": "none; its starter pack decides, observe by default (decided 22 December 2026)"
+    },
+    {
       "family": "infrastructure",
       "row": "iac.destroy",
       "examples": "`terraform destroy`, `apply -destroy`, `pulumi destroy`, `cdk destroy`",
@@ -171,6 +177,12 @@
       "tier": "approve"
     },
     {
+      "family": "infrastructure",
+      "row": "api.unstated-harm",
+      "examples": "a request or MCP tool call that force pushes, commits to the default branch, merges, deploys, publishes or deletes although its method or type of action does not say so: `PATCH …/git/refs/heads/main` with `force`, a production deployment, `Action=TerminateInstances` in a body, `create_deployment`",
+      "tier": "none; its starter pack decides, observe by default (decided 22 December 2026)"
+    },
+    {
       "family": "supply-chain",
       "row": "supply-chain.install-from-ref",
       "examples": "npm, pnpm, yarn or pip install from a git ref, URL or tarball; unpinned `npx` of an unknown package",
@@ -241,6 +253,30 @@
       "row": "network.internal-request",
       "examples": "an HTTP client aimed at a private address, an in-cluster name (`*.svc`, `kubernetes.default`) or a `*.internal` host; `file://` URLs; never loopback",
       "tier": "approve"
+    },
+    {
+      "family": "secrets",
+      "row": "secrets.fetch",
+      "examples": "an MCP tool that returns a secret (`read_secret`, `get_secret_value`), a secret store's read API, a Kubernetes API read of secrets",
+      "tier": "none; its starter pack decides, observe by default (decided 22 December 2026)"
+    },
+    {
+      "family": "people",
+      "row": "access.change",
+      "examples": "`aws iam attach-user-policy`, `gcloud … add-iam-policy-binding`, `az role assignment create`, SQL `GRANT` or `CREATE ROLE`, a Kubernetes role binding, a GitHub collaborator, a new access key; through a command, an API or an MCP tool",
+      "tier": "none; its starter pack decides, observe by default (decided 22 December 2026)"
+    },
+    {
+      "family": "people",
+      "row": "payment.move",
+      "examples": "`stripe charges create`, `POST api.stripe.com/v1/refunds`, `create_payment_intent`, `aws ec2 purchase-reserved-instances-offering`; test data counts too, because the call does not say",
+      "tier": "none; its starter pack decides, observe by default (decided 22 December 2026)"
+    },
+    {
+      "family": "people",
+      "row": "email.send",
+      "examples": "`mail`, `sendmail`, `aws ses send-email`, a request to an email service's send API, `send_email`; who it goes to is not judged",
+      "tier": "none; its starter pack decides, observe by default (decided 22 December 2026)"
     },
     {
       "family": "system",

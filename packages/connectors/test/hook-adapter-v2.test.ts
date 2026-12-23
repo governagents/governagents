@@ -448,6 +448,17 @@ describe('toOutput: the exact output per event and outcome', () => {
     }
   });
 
+  it('a note on an allow is printed alone, with no verdict, before and after a tool ran; an ask, a blank note and a hook Cursor imported print none', () => {
+    for (const p of [DOC.preToolUseBash, DOC.postToolUseBash, DOC.postToolUseFailure]) {
+      const e = event(p);
+      const out = adapter.toOutput(decision({ additionalContext: 'a note' }), e);
+      expect(out).toEqual({ stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: e.eventName, additionalContext: 'a note' } }), stderr: '', exitCode: 0 });
+      expect(claudeCodeOutputProblems(e.eventName, out.stdout)).toEqual([]);
+      expect(adapter.toOutput(decision({ additionalContext: '  ' }), e)).toEqual(NOTHING);
+      expect(adapter.toOutput(decision({ additionalContext: 'a note' }), { ...e, hookSource: 'claude-import' }).stdout).not.toContain('a note');
+    }
+  });
+
   it('UserPromptSubmit: allow prints nothing or the additional context; ask, wait and deny block it on exit 2', () => {
     const e = event(DOC.userPromptSubmit);
     expect(adapter.toOutput(decision(), e)).toEqual(NOTHING);
@@ -1098,6 +1109,11 @@ describe('Cursor toOutput: Cursor\'s snake_case output per event and outcome', (
       for (const outcome of ['deny', 'wait'] as const) expect(cursorAdapter.toOutput(decision({ outcome }), e)).toEqual(printed({ additional_context: 'why' }, 'why', 0));
       for (const outcome of ['allow', 'ask'] as const) expect(cursorAdapter.toOutput(decision({ outcome, autoApprove: true }), e)).toEqual(NOTHING);
     }
+  });
+
+  it('a note on an allow is printed after a tool ran, never before it', () => {
+    for (const p of [CUR.postToolUseShell, CUR.postToolUseFailure]) expect(cursorAdapter.toOutput(decision({ additionalContext: 'a note' }), cursorEvent(p))).toEqual(printed({ additional_context: 'a note' }));
+    expect(cursorAdapter.toOutput(decision({ additionalContext: 'a note' }), cursorEvent(CUR.beforeShellExecution)).stdout).not.toContain('a note');
   });
 
   it('sessionStart: allow and ask print the additional context when there is one; a deny cannot block it (reason on stderr, exit 0)', () => {

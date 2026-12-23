@@ -4,7 +4,7 @@
  *   - commit status: `POST /repos/{owner}/{repo}/statuses/{sha}` (needs `statuses: write`), context
  *     `swayantra/proof-certificate`, state `success`, a link to the certificate in the console;
  *   - check run: `POST /repos/{owner}/{repo}/check-runs` (needs `checks: write`), completed, conclusion `success`
- *     (`neutral` when a recorded scan failed), the certificate summary as its output;
+ *     (`neutral` when a recorded scan failed or a claim is not proven, `failure` when the workspace asked for that), the certificate summary as its output;
  *   - release asset: `GET /repos/{owner}/{repo}/releases/tags/{tag}`, then `POST` the file to the release's upload
  *     URL on uploads.github.com (needs `contents: write`), named `swayantra-certificate-<id>.intoto.json`.
  *
@@ -35,6 +35,8 @@ export interface GithubAttestationTarget {
   /** Markdown for the check run's summary. */
   summary: string;
   scansFailed: number;
+  /** Something the agent said is not proven: the check run is neutral, or failed (with the commit status) when the workspace asked for that. */
+  claims?: 'neutral' | 'failure';
   /** The exported certificate file, uploaded as a release asset. */
   fileJson: string;
 }
@@ -55,14 +57,14 @@ async function step(fetchImpl: FetchLike, url: string, init: RequestInit, what: 
 export async function postCertificateStatus(token: string, t: GithubAttestationTarget, opts: { fetchImpl?: FetchLike; apiBase?: string } = {}): Promise<GithubStepResult> {
   if (!t.commitSha) return { ok: false, skipped: 'no commit sha' };
   const base = (opts.apiBase ?? API).replace(/\/+$/, '');
-  const r = await step(opts.fetchImpl ?? fetch, `${base}/repos/${enc(t.owner)}/${enc(t.repo)}/statuses/${enc(t.commitSha)}`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...HEADERS }, body: JSON.stringify({ state: 'success', context: CERTIFICATE_STATUS_CONTEXT, description: t.description.slice(0, 140), ...(t.certificateUrl ? { target_url: t.certificateUrl } : {}) }) }, 'commit status');
+  const r = await step(opts.fetchImpl ?? fetch, `${base}/repos/${enc(t.owner)}/${enc(t.repo)}/statuses/${enc(t.commitSha)}`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...HEADERS }, body: JSON.stringify({ state: t.claims === 'failure' ? 'failure' : 'success', context: CERTIFICATE_STATUS_CONTEXT, description: t.description.slice(0, 140), ...(t.certificateUrl ? { target_url: t.certificateUrl } : {}) }) }, 'commit status');
   return r.ok ? { ok: true, status: r.status } : r;
 }
 
 export async function createCertificateCheckRun(token: string, t: GithubAttestationTarget, opts: { fetchImpl?: FetchLike; apiBase?: string } = {}): Promise<GithubStepResult> {
   if (!t.commitSha) return { ok: false, skipped: 'no commit sha' };
   const base = (opts.apiBase ?? API).replace(/\/+$/, '');
-  const body = { name: 'Govern Agents proof certificate', head_sha: t.commitSha, status: 'completed', conclusion: t.scansFailed > 0 ? 'neutral' : 'success', ...(t.certificateUrl ? { details_url: t.certificateUrl } : {}), external_id: t.certificateId, output: { title: t.description.slice(0, 255), summary: t.summary.slice(0, 60_000) } };
+  const body = { name: 'Govern Agents proof certificate', head_sha: t.commitSha, status: 'completed', conclusion: t.claims === 'failure' ? 'failure' : t.scansFailed > 0 || t.claims ? 'neutral' : 'success', ...(t.certificateUrl ? { details_url: t.certificateUrl } : {}), external_id: t.certificateId, output: { title: t.description.slice(0, 255), summary: t.summary.slice(0, 60_000) } };
   const r = await step(opts.fetchImpl ?? fetch, `${base}/repos/${enc(t.owner)}/${enc(t.repo)}/check-runs`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...HEADERS }, body: JSON.stringify(body) }, 'check run');
   return r.ok ? { ok: true, status: r.status, url: r.url ?? null } : r;
 }

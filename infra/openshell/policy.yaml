@@ -1,0 +1,49 @@
+# What a coding agent inside OpenShell may reach (README.md beside this file). Everything not named here is refused.
+# Check a change with `openshell policy lint policy.yaml`.
+version: 1
+
+# Its own workspace is writable; the system is readable; nothing else is there.
+filesystem_policy:
+  include_workdir: true
+  read_only: [/usr, /lib, /bin, /sbin, /etc, /proc, /dev/urandom, /dev/random]
+  read_write: [/tmp, /dev/null, /dev/shm]
+
+# Refuse to start on a system that cannot enforce the lines above, instead of starting without them.
+landlock:
+  compatibility: hard_requirement
+
+network_policies:
+  # The model, for the coding agent only. Name your own provider here, or your LLM gateway address.
+  model:
+    name: The model provider
+    endpoints:
+      - { host: api.anthropic.com, port: 443, tls: skip }
+    binaries:
+      - { path: "/usr/local/lib/node_modules/@anthropic-ai/**" }
+
+  # Your Govern Agents workspace, for its own program only. Leave this out when you use the hook without an account.
+  governagents:
+    name: Govern Agents
+    endpoints:
+      - { host: governagents.io, port: 443, tls: skip }
+    binaries:
+      - { path: "/sandbox/.governagents/bin/governagents" }
+      - { path: "/usr/local/lib/node_modules/governagents/**" }
+
+  # The public package registries and GitHub, for any command.
+  work:
+    name: Package registries and GitHub
+    endpoints:
+      - { host: registry.npmjs.org, port: 443, tls: skip }
+      - { host: pypi.org, port: 443, tls: skip }
+      - { host: files.pythonhosted.org, port: 443, tls: skip }
+      - { host: proxy.golang.org, port: 443, tls: skip }
+      - { host: sum.golang.org, port: 443, tls: skip }
+      - { host: index.crates.io, port: 443, tls: skip }
+      - { host: static.crates.io, port: 443, tls: skip }
+      - { host: github.com, port: 443, tls: skip }
+      - { host: api.github.com, port: 443, tls: skip }
+      - { host: codeload.github.com, port: 443, tls: skip }
+      - { host: objects.githubusercontent.com, port: 443, tls: skip }
+    binaries:
+      - { path: "/**" }

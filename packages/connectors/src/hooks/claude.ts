@@ -48,6 +48,10 @@
  *                 `updatedInput` from `decision.updatedInput` on an allow or
  *                 ask, only where the record observed the input rewrite
  *                 working (`inputRewrite.<surface>.updatedInput` is `blocks`).
+ *                 `additionalContext` from `decision.additionalContext` on an
+ *                 allow, with or without a `permissionDecision`, only when
+ *                 Claude Code itself ran the hook (read 2026-12-22): a note
+ *                 for the model that decides nothing.
  *   PermissionRequest  deny and `wait`: `decision.behavior: "deny"` with the
  *                 reason as `message`, exit 0, because Claude Code does not
  *                 honour exit 2 on this event ("use the decision object to
@@ -58,9 +62,10 @@
  *                 (the tool already ran; Claude sees the reason). allow and
  *                 ask: nothing, or `updatedToolOutput` from
  *                 `decision.updatedOutput` where the record observed it
- *                 working for the tool's surface.
+ *                 working for the tool's surface, and `additionalContext`
+ *                 as on PreToolUse.
  *   PostToolUseFailure  deny and `wait`: `decision: "block"`, exit 2;
- *                 otherwise nothing.
+ *                 otherwise nothing, or `additionalContext` as on PreToolUse.
  *   UserPromptSubmit  allow: nothing, or `additionalContext` from
  *                 `decision.additionalContext`. deny, ask and `wait`:
  *                 `decision: "block"`, exit 2 (a prompt cannot wait for an
@@ -236,11 +241,11 @@ export const CLAUDE_CODE_OUTPUT_KEYS: Readonly<Record<string, EventOutputKeys>> 
   },
   PostToolUse: {
     top: { decision: { type: 'enum', values: ['block'] }, reason: reasonRule },
-    specific: { hookEventName: eventNameRule('PostToolUse'), updatedToolOutput: { type: 'any' } },
+    specific: { hookEventName: eventNameRule('PostToolUse'), updatedToolOutput: { type: 'any' }, additionalContext: contextRule },
   },
   PostToolUseFailure: {
     top: { decision: { type: 'enum', values: ['block'] }, reason: reasonRule },
-    specific: null,
+    specific: { hookEventName: eventNameRule('PostToolUseFailure'), additionalContext: contextRule },
   },
   UserPromptSubmit: {
     top: { continue: { type: 'boolean' }, stopReason: reasonRule, decision: { type: 'enum', values: ['block'] }, reason: reasonRule },
@@ -322,6 +327,10 @@ const nothing = (stderr = ''): HookOutput => ({ stdout: '', stderr, exitCode: 0 
 /** A frozen agent's deny ends the turn where Claude Code itself ran the hook; a hook another tool imported gets the plain deny. */
 const endsTurn = (d: HookDecisionV2, event: HookEventV2): boolean => d.stopAgent === true && event.dialect === 'claude' && event.runtime === 'claude-code' && event.hookSource !== 'claude-import';
 
+/** The note for the model on an allow, printed only when Claude Code itself ran the hook: Cursor documents no such key for a hook it imported. */
+const noteFor = (d: HookDecisionV2, event: HookEventV2): { additionalContext?: string } =>
+  event.runtime === 'claude-code' && event.hookSource !== 'claude-import' && d.outcome === 'allow' && typeof d.additionalContext === 'string' && d.additionalContext.trim() !== '' ? { additionalContext: d.additionalContext } : {};
+
 /** The deny for an event (see the table above). Without an event, or for an event in another dialect, it is the PreToolUse recipe. */
 function denyFor(event: HookEventV2 | undefined, why: string): HookOutput {
   if (!event || event.dialect !== 'claude' || event.eventName === 'PreToolUse') return denyRecipe('claude-code', why);
@@ -379,21 +388,23 @@ export function createClaudeCodeHooksV2(opts: ClaudeCodeAdapterOptions = {}): Ho
     if (d.outcome === 'ask' && event.hookSource === 'claude-import') return denyFor(event, reasonOrFallback(d.reason, ASK_FALLBACK));
     const rewrite = inputRewrite(d, event);
     const note = rewrite.dropped ? INPUT_REWRITE_DROPPED : '';
-    const extra = rewrite.value ? { updatedInput: rewrite.value } : {};
+    const extra = { ...(rewrite.value ? { updatedInput: rewrite.value } : {}), ...noteFor(d, event) };
     if (d.outcome === 'ask') {
       return print({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reasonOrFallback(d.reason, ASK_FALLBACK), ...extra } }, note, 0);
     }
     const printAllow = event.hookSource === 'claude-import' || (event.runtime === 'claude-code' && d.autoApprove === true);
     if (printAllow) return print({ hookSpecificOutput: { ...claudeCodeAllowJson(d.reason).hookSpecificOutput, ...extra } }, note, 0);
-    if (rewrite.value) return print({ hookSpecificOutput: { hookEventName: 'PreToolUse', ...extra } }, note, 0);
+    // No permissionDecision: Claude Code's own permission flow still decides, and the model reads the note.
+    if (Object.keys(extra).length) return print({ hookSpecificOutput: { hookEventName: 'PreToolUse', ...extra } }, note, 0);
     return nothing(note);
   };
 
   const postToolUse = (d: HookDecisionV2, event: HookEventV2): HookOutput => {
     if (d.outcome === 'deny' || d.outcome === 'wait') return denyFor(event, reasonOrFallback(d.reason, DENY_FALLBACK));
-    if (d.updatedOutput === undefined) return nothing();
-    if (!rewriteWorks(capsFor(event), 'output', rewriteSurfaceFor(event.family), 'updatedToolOutput')) return nothing(OUTPUT_REWRITE_DROPPED);
-    return print({ hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: d.updatedOutput } }, '', 0);
+    const rewrite = d.updatedOutput !== undefined && rewriteWorks(capsFor(event), 'output', rewriteSurfaceFor(event.family), 'updatedToolOutput');
+    const stderr = d.updatedOutput !== undefined && !rewrite ? OUTPUT_REWRITE_DROPPED : '';
+    const extra = { ...(rewrite ? { updatedToolOutput: d.updatedOutput } : {}), ...noteFor(d, event) };
+    return Object.keys(extra).length ? print({ hookSpecificOutput: { hookEventName: 'PostToolUse', ...extra } }, stderr, 0) : nothing(stderr);
   };
 
   const withContext = (eventName: 'SessionStart' | 'UserPromptSubmit', d: HookDecisionV2): HookOutput =>
@@ -412,8 +423,11 @@ export function createClaudeCodeHooksV2(opts: ClaudeCodeAdapterOptions = {}): Ho
           return d.outcome === 'deny' || d.outcome === 'wait' ? deny() : nothing();
         case 'PostToolUse':
           return postToolUse(d, event);
-        case 'PostToolUseFailure':
-          return d.outcome === 'deny' || d.outcome === 'wait' ? deny() : nothing();
+        case 'PostToolUseFailure': {
+          if (d.outcome === 'deny' || d.outcome === 'wait') return deny();
+          const note = noteFor(d, event);
+          return note.additionalContext ? print({ hookSpecificOutput: { hookEventName: 'PostToolUseFailure', ...note } }, '', 0) : nothing();
+        }
         case 'UserPromptSubmit':
           if (d.outcome === 'allow') return withContext('UserPromptSubmit', d);
           if (endsTurn(d, event)) {

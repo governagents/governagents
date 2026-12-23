@@ -141,6 +141,8 @@ export interface LocalProfile {
   standingKeyScan?: { maxFiles?: number | null; maxFileBytes?: number | null };
   /** The workspace's settings for the copy saved before a risky command (`../undo/settings.ts`); a value that does not read is dropped. */
   undo?: UndoSettingsPatch;
+  /** Whether this workspace checks what agents say they did, and whether an AI model reads the message (`../claims/main.ts`). Absent: no. */
+  claims?: { enabled: boolean; modelReading: boolean };
 }
 
 /** A positive safe whole number, or null (no limit); undefined for anything else (dropped). */
@@ -221,6 +223,7 @@ export function parseLocalProfile(body: unknown, expect: { tenant: string; agent
     // Capacity limits: optional and lenient.
     const standingKeyScan = parseStandingKeyScan(body.standingKeyScan);
     const undo = undoSettingsFrom(body.undo);
+    const claims = isObject(body.claims) && body.claims.enabled === true ? { enabled: true, modelReading: body.claims.modelReading === true } : null;
     if (body.credentialDenyPaths !== undefined && (!Array.isArray(body.credentialDenyPaths) || body.credentialDenyPaths.length > 100 || !body.credentialDenyPaths.every((p: unknown) => typeof p === 'string' && p.length > 0 && p.length <= 1024))) return { ok: false, reason: 'invalid standing-credential paths' };
     return {
       ok: true,
@@ -243,6 +246,7 @@ export function parseLocalProfile(body: unknown, expect: { tenant: string; agent
         ...(Array.isArray(body.credentialDenyPaths) ? { credentialDenyPaths: body.credentialDenyPaths } : {}),
         ...(standingKeyScan ? { standingKeyScan } : {}),
         ...(Object.keys(undo).length ? { undo } : {}),
+        ...(claims ? { claims } : {}),
       },
     };
   } catch {

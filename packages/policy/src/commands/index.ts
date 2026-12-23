@@ -58,6 +58,8 @@ export * from './resolve';
 export * from './catalog-rules';
 export * from './safe-env';
 export { isInternalHost, reachFindings, redirectedHosts, urlHost, type ReachFinding } from './catalog-reach';
+export { HARM_LABELS, commandHarms, httpHarms, toolHarms, type HarmFinding, type HarmLabel, type HttpHarmInput } from './catalog-harms';
+export { changesPage, pageAddress, readScreenAction, readScreenAnswer, screenHarms, sendsForm, SCREEN_ELEMENTS_MAX, SCREEN_KINDS, type ScreenAction, type ScreenAnswer, type ScreenKind, type ScreenPage } from './screen-actions';
 export { kernelChange } from './catalog-kernel';
 export { expandUrlGlobs, isLoopbackHost, isMetadataHost, normaliseHost, parseIPv4, parseIPv6, type NormalHost } from './hosts';
 export { LOOKALIKE_POPULAR, lookalikeOf, type PackageEcosystem } from './lookalike';
@@ -92,6 +94,8 @@ export * from './agent-definitions';
 export * from './intents';
 // And TS-2: what a call targets, for the task-scope check.
 export * from './task-targets';
+export * from './outcome-targets';
+export * from './evidence';
 
 /**
  * The classifier's version, stored with every decision's classifier output
@@ -100,7 +104,7 @@ export * from './task-targets';
  * parser's version is part of it, because a parser upgrade can change
  * segments (a test pins it to the installed `unbash`).
  */
-export const CLASSIFIER_VERSION = `swayantra-commands/0.22.0+unbash.${UNBASH_VERSION}`;
+export const CLASSIFIER_VERSION = `swayantra-commands/0.23.0+unbash.${UNBASH_VERSION}`;
 
 /**
  * Classify a shell command (or an argv array) into the classifier output.
