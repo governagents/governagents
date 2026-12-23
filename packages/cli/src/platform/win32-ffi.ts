@@ -22,12 +22,14 @@
  * NUL-terminated UTF-16LE.
  *
  * `GetLastError` is read by the next
- * FFI call after the failing one; a runtime call in between could in
- * principle change it (QA backlog: confirm on the Windows job).
+ * FFI call after the failing one, and a runtime call in between can leave 0
+ * there: the calls whose code decides what happens next go through
+ * `withLastError` (`./last-error`), which makes a failed call again then.
  */
 import { dlopen, FFIType, toArrayBuffer, type Pointer } from 'bun:ffi';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import type { DesktopCommand } from '../hook/notify';
+import { withLastError } from './last-error';
 import { cleanWindowsProcessParameters } from './notify-windows';
 import { canonicalizeOwnerAlias } from './windows-acl';
 import { KNOWN_FOLDER_GUIDS, Win32Error, WIN32_ERROR, type KnownFolder, type Win32, type Win32FileInfo, type Win32Handle, type Win32OpenMode } from './windows';
@@ -130,6 +132,15 @@ export function loadWin32(): Win32 {
   const { k, a, s, o } = lib;
   const lastError = () => k.GetLastError();
   const fail = (op: string): never => { throw new Win32Error(op, lastError()); };
+  /** A call that returns a BOOL and changes nothing when it fails. */
+  const codeOfCall = (call: () => number): { ok: boolean; code: number } => {
+    const r = withLastError(call, (v) => v !== 0, lastError);
+    return { ok: r.result !== 0, code: r.code };
+  };
+  const mustSucceed = (op: string, call: () => number): void => {
+    const r = codeOfCall(call);
+    if (!r.ok) throw new Win32Error(op, r.code);
+  };
 
   const readWide = (p: bigint): string => {
     if (p === 0n) return '';
@@ -218,11 +229,11 @@ export function loadWin32(): Win32 {
     open(path: string, mode: Win32OpenMode, sddl?: string): Win32Handle | null {
       const m = MODES[mode];
       const flags = FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT | (mode === 'create-new' ? FILE_ATTRIBUTE_NORMAL : 0);
-      const call = (sa: Buffer | null) => { const h = big(k.CreateFileW(wide(path), m.access, m.share, sa, m.disposition, flags, 0n)); return { h, err: h === INVALID_HANDLE_VALUE ? lastError() : 0 }; };
+      const call = (sa: Buffer | null) => withLastError(() => big(k.CreateFileW(wide(path), m.access, m.share, sa, m.disposition, flags, 0n)), (h) => h !== INVALID_HANDLE_VALUE, lastError);
       const r = sddl && mode !== 'query' && mode !== 'write-dac' && mode !== 'read-hold' ? withSd(sddl, (psd) => call(securityAttributes(psd))) : call(null);
-      if (r.h !== INVALID_HANDLE_VALUE) return r.h;
-      if ((mode === 'query' || mode === 'write-dac' || mode === 'read-hold') && (r.err === WIN32_ERROR.FILE_NOT_FOUND || r.err === WIN32_ERROR.PATH_NOT_FOUND)) return null;
-      throw new Win32Error(`CreateFileW(${mode})`, r.err);
+      if (r.result !== INVALID_HANDLE_VALUE) return r.result;
+      if ((mode === 'query' || mode === 'write-dac' || mode === 'read-hold') && (r.code === WIN32_ERROR.FILE_NOT_FOUND || r.code === WIN32_ERROR.PATH_NOT_FOUND)) return null;
+      throw new Win32Error(`CreateFileW(${mode})`, r.code);
     },
     info(h: Win32Handle): Win32FileInfo {
       // BY_HANDLE_FILE_INFORMATION: attributes 0, three FILETIMEs 4-27, volume serial 28, size high 32, size low 36,
@@ -288,10 +299,10 @@ export function loadWin32(): Win32 {
         const overlapped = Buffer.alloc(32);
         overlapped.writeUInt32LE(at % 0x1_0000_0000, 16);
         overlapped.writeUInt32LE(Math.floor(at / 0x1_0000_0000), 20);
-        if (!k.ReadFile(h, chunk, chunk.length, got, overlapped)) {
-          const err = lastError();
-          if (err === ERROR_HANDLE_EOF) break;
-          throw new Win32Error('ReadFile', err);
+        const r = codeOfCall(() => k.ReadFile(h, chunk, chunk.length, got, overlapped));
+        if (!r.ok) {
+          if (r.code === ERROR_HANDLE_EOF) break;
+          throw new Win32Error('ReadFile', r.code);
         }
         if (got[0] === 0) break;
         at += got[0]!;
@@ -306,10 +317,10 @@ export function loadWin32(): Win32 {
     },
     tryLock(h: Win32Handle) {
       const overlapped = Buffer.alloc(32);
-      if (k.LockFileEx(h, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, overlapped)) return true;
-      const err = lastError();
-      if (err === WIN32_ERROR.LOCK_VIOLATION || err === ERROR_IO_PENDING) return false;
-      throw new Win32Error('LockFileEx', err);
+      const r = codeOfCall(() => k.LockFileEx(h, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, overlapped));
+      if (r.ok) return true;
+      if (r.code === WIN32_ERROR.LOCK_VIOLATION || r.code === ERROR_IO_PENDING) return false;
+      throw new Win32Error('LockFileEx', r.code);
     },
     unlock(h: Win32Handle) {
       const overlapped = Buffer.alloc(32);
@@ -317,21 +328,21 @@ export function loadWin32(): Win32 {
     },
     createDirectory(path: string, sddl: string) {
       return withSd(sddl, (psd) => {
-        if (k.CreateDirectoryW(wide(path), securityAttributes(psd))) return true;
-        const err = lastError();
-        if (err === WIN32_ERROR.ALREADY_EXISTS) return false;
-        throw new Win32Error('CreateDirectoryW', err);
+        const r = codeOfCall(() => k.CreateDirectoryW(wide(path), securityAttributes(psd)));
+        if (r.ok) return true;
+        if (r.code === WIN32_ERROR.ALREADY_EXISTS) return false;
+        throw new Win32Error('CreateDirectoryW', r.code);
       });
     },
     moveReplace(from: string, to: string) {
-      if (!k.MoveFileExW(wide(from), wide(to), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) fail('MoveFileExW');
+      mustSucceed('MoveFileExW', () => k.MoveFileExW(wide(from), wide(to), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH));
     },
     moveNoReplace(from: string, to: string) {
       // No MOVEFILE_REPLACE_EXISTING, so an existing `to` fails the call instead of being replaced.
-      if (!k.MoveFileExW(wide(from), wide(to), MOVEFILE_WRITE_THROUGH)) fail('MoveFileExW');
+      mustSucceed('MoveFileExW', () => k.MoveFileExW(wide(from), wide(to), MOVEFILE_WRITE_THROUGH));
     },
     deleteFile(path: string) {
-      if (!k.DeleteFileW(wide(path))) fail('DeleteFileW');
+      mustSucceed('DeleteFileW', () => k.DeleteFileW(wide(path)));
     },
     readFile(path: string, maxBytes: number, fromEnd: boolean) {
       let fd: number;

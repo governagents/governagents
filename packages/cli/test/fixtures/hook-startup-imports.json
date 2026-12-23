@@ -1,4 +1,5 @@
 [
+  "../platform/compiled",
   "../platform/host",
   "./agent-definitions",
   "./attempts",

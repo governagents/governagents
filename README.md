@@ -158,7 +158,7 @@ A workspace is an account on the hosted service. There is a [free plan](https://
 
 ## Try it
 
-You need [Node.js](https://nodejs.org) 20 or later. None of this needs an account.
+You need [Node.js](https://nodejs.org) 20 or later, on macOS, Linux (not Alpine) or Windows 11 (x64). None of this needs an account. Setup on Windows needs version 0.5.2 or later; in earlier versions it stops with an error. The Windows program has no Windows signature yet, so a company PC that allows only signed programs blocks it; use WSL there.
 
 **See the accidents being stopped.** This replays them on your own machine and runs none of the commands:
 

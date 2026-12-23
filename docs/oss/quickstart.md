@@ -102,11 +102,16 @@ npm install -g governagents
 governagents init
 ```
 
+- **Version.** Setup on Windows needs version 0.5.2 or later; in earlier versions it stops with an error.
+- **Which account.** Use a normal Windows account. In 0.5.2, setup stops for the built-in `Administrator` account, the usual login on a cloud server.
+- **If PowerShell refuses.** When it says that running scripts is disabled, use Command Prompt for the same lines.
+- **With no account.** `npx governagents init --local` and `npx governagents undo` work on Windows too, for the Bash tool and the PowerShell tool ([below](#try-the-hook-with-no-account)).
 - **What it checks.** The npm launcher checks `governagents.exe` (SHA-256 and size) against the signed release manifest before it runs it. The npm release carries no Authenticode signature yet, so a company that allows only signed programs blocks it. On such a PC, install and run Govern Agents inside WSL.
-- **Where it goes.** `init` puts the checked binary at `%LOCALAPPDATA%\Programs\GovernAgents\governagents.exe`, because npm can clear its own copy, and the verified release manifest in `%USERPROFILE%\.governagents\release\`.
+- **Where it goes.** `init` puts the checked binary at `%LOCALAPPDATA%\Programs\GovernAgents\governagents.exe`, with the small `governagents-hook.exe` that the hooks start beside it, because npm can clear its own copy, and the verified release manifest in `%USERPROFILE%\.governagents\release\`.
 - **Updating.** Run `governagents update`. From 0.1.0, run `npm install -g governagents@latest` and `governagents init` once instead. For a very short moment there is no file at the path: a hook started then fails to start, which blocks the call on Claude Code v2.1.295+, Cursor and Copilot CLI and lets it proceed on Codex, the VS Code Local harness and older Claude Code.
-- **`governagents uninstall`** removes the hook entries and restores the files byte for byte; the binary, keys and login stay. Remove `%LOCALAPPDATA%\Programs\GovernAgents\` and its `Path` entry to remove the binary.
-- **What is verified on Windows.** A user install is T5 on Windows too. No guarantee row has been measured on Windows yet, and the managed Windows install (Intune or Group Policy) is not covered here yet.
+- **`governagents uninstall`** removes the hook entries and restores the files byte for byte; the binary, keys and login stay. Remove `%LOCALAPPDATA%\Programs\GovernAgents\` to remove the binary, and `npm uninstall -g governagents` for the command.
+- **Not on Windows yet.** `governagents sandbox on` and the MCP bridge are for macOS and Linux.
+- **What is verified on Windows.** Our automatic tests run the program on Windows Server 2025. How each coding agent behaves there when the hook is missing, crashes or times out has not been measured yet. A user install is T5 on Windows too. The managed Windows install (Intune or Group Policy) is not covered here yet.
 
 ### What `governagents init` does, in order
 

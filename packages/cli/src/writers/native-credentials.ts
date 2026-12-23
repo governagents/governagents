@@ -264,10 +264,10 @@ export async function syncNativeCredentialConfigs(env: WriterEnv, binary: string
   // The GitHub helper block carries the proxied routes too; this writes it on Windows through the layer.
   await installGitCredentialConfig(env, binary, [...sources.values()]);
   // The Docker helper is POSIX only (a hard-linked `docker-credential-swayantra` beside the binary, node:fs); it is not
-  // written on Windows, where Docker would need a `docker-credential-swayantra.exe` on PATH (QA backlog).
+  // written on Windows, where Docker would need a `docker-credential-swayantra.exe` on PATH.
   if (env.fs?.os !== 'win32') await writeDockerCredentialConfig(env, binary, [...sources.values()]);
   // The side-door restrictions (7.5.1) are not written on Windows: their native rules are POSIX paths and
-  // no Windows form is documented or captured (QA backlog); doctor says so and claims no side-door isolation there.
+  // no Windows form is documented or captured; doctor says so and claims no side-door isolation there.
   if (sideDoors && env.fs?.os !== 'win32') await writeSideDoorConfigs(env, runtimes, sideDoors);
 }
 

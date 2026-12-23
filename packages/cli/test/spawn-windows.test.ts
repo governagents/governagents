@@ -8,6 +8,9 @@
  *   - every failure path inside our code prints the deny recipe and exits 2,
  *     with no byte-order mark on stdout: a missing key, an unreadable key, a
  *     failed local scan, and 4xx, 5xx, 402 and 403 replies;
+ *   - local mode (`governagents init --local`): a force push is blocked, a
+ *     delete is asked about and its files come back from the copy, a plain
+ *     command runs;
  *   - an unreachable host with no bundle: a shell write is denied with the
  *     recipe, and only informational reads are allowed;
  *   - an unreachable host with a valid `syb1` bundle: an informational read is
@@ -42,6 +45,8 @@ import { NOT_CONFIGURED_REASON } from '../src/hook/config';
 import { loadHostPlatform } from '../src/platform/host';
 import { windowsHookCommandLine, windowsPowerShellHookLine } from '../src/writers/common';
 import { checkChain, fileOfflineLog, offlineLogPath } from '../src/hook/offline-log';
+import { localLogPath } from '../src/hook/local-mode';
+import { listCopies, restoreCopy } from '../src/undo/store';
 import { AGENT_ID, TENANT, decision, json, startStub, testLocalProfile, type Stub } from './helpers/control-plane';
 import { CURSOR_SHELL as POSIX_CURSOR_SHELL, HOSTILE_ENV, PRE_TOOL_USE as POSIX_PRE_TOOL_USE, compiledTestBinary, expectDeny, spawnHook, type Spawned } from './helpers/hook';
 import { describeWindows, windowsTestsEnabled } from './windows-guard';
@@ -211,6 +216,32 @@ describeWindows('spawn-windows: the compiled windows-x64 hook', () => {
       noBom(r);
     }
   }, 180_000);
+
+  it('local mode, with no account: a force push is blocked, a delete is asked about with a copy saved first, a plain command runs', async () => {
+    writeFileSync(overrides.userConfigPath!, JSON.stringify({ version: 1, mode: 'local' }));
+    const project = path.join(dir, 'local project');
+    const note = path.join(project, 'src', 'note.txt');
+    mkdirSync(path.join(project, '.git'), { recursive: true });
+    mkdirSync(path.dirname(note));
+    writeFileSync(note, 'hello\r\n');
+    const call = (command: string, tool = 'Bash') => run({ ...PRE_TOOL_USE, cwd: project, tool_name: tool, tool_input: { command, description: 'fixture' } });
+    const blocked = await call('git push --force origin main');
+    expectDeny(blocked, 'claude-code', /^Govern Agents \(local mode\) blocked this: /);
+    noBom(blocked);
+    for (const [tool, command] of [['Bash', 'rm -rf src'], ['PowerShell', 'Remove-Item -Recurse -Force src']] as const) {
+      const asked = await call(command, tool);
+      const said = JSON.parse(asked.stdout).hookSpecificOutput as { permissionDecision: string; permissionDecisionReason: string };
+      expect({ tool, code: asked.code, answer: said.permissionDecision }).toEqual({ tool, code: 0, answer: 'ask' });
+      expect(said.permissionDecisionReason).toContain('governagents undo brings it back');
+      rmSync(path.dirname(note), { recursive: true });
+      expect(restoreCopy(state, listCopies(state, project)[0]!.id)).toEqual({ restored: 1, failed: [] });
+      expect(readFileSync(note, 'utf8')).toBe('hello\r\n');
+    }
+    const plain = await call('git status');
+    expect([plain.code, plain.stdout]).toEqual([0, '']);
+    const log = readFileSync(localLogPath(state), 'utf8').trim().split('\n').map((l) => (JSON.parse(l) as { outcome: string }).outcome);
+    expect(log).toEqual(['denied', 'asked', 'asked', 'allowed']);
+  }, 120_000);
 
   it('unreachable, no bundle: a shell write is denied with the recipe, only informational reads are allowed', async () => {
     writeConfig(closedUrl());

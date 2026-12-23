@@ -30,7 +30,7 @@ import { WINDOWS_HOOK_LAUNCHERS, WINDOWS_WRITER_RUNTIMES } from '../src/platform
 import { privateDaclSddl } from '../src/platform/windows-acl';
 import { BackupStore, desiredEntries, hookEntryCommand, hookSpecForOs, windowsHookLineBinary, windowsPowerShellHookLine, WriterError } from '../src/writers/common';
 import { CODEX_TRUST_STEP } from '../src/writers/codex';
-import { windowsWriterFs } from '../src/writers/fs';
+import { findWindowsProgram, windowsExec, windowsWriterFs } from '../src/writers/fs';
 import { writerFor, type ExecFn, type WriterEnv, type WriterMode } from '../src/writers/index';
 import { FakeWindowsHost, INHERITED_FILE_SDDL, PROFILE } from './helpers/fake-windows-host';
 import { USER_SID } from './helpers/fake-win32';
@@ -56,6 +56,23 @@ function machine(): { host: FakeWindowsHost; env(mode?: WriterMode, over?: Parti
 type Group = { matcher?: string; hooks: Array<Record<string, unknown>> };
 const claudeOurs = (doc: { hooks?: Record<string, Group[]> }) => Object.entries(doc.hooks ?? {}).flatMap(([event, groups]) => groups.flatMap((g) => g.hooks.filter((h) => h.command === HOOK_EXE).map((h) => ({ event, matcher: g.matcher, h }))));
 const errCode = async (p: Promise<unknown>) => { try { await p; return 'no error'; } catch (e) { return e instanceof WriterError ? e.code : `other: ${(e as Error).message}`; } };
+
+describe('starting a program by its plain name on Windows', () => {
+  const GIT = 'C:\\Program Files\\Git\\cmd\\git.exe';
+  const only = (...files: string[]) => (p: string) => files.includes(p);
+
+  it('finds it on PATH with PATHEXT, and never in the current folder', () => {
+    const env = { Path: `.;tools;C:\\Windows;"C:\\Program Files\\Git\\cmd"`, PATHEXT: '.COM;.EXE;.CMD' };
+    expect(findWindowsProgram('git', env, [], only(GIT))).toBe(GIT);
+    expect(findWindowsProgram('git.exe', env, [], only(GIT))).toBe(GIT);
+    expect(findWindowsProgram('git', env, [], only('git.exe', '.\\git.exe', 'tools\\git.exe'))).toBeNull();
+    expect(findWindowsProgram('..\\git', env, [], () => true)).toBeNull();
+  });
+
+  it('says so when it is not there, and starts nothing', () => {
+    expect(windowsExec('C:\\Windows\\System32', PROFILE)('no-such-program', ['--version'], { timeoutMs: 1_000, env: { PATH: 'C:\\no-such-folder' } })).toEqual({ status: null, stdout: '', stderr: 'no-such-program is not on PATH' });
+  });
+});
 
 describe('the Windows path table', () => {
   it('names the profile files, the state, backups and locks, and the user install under LOCALAPPDATA', () => {
@@ -326,6 +343,9 @@ describe('uninstall on Windows', () => {
     expect(m.host.bytes(SETTINGS)!.equals(Buffer.from(CLAUDE_ORIGINAL, 'utf8'))).toBe(true);
     expect(m.host.bytes(CURSOR_HOOKS)!.equals(Buffer.from(CURSOR_ORIGINAL, 'utf8'))).toBe(true);
     expect(report.notes.some((n: string) => n.includes(`${PROFILE}\\.governagents\\backups`))).toBe(true);
+    // The program is not in the state folder on Windows, and the notes say where it is.
+    expect(report.notes).toContain(`The program stays in ${PROFILE}\\AppData\\Local\\Programs\\SwaYantra; delete that folder to remove it.`);
+    expect(report.notes.some((n: string) => n.startsWith('The keys, the hook config and the CLI login stay in '))).toBe(true);
     expect(m.host.win32.list(`${PROFILE}\\.governagents\\backups\\claude-code`).length).toBeGreaterThan(1);
     // No decoy is planted on Windows, so none is removed.
     expect(report.decoys).toBeUndefined();

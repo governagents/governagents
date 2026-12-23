@@ -198,6 +198,23 @@ describe('governagents init on Windows', () => {
     expect(summary.text.some((l) => l.includes(WINDOWS_DAEMON_NOTE))).toBe(true);
   });
 
+  it('--local: the hooks and a private config the Windows hook reads as local mode; no sign in, no key and no request', async () => {
+    const m = machine();
+    expect(await m.run(['--local', '--non-interactive'])).toBe(0);
+    expect(m.server.calls).toEqual([]);
+    expect([...m.credMan.items.keys()]).toEqual([]);
+    expect(m.host.exists(`${STATE}\\keys`)).toBe(false);
+    expect(JSON.parse(m.host.text(`${STATE}\\config.json`)!)).toEqual({ version: 1, mode: 'local', whenItCannotAsk: 'allow' });
+    expect(m.host.win32.sddlOf(`${STATE}\\config.json`)).toBe(`O:${USER_SID}${privateDaclSddl(USER_SID, { dir: false })}`);
+    const cfg = loadHookConfigWindows(m.host.platform, { overrides: null, readFile: (f) => m.host.doctorFs.readFile(f) });
+    expect(cfg.ok ? null : cfg.local).toEqual({ path: `${STATE}\\config.json`, stateDir: STATE, whenItCannotAsk: 'allow' });
+    const claude = JSON.parse(m.host.text(`${PROFILE}\\.claude\\settings.json`)!);
+    expect(claude.hooks.PreToolUse[0].hooks[0]).toEqual({ type: 'command', command: HOOK, args: ['hook', 'claude-code', '--timeout', '600'], timeout: 600, onFailure: 'block' });
+    const summary = m.events().find((e) => e.event === 'summary') as { ok: boolean; mode: string; text: string[] };
+    expect([summary.ok, summary.mode]).toEqual([true, 'local']);
+    expect(summary.text.some((l) => l.includes(`${STATE}\\local\\decisions.ndjson`))).toBe(true);
+  });
+
   it('on Windows: the proxied GitHub, AWS and Kubernetes configuration names the proxy; no Docker helper is written', async () => {
     const PROXY = 'https://proxy.example.test';
     const targets = { hosts: [] as string[], repoOwner: null, awsProfile: null, awsRegion: null, kubeContexts: [] as string[], server: null, caPem: null, namespace: null };

@@ -16,8 +16,8 @@
  *        - fields compared as entries (`tools`, `disallowedTools`, `permissionMode`, `agents`, `mcpServers`): the form
  *          the inspector documents, a string as its comma-separated entries and a list as its entries, each as text,
  *          trimmed, then sorted. The inspector reads a value's text, not the type YAML gives a bare scalar, so the
- *          pairs spell these fields with `STABLE_ATOMS` only; the gap that leaves is the `it.todo` at the end and a
- *          QA backlog item (a quoted `'~'` replaced by a bare `~`, which every reader reads as null);
+ *          pairs spell these fields with `STABLE_ATOMS` only; the gap that leaves is the `it.todo` at the end
+ *          (a quoted `'~'` replaced by a bare `~`, which every reader reads as null);
  *        - fields compared exactly as written (`readonly` and the invocability fields, since the invocability fix): the
  *          reader's typed value, null apart from absent.
  *   3. **Deletes.** Whenever `inspectAgentDefinitionDelete` calls a delete clean, no reader sees a permission field in
@@ -852,7 +852,7 @@ describe('Fast-check properties (fixed seeds)', () => {
   });
 });
 
-describe('Known gaps (QA backlog)', () => {
+describe('Known gaps', () => {
   // The inspector compares a value's text, not the type YAML gives a bare scalar. A quoted `'~'` or `'null'` and a bare
   // `~` or `null` are one value to it, while every reader reads the bare one as null (the field unset, so a `tools` list
   // no longer restricts anything) and the quoted one as a string. The same holds for a list holding `~`. Property 2

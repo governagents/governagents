@@ -49,7 +49,7 @@ import { connector } from '@governagents/connectors';
 import { removeDecoys, type RemoveDecoysResult } from '../decoys';
 import { gitRoot } from '../doctor/context';
 import { MANAGED_CONFIG_PATH } from '../hook/config';
-import { backupsDir, locksDir, resolveInstallFile, stateDir } from '../platform/index';
+import { backupsDir, locksDir, resolveInstallFile, stateDir, userInstallPath } from '../platform/index';
 import { WINDOWS_WRITER_RUNTIMES } from '../platform/windows-table';
 import { hookSpecForOs, looksLikeOurHook, ownedCommandsByEvent, parseJsonObject, posixWriterFs, refuseRootIntoUserHome, type JsonObject } from '../writers/common';
 import { machineWriterEnv, WRITER_RUNTIMES, WriterError, writerFor, type RemoveResult, type WriterEnv, type WriterMode, type WriterRuntime } from '../writers/index';
@@ -287,8 +287,12 @@ export async function uninstallMain(args: readonly string[], deps: Partial<Unins
     // `init --local`: no agent was registered and there is no login, so the workspace note below would be wrong.
     try { return (JSON.parse((env.fs ?? posixWriterFs).readFile((env.fs ?? posixWriterFs).path.join(stateDir(env.platform, env.paths), 'config.json'))?.toString('utf8') ?? '{}') as { mode?: unknown }).mode === 'local'; } catch { return false; }
   })();
-  if (localMode) notes.push(`The binary, the local mode setting and the local log stay in ${stateDir(env.platform, env.paths)}; delete that folder to remove them too.`);
-  else notes.push(`The binary, the keys, the hook config and the CLI login stay in ${stateDir(env.platform, env.paths)}${windows ? ' (the CLI login in Windows Credential Manager)' : ''}. This machine's agents stay registered; the console shows them as "not seen since" once their heartbeat goes quiet. governagents logout revokes the CLI login.`);
+  // On Windows the program has a folder of its own (`%LOCALAPPDATA%\\Programs\\GovernAgents`), outside the state folder.
+  const programDir = windows ? path.win32.dirname(userInstallPath(env.platform, env.paths)) : null;
+  if (programDir) notes.push(`The program stays in ${programDir}; delete that folder to remove it.`);
+  const binary = programDir ? '' : 'binary, the ';
+  if (localMode) notes.push(`The ${binary}local mode setting and the local log stay in ${stateDir(env.platform, env.paths)}; delete that folder to remove them too.`);
+  else notes.push(`The ${binary}keys, the hook config and the CLI login stay in ${stateDir(env.platform, env.paths)}${windows ? ' (the CLI login in Windows Credential Manager)' : ''}. This machine's agents stay registered; the console shows them as "not seen since" once their heartbeat goes quiet. governagents logout revokes the CLI login.`);
   const managedPath = d.managedConfigPath ?? MANAGED_CONFIG_PATH;
   if ((env.fs ?? posixWriterFs).exists(d.systemPath(managedPath))) notes.push(`A managed install is on this machine (${managedPath}); uninstall does not touch it: your device management (${windows ? 'Intune or Group Policy, with governagents uninstall --managed run elevated' : 'MDM'}) removes it.`);
   if (decoys) notes.push('The decoy credentials stay registered in the workspace; an admin retires them in the console (Settings, Security, Decoy credentials).');

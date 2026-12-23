@@ -145,7 +145,7 @@ describe('uninstall restores every file byte for byte', () => {
     const r = await run(['--json'], 'user', { runtimes: ['claude-code'] });
     expect(r.code).toBe(0);
     const report = JSON.parse(r.out) as UninstallReport;
-    // TODO(QA backlog): the writer re-indents a one-line document, so its restore is not byte for byte.
+    // Known gap: the writer re-indents a one-line document, so its restore is not byte for byte.
     expect(report.runtimes[0]).toMatchObject({ status: 'removed', result: { edited: [path.join(m.home, '.claude.json')] } });
     expect(JSON.parse(m.read('~/.claude.json'))).toEqual(JSON.parse(compact));
   });

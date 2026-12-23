@@ -32,6 +32,7 @@
 import { dlopen, FFIType, JSCallback, toArrayBuffer, type Pointer } from 'bun:ffi';
 import { spawn, spawnSync } from 'node:child_process';
 import * as nodePath from 'node:path';
+import { withLastError } from '../platform/last-error';
 import { POWERSHELL_UNDER_SYSTEM } from '../platform/notify-windows';
 import type { FailureActions, ScmApi, ServiceConfig } from '../platform/service-windows';
 import type { WindowsPlatform } from '../platform/windows';
@@ -386,9 +387,8 @@ export function loadPipeClientApi(): PipeClientApi {
       const { k } = lib();
       const until = Date.now() + timeoutMs;
       for (;;) {
-        const h = big(k.CreateFileW(wide(name), (GENERIC_READ | GENERIC_WRITE) >>> 0, 0, null, OPEN_EXISTING, (FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION) >>> 0, 0n));
+        const { result: h, code: err } = withLastError(() => big(k.CreateFileW(wide(name), (GENERIC_READ | GENERIC_WRITE) >>> 0, 0, null, OPEN_EXISTING, (FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION) >>> 0, 0n)), (v) => v !== INVALID_HANDLE_VALUE, lastError);
         if (h !== INVALID_HANDLE_VALUE) return new ClientEnd(h);
-        const err = lastError();
         if (err === PIPE_ERROR.FILE_NOT_FOUND) return null;
         if (err !== PIPE_ERROR.PIPE_BUSY) throw new Win32CallError('CreateFileW(pipe)', err);
         const left = until - Date.now();
@@ -525,8 +525,8 @@ function withScm<T>(access: number, fn: (scm: bigint) => T): T {
 function withService<T>(name: string, access: number, fn: (svc: bigint) => T): T {
   return withScm(SC_MANAGER_CONNECT, (scm) => {
     const { a } = lib();
-    const svc = big(a.OpenServiceW(scm, wide(name), access));
-    if (svc === 0n) fail('OpenServiceW');
+    const { result: svc, code } = withLastError(() => big(a.OpenServiceW(scm, wide(name), access)), (v) => v !== 0n, lastError);
+    if (svc === 0n) throw new Win32CallError('OpenServiceW', code);
     try { return fn(svc); } finally { a.CloseServiceHandle(svc); }
   });
 }
@@ -610,8 +610,8 @@ export function loadScmApi(): ScmApi & ScmClientApi {
     },
     create(name, c) {
       withScm(SC_MANAGER_CONNECT | SC_MANAGER_CREATE_SERVICE, (scm) => {
-        const svc = big(a.CreateServiceW(scm, wide(name), wide(c.display), SERVICE_ALL_ACCESS, c.type, c.start, c.errorControl, wide(c.binaryPath), null, null, null, null, null));
-        if (svc === 0n) fail('CreateServiceW');
+        const { result: svc, code } = withLastError(() => big(a.CreateServiceW(scm, wide(name), wide(c.display), SERVICE_ALL_ACCESS, c.type, c.start, c.errorControl, wide(c.binaryPath), null, null, null, null, null)), (v) => v !== 0n, lastError);
+        if (svc === 0n) throw new Win32CallError('CreateServiceW', code);
         a.CloseServiceHandle(svc);
       });
     },

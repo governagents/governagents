@@ -1348,7 +1348,7 @@ const bypassRule: CatalogRule = (seg, k, s) => {
   if (p === 'claude' && seg.args.includes('--bare')) return s.add('agent.bypass-flags', k, 'claude --bare');
   // In print mode Claude Code sends a permission prompt to `--permission-prompt-tool`, an MCP tool
   // the launching agent can write itself, so the nested run answers its own `ask`. Starting one is starting an agent
-  // with its guards off. (A live check of print mode's routing is listed in the QA backlog.)
+  // with its guards off. (Print mode's routing has not been checked in a live run.)
   if (p === 'claude' && seg.args.some((a) => a === '--permission-prompt-tool' || a.startsWith('--permission-prompt-tool='))) return s.add('agent.bypass-flags', k, 'claude --permission-prompt-tool');
   const mode = argValue(seg, ['--permission-mode']);
   if (mode && mode.toLowerCase() === 'bypasspermissions') return s.add('agent.bypass-flags', k, `${p} --permission-mode bypassPermissions`);

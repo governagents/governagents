@@ -74,6 +74,30 @@ describeWindows('install-windows-ffi: the managed installer\'s calls on Windows'
     expect(existsSync(link)).toBe(false);
     expect(readFileSync(W.join(target, 'keep.txt'), 'utf8')).toBe('kept');
   });
+
+  it('a missing file is missing every time, however often it is asked', async () => {
+    const { dlopen, FFIType } = await import('bun:ffi');
+    const { loadWin32 } = await import('../../src/platform/win32-ffi');
+    const missing = W.join(tmp, 'no-such-file');
+    // First the plain pair of calls, to show in the log how often the reason is lost on this host; it asserts nothing.
+    const { symbols: k, close } = dlopen('kernel32.dll', {
+      CreateFileW: { args: [FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.u64], returns: FFIType.u64 },
+      GetLastError: { args: [], returns: FFIType.u32 },
+    });
+    const codes = new Map<number, number>();
+    let asked = 0;
+    for (const until = Date.now() + 10_000; asked < 50_000 && Date.now() < until; asked += 1) {
+      k.CreateFileW(Buffer.from(`${missing}\0`, 'utf16le'), 0x80, 7, null, 3, 0x02000000, 0n);
+      const code = k.GetLastError();
+      codes.set(code, (codes.get(code) ?? 0) + 1);
+    }
+    close();
+    console.log(`last-error: ${asked} missing files asked for; codes read: ${JSON.stringify(Object.fromEntries(codes))}`);
+    const w = loadWin32();
+    let found = 0;
+    for (let i = 0, until = Date.now() + 10_000; i < 50_000 && Date.now() < until; i += 1) if (w.open(missing, 'query') !== null) found += 1;
+    expect(found).toBe(0);
+  }, 60_000);
 });
 
 describeWindows('install-windows-ffi: a real managed install on an elevated runner', () => {

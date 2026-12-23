@@ -124,6 +124,20 @@ export interface WindowsWriterFsOptions {
 const W = path.win32;
 const isThenable = (v: unknown): v is PromiseLike<unknown> => typeof v === 'object' && v !== null && typeof (v as { then?: unknown }).then === 'function';
 
+const isDiskFile = (p: string): boolean => { try { return nodeWindowsReadIo.stat(p)?.kind === 'file'; } catch { return false; } };
+
+/** The first file called `name` on `PATH` (with `PATHEXT` for a name with no extension), then in `extraDirs`. A relative entry, the current folder included, is never looked in. */
+export function findWindowsProgram(name: string, env: Readonly<Record<string, string | undefined>>, extraDirs: readonly string[] = [], isFile: (p: string) => boolean = isDiskFile): string | null {
+  if (!name || /[\\/]/.test(name)) return null;
+  const exts = W.extname(name) ? [''] : windowsPathExt(env);
+  const dirs = [...windowsPathDirs(env).map((d) => fromGitBashForm(d)).filter((d): d is string => d !== null), ...extraDirs.filter((d) => isWindowsPath(d))];
+  for (const d of dirs) for (const ext of exts) {
+    const p = W.join(d, `${name}${ext.toLowerCase()}`);
+    if (isFile(p)) return p;
+  }
+  return null;
+}
+
 export function windowsWriterFs(opts: WindowsWriterFsOptions): WriterFs {
   const io = opts.io ?? nodeWindowsReadIo;
   const stat = (p: string, follow: boolean): WriterStat | null => {
@@ -141,16 +155,7 @@ export function windowsWriterFs(opts: WindowsWriterFsOptions): WriterFs {
     exists: (p) => { try { return io.lstat(p) !== null; } catch { return false; } },
     // Windows has no execute bit: a regular file is runnable when its extension is (CreateProcess and PATHEXT decide).
     isExecutable: isFile,
-    findExecutable(name, env, extraDirs) {
-      if (!name || /[\\/]/.test(name)) return null;
-      const exts = W.extname(name) ? [''] : windowsPathExt(env);
-      const dirs = [...windowsPathDirs(env).map((d) => fromGitBashForm(d)).filter((d): d is string => d !== null), ...extraDirs.filter((d) => isWindowsPath(d))];
-      for (const d of dirs) for (const ext of exts) {
-        const p = W.join(d, `${name}${ext.toLowerCase()}`);
-        if (isFile(p)) return p;
-      }
-      return null;
-    },
+    findExecutable: (name, env, extraDirs) => findWindowsProgram(name, env, extraDirs, isFile),
     atomicWrite(file, data) {
       // The atomicReplace: the temp file has the private DACL from its creation, MoveFileExW replaces, a
       // sharing violation is retried for a bounded time, and a killed run leaves the old file.
@@ -189,12 +194,14 @@ export function windowsWriterFs(opts: WindowsWriterFsOptions): WriterFs {
 /**
  * How `detect` runs a runtime's `--version` on Windows (no shell): an `.exe` directly, a `.cmd` or `.bat` shim (npm's
  * `claude.cmd`) through `<System>\cmd.exe /d /v:off /s /c` with the quoting (`windowsLaunch`, which refuses an
- * argument cmd cannot be given safely). The child gets `PATH`, `PATHEXT`, `SystemRoot` (from the System folder,
- * which programs need to start) and `USERPROFILE`, nothing else. Live: the Windows job runs it.
+ * argument cmd cannot be given safely). A plain name (`git`) is found on `PATH` first. The child gets `PATH`,
+ * `PATHEXT`, `SystemRoot` (from the System folder, which programs need to start) and `USERPROFILE`, nothing else. Live: the Windows job runs it.
  */
 export function windowsExec(systemDir: string | null, home: string): ExecFn {
   return (file, args, o) => {
-    const launch = windowsLaunch([file, ...args], systemDir);
+    const program = W.isAbsolute(file) ? file : findWindowsProgram(file, o.env);
+    if (!program) return { status: null, stdout: '', stderr: `${file} is not on PATH` };
+    const launch = windowsLaunch([program, ...args], systemDir);
     if (!launch.ok) return { status: null, stdout: '', stderr: launch.reason };
     const env: Record<string, string> = {};
     for (const k of ['PATH', 'PATHEXT']) {

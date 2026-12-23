@@ -64,6 +64,7 @@ import * as path from 'node:path';
 import { CLAIMS_HOOKS, CLAIMS_TIMEOUT_SECONDS, claimsCommand, claimsCommandPrefixes, looksLikeClaimsCommand, belowMinimumVersion, HOOK_TIMEOUT_RANGE, isLegacyHookCommand, isOwnedHookCommand, isOwnedMcpBridgeEntry, mcpCommandLine, mcpEntryWords, ownedCommandPrefixes, renderHookCommand, renderMcpBridgeEntry, type HookFileShape, type HookInstallFile, type HookInstallModeSpec, type HookInstallSpec, type McpBridgeInstallModeSpec, type McpBridgeInstallSpec } from '@governagents/connectors';
 import { compileNativeFloor, isNativeFloorRuntime, type NativeFloor } from '@governagents/policy/floors';
 import { backupsDir, expandHome, locksDir, resolveInstallFile, runtimeConfigDir, userInstallPath as platformUserInstallPath } from '../platform/index';
+import { isCompiledModulePath } from '../platform/compiled';
 import { WINDOWS_HOOK_LAUNCHERS, type WindowsHookLauncher } from '../platform/windows-table';
 import { isWindowsHookLauncherName, windowsHookLauncherPath } from '../platform/state-dir';
 import { isWindowsPath, sameWindowsPath, windowsPathKey } from '../platform/windows-paths';
@@ -90,12 +91,10 @@ const isErrno = (e: unknown, code: string) => typeof e === 'object' && e !== nul
 
 /**
  * The binary the hook commands name: `realpath(process.execPath)` when this
- * is the compiled build (every module of a compiled binary lives under
- * `/$bunfs/`), null in a source run, where `process.execPath` is Bun itself.
+ * is the compiled build (`isCompiledModulePath`), null in a source run, where `process.execPath` is Bun itself.
  */
 export function installedBinary(): string | null {
-  const compiled = import.meta.path.startsWith('/$bunfs/') || import.meta.path.startsWith('B:/~BUN/');
-  return compiled ? realpathSync(process.execPath) : null;
+  return isCompiledModulePath(import.meta.path) ? realpathSync(process.execPath) : null;
 }
 
 /** Where a binary runs from, as the hook entries should name it (`stableHookBinary`). */
@@ -1197,7 +1196,7 @@ export function createHookWriter(def: HookWriterDefinition, env: WriterEnv): Run
     return m;
   };
   // The `governagents mcp` bridge entry is not written on Windows yet: the bridge command does not load the Windows
-  // platform layer, so it would answer every request with a refusal (the QA backlog). `remove` still takes one out.
+  // platform layer, so it would answer every request with a refusal. `remove` still takes one out.
   const mcpEnabled = windows ? false : env.mcpBridge !== false;
   /** Ours in an MCP file: this binary's bridge entries (the per-machine spelling in repo mode), and the ones the index records us writing. */
   const ownedMcp = (m: McpBridgeInstallModeSpec, binary: string | undefined, known: readonly string[]): OwnedMcpTest => {

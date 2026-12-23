@@ -19,6 +19,7 @@
  */
 import { dlopen, FFIType, ptr as ptrOf, read, toArrayBuffer, type Pointer } from 'bun:ffi';
 import type { CredManApi, CredManCredential } from './credman-windows';
+import { withLastError } from './last-error';
 
 const CRED_TYPE_GENERIC = 1;
 const CRED_PERSIST_LOCAL_MACHINE = 2;
@@ -42,7 +43,10 @@ export function loadCredManFfi(): CredManApi {
     CredFree: { args: [ptr], returns: VOID },
   }).symbols;
   const kernel32 = dlopen('kernel32.dll', { GetLastError: { args: [], returns: u32 }, lstrlenW: { args: [ptr], returns: i32 } }).symbols;
-  const fail = (op: string): never => { throw new Error(`${op} failed (Win32 error ${kernel32.GetLastError()})`); };
+  const failWith = (op: string, code: number): never => { throw new Error(`${op} failed (Win32 error ${code})`); };
+  const fail = (op: string): never => failWith(op, kernel32.GetLastError());
+  /** A failed call's `code` says why: "not found" is an answer here, not a failure. */
+  const attempt = (call: () => number) => withLastError(call, (v) => v !== 0, () => kernel32.GetLastError());
   const readWide = (p: number): string => {
     if (!p) return '';
     const n = kernel32.lstrlenW(p as Pointer);
@@ -79,9 +83,10 @@ export function loadCredManFfi(): CredManApi {
     },
     read(targetName) {
       const out = new BigUint64Array(1);
-      if (!advapi32.CredReadW(wide(targetName), CRED_TYPE_GENERIC, 0, out)) {
-        if (kernel32.GetLastError() === ERROR_NOT_FOUND) return null;
-        fail('CredReadW');
+      const r = attempt(() => advapi32.CredReadW(wide(targetName), CRED_TYPE_GENERIC, 0, out));
+      if (!r.result) {
+        if (r.code === ERROR_NOT_FOUND) return null;
+        failWith('CredReadW', r.code);
       }
       const at = Number(out[0]!);
       try { return fromStruct(at); } finally { advapi32.CredFree(at as Pointer); }
@@ -89,9 +94,10 @@ export function loadCredManFfi(): CredManApi {
     list(prefix) {
       const count = new Uint32Array(1);
       const out = new BigUint64Array(1);
-      if (!advapi32.CredEnumerateW(wide(`${prefix}*`), 0, count, out)) {
-        if (kernel32.GetLastError() === ERROR_NOT_FOUND) return [];
-        fail('CredEnumerateW');
+      const r = attempt(() => advapi32.CredEnumerateW(wide(`${prefix}*`), 0, count, out));
+      if (!r.result) {
+        if (r.code === ERROR_NOT_FOUND) return [];
+        failWith('CredEnumerateW', r.code);
       }
       const arr = Number(out[0]!);
       try {
@@ -106,9 +112,10 @@ export function loadCredManFfi(): CredManApi {
       }
     },
     delete(targetName) {
-      if (advapi32.CredDeleteW(wide(targetName), CRED_TYPE_GENERIC, 0)) return true;
-      if (kernel32.GetLastError() === ERROR_NOT_FOUND) return false;
-      return fail('CredDeleteW');
+      const r = attempt(() => advapi32.CredDeleteW(wide(targetName), CRED_TYPE_GENERIC, 0));
+      if (r.result) return true;
+      if (r.code === ERROR_NOT_FOUND) return false;
+      return failWith('CredDeleteW', r.code);
     },
   };
 }

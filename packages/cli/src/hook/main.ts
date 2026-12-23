@@ -194,6 +194,7 @@ import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { CAPABILITIES, claudeCodeHooksV2, codexHooks, copilotCliHooks, copilotCloudAgentHooks, copilotPayloadRuntime, copilotVscodeHooks, vscodeCopilotFormatTimeoutCap, createClaudeCodeHooksV2, createCodexHooks, createCopilotCliHooks, createCopilotCloudAgentHooks, createCopilotVscodeHooks, createCursorHooksV2, cursorHooksV2, formatRemediation, type CapabilitiesFile, type HookAdapterV2, type HookDecisionV2, type HookEventV2, type HookOutput } from '@governagents/connectors/hooks';
 import { buildTestOverrides, configForRuntime, currentAccount, loadHookConfig, loadHookConfigWindows, NOT_CONFIGURED_REASON, readAgentKey, type ConfigResult, type HookConfig, type KeyResult } from './config';
+import { isCompiledModulePath } from '../platform/compiled';
 import { loadHostPlatform, type AccountResult, type HostLoad, type Platform, type PrivateFiles } from '../platform/host';
 import type { WindowsPlatform } from '../platform/windows';
 import { DENY_RUNTIMES, denyRecipe, isDenyRuntime, type DenyRuntime } from './deny';
@@ -536,9 +537,9 @@ export interface HookDeps {
   undoCopy(event: HookEventV2, input: { stateDir: string; riskIds: readonly string[] | null; workspace: UndoSettingsPatch | null; budgetMs: number }): WireUndoCopy | null;
 }
 
-/** How this binary starts itself: its own path when compiled (every module of a compiled binary lives under `/$bunfs/`), null in a source run. */
+/** How this binary starts itself: its own path when compiled (`isCompiledModulePath`), null in a source run. */
 export function compiledSelf(): readonly string[] | null {
-  return import.meta.path.startsWith('/$bunfs/') || import.meta.path.startsWith('B:/~BUN/') ? [process.execPath] : null;
+  return isCompiledModulePath(import.meta.path) ? [process.execPath] : null;
 }
 
 const PEM_CERT = /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g;
