@@ -905,3 +905,42 @@ it('canonicalizes only the actual OS owner abbreviation, preserving both trust r
   expect(() => canonicalizeOwnerAlias(raw, 'LA')).toThrow();
   expect(() => canonicalizeOwnerAlias(`O:${user}D:P`, 'S-1-5-21-9-9-9-500')).toThrow();
 });
+
+describe('the built-in Administrator account, whose SID Windows writes as LA', () => {
+  const admin = 'S-1-5-21-1-2-3-500';
+  // What Windows returned for the state folder after setup in PowerShell on Windows Server 2025.
+  const folder = 'O:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;LA)';
+
+  it('its own folder is private when Administrators own it', () => {
+    const sd = parseSddl(canonicalizeOwnerAlias(folder, SID.ADMINISTRATORS, () => admin));
+    expect(isPrivateDacl(sd, admin)).toBe(true);
+    expect(privateProblem(sd, admin, 'folder', { secret: true })).toBeNull();
+  });
+
+  it('for any other account LA is another person', () => {
+    const sd = parseSddl(canonicalizeOwnerAlias(folder, SID.ADMINISTRATORS, () => admin));
+    for (const user of ['S-1-5-21-1-2-3-1001', 'S-1-5-21-9-9-9-500']) {
+      expect(isPrivateDacl(sd, user)).toBe(false);
+      expect(privateProblem(sd, user, 'folder', { secret: true })).not.toBeNull();
+    }
+    expect(adminOnlyProblem(sd, 'folder')).toContain('grants a write right');
+  });
+
+  it('when Windows cannot say who LA is, the folder is not trusted', () => {
+    for (const answer of [null, '', 'LA']) {
+      const text = canonicalizeOwnerAlias(folder, SID.ADMINISTRATORS, () => answer);
+      expect(isPrivateDacl(parseSddl(text), admin)).toBe(false);
+    }
+    expect(isPrivateDacl(parseSddl(canonicalizeOwnerAlias(folder, SID.ADMINISTRATORS)), admin)).toBe(false);
+  });
+
+  it('Windows is asked only when LA is there, and no other short name changes', () => {
+    let asked = 0;
+    const ask = () => { asked += 1; return admin; };
+    expect(canonicalizeOwnerAlias('O:BAD:P(A;;FA;;;SY)(A;;FA;;;LG)', SID.ADMINISTRATORS, ask)).toBe(`O:${SID.ADMINISTRATORS}D:P(A;;FA;;;SY)(A;;FA;;;LG)`);
+    canonicalizeOwnerAlias('O:LAD:P(A;;FA;;;LA)', admin, ask);
+    expect(asked).toBe(0);
+    canonicalizeOwnerAlias(`O:${admin}D:P(A;;FA;;;LA)`, admin, ask);
+    expect(asked).toBe(1);
+  });
+});

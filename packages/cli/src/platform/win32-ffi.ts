@@ -98,6 +98,7 @@ function libraries() {
     OpenProcessToken: { args: [u64, u32, ptr], returns: i32 },
     GetTokenInformation: { args: [u64, u32, ptr, u32, ptr], returns: i32 },
     ConvertSidToStringSidW: { args: [u64, ptr], returns: i32 },
+    ConvertStringSidToSidW: { args: [ptr, ptr], returns: i32 },
     LookupAccountSidW: { args: [ptr, u64, ptr, ptr, ptr, ptr, ptr], returns: i32 },
     GetSecurityInfo: { args: [u64, u32, u32, ptr, ptr, ptr, ptr, ptr], returns: u32 },
     SetSecurityInfo: { args: [u64, u32, u32, u64, u64, u64, u64], returns: u32 },
@@ -169,6 +170,20 @@ export function loadWin32(): Win32 {
     const out = new BigUint64Array(1);
     if (!a.OpenProcessToken(big(k.GetCurrentProcess()), access, out)) fail('OpenProcessToken');
     return out[0]!;
+  };
+
+  /** The SID Windows abbreviates to `LA` on this computer (its built-in Administrator account), or null when it cannot say. */
+  let localAdmin: string | null | undefined;
+  const localAdminSid = (): string | null => {
+    if (localAdmin !== undefined) return localAdmin;
+    localAdmin = null;
+    const psid = new BigUint64Array(1);
+    if (!a.ConvertStringSidToSidW(wide('LA'), psid)) return null;
+    try {
+      const text = new BigUint64Array(1);
+      if (a.ConvertSidToStringSidW(psid[0]!, text)) try { localAdmin = readWide(text[0]!); } finally { k.LocalFree(text[0]!); }
+    } finally { k.LocalFree(psid[0]!); }
+    return localAdmin;
   };
 
   /** The process token's TOKEN_USER, and its SID pointer (into the returned buffer, which must stay alive). */
@@ -252,7 +267,7 @@ export function loadWin32(): Win32 {
         try {
           const ownerText = new BigUint64Array(1);
           if (!a.ConvertSidToStringSidW(owner[0]!, ownerText)) fail('ConvertSidToStringSidW(owner)');
-          try { sddl = canonicalizeOwnerAlias(readWide(str[0]!), readWide(ownerText[0]!)); } finally { k.LocalFree(ownerText[0]!); }
+          try { sddl = canonicalizeOwnerAlias(readWide(str[0]!), readWide(ownerText[0]!), localAdminSid); } finally { k.LocalFree(ownerText[0]!); }
         } finally { k.LocalFree(str[0]!); }
       } finally {
         k.LocalFree(psd[0]!);

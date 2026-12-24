@@ -341,14 +341,24 @@ export const ADMIN_ONLY_DIR_SDDL = 'O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OI
  * ACE trustees. Resolve only the owner's identical abbreviation, using the raw owner SID
  * returned by GetSecurityInfo on the same handle. Other domain-relative aliases stay
  * unknown and untrusted. This does not add any principal to either trust allowlist.
+ *
+ * The built-in Administrator account's elevated programs create files owned by
+ * `BUILTIN\Administrators`, so there the owner says nothing about `LA`. `localAdminSid`
+ * asks Windows which SID it stands for; it is called only when `LA` is left, and null
+ * leaves it unknown and untrusted.
  */
-export function canonicalizeOwnerAlias(sddl: string, ownerSid: string): string {
+export function canonicalizeOwnerAlias(sddl: string, ownerSid: string, localAdminSid: () => string | null = () => null): string {
   if (!/^S-\d+(?:-\d+)+$/i.test(ownerSid)) throw new Error('the OS owner SID is invalid');
+  const withLocalAdmin = (text: string): string => {
+    if (!/;LA\)/.test(text)) return text;
+    const sid = localAdminSid();
+    return sid && SID_RE.test(sid) ? text.replace(/;LA(?=\))/g, `;${sid}`) : text;
+  };
   const owner = /^O:([^:]*?)(?=[GDS]:|$)/.exec(sddl)?.[1];
   if (!owner) throw new Error('the OS descriptor has no owner');
   if (!/^[A-Z]{2}$/.test(owner)) {
     if (owner.toUpperCase() !== ownerSid.toUpperCase()) throw new Error('the OS owner SID disagrees with its descriptor');
-    return sddl;
+    return withLocalAdmin(sddl);
   }
-  return sddl.replace(new RegExp(`(O:|;)${owner}(?=[GDS]:|\\)|$)`, 'g'), `$1${ownerSid}`);
+  return withLocalAdmin(sddl.replace(new RegExp(`(O:|;)${owner}(?=[GDS]:|\\)|$)`, 'g'), `$1${ownerSid}`));
 }
