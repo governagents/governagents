@@ -221,6 +221,21 @@ describe('what a copy holds and what it costs', () => {
 });
 
 describe('finding, clearing and locking', () => {
+  it.skipIf(!WINDOWS)('finds an existing copy when the Windows drive letter has different casing', () => {
+    put('old/keep.txt', 'kept');
+    const copy = saved();
+    const alternateRoot = copy.root.replace(/^[A-Za-z](?=:)/, (drive) =>
+      drive === drive.toUpperCase() ? drive.toLowerCase() : drive.toUpperCase());
+    expect(alternateRoot).not.toBe(copy.root);
+    const manifest = path.join(projectDir(state, copy.root), 'copies', `${copy.id}.json`);
+    const stored = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+    fs.writeFileSync(manifest, JSON.stringify({ ...stored, root: alternateRoot }));
+
+    expect(listCopies(state, repo).map((entry) => entry.id)).toEqual([copy.id]);
+    expect(listCopies(state, at('old')).map((entry) => entry.id)).toEqual([copy.id]);
+    expect(listCopies(state, `${repo}-other`)).toEqual([]);
+  });
+
   it('finds the copies of the innermost project from any folder in it', () => {
     put('sub/deep/x', 'x');
     const copy = saved();

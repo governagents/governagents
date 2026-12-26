@@ -254,11 +254,11 @@ export function execLeaseTier(event: HookEventV2, opts: LeaseTierOptions): Lease
 }
 
 /** The runtime's output field that rewrites a shell command's input on this event, or null when the event has none. */
-export function inputRewriteField(event: Pick<HookEventV2, 'dialect' | 'eventName' | 'phase' | 'family'> & Partial<Pick<HookEventV2, 'runtime' | 'toolUseId'>>): 'updatedInput' | 'updated_input' | 'modifiedArgs' | null {
+export function inputRewriteField(event: Pick<HookEventV2, 'dialect' | 'eventName' | 'phase' | 'family'> & Partial<Pick<HookEventV2, 'runtime' | 'toolUseId' | 'toolName'>>): 'updatedInput' | 'updated_input' | 'modifiedArgs' | null {
   if (event.phase !== 'pre' || event.family !== 'shell') return null;
   if (event.dialect === 'claude' && event.eventName === 'PreToolUse') return 'updatedInput';
   // VS Code's Local harness takes `hookSpecificOutput.updatedInput`; its Agent Host Copilot's `modifiedArgs` (below).
-  if (event.runtime === 'copilot-vscode' && event.dialect === 'claude-compatible' && event.eventName === 'PreToolUse' && copilotVscodeHarnessOf({ dialect: event.dialect, eventName: event.eventName, toolUseId: event.toolUseId ?? null }) === 'local') return 'updatedInput';
+  if (event.runtime === 'copilot-vscode' && event.dialect === 'claude-compatible' && event.eventName === 'PreToolUse' && copilotVscodeHarnessOf({ dialect: event.dialect, eventName: event.eventName, toolUseId: event.toolUseId ?? null, toolName: event.toolName ?? '' }) === 'local') return 'updatedInput';
   if (event.dialect === 'cursor' && event.eventName === 'preToolUse') return 'updated_input';
   // Copilot CLI's preToolUse `modifiedArgs`, in both of its dialects (unverified today, so never printed).
   if ((event.dialect === 'claude-compatible' && event.eventName === 'PreToolUse') || (event.dialect === 'copilot-camel' && event.eventName === 'preToolUse')) return 'modifiedArgs';

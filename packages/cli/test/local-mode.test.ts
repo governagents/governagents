@@ -89,6 +89,27 @@ describe('the hook in local mode (spawned)', () => {
     expect(JSON.parse(r.stdout)).toMatchObject({ permission: 'ask' });
   });
 
+  it('reads a call with a UTF-8 byte order mark in front, as Windows PowerShell passes it on from a UTF-8 console', async () => {
+    const call = (command: string) => `\uFEFF${JSON.stringify({ session_id: 'bom-1', timestamp: '2026-12-26T14:51:34.000Z', cwd: repo, hook_event_name: 'PreToolUse', tool_use_id: 'call_1', tool_name: 'Bash', tool_input: { command } })}`;
+    const ok = await hook(call('git status'), 'copilot-cli');
+    expect([ok.code, ok.stdout, ok.stderr]).toEqual([0, '', '']);
+    expectDeny(await hook(call('rm -rf ~'), 'copilot-cli'), 'copilot-cli', /^Govern Agents \(local mode\) blocked this: /);
+  });
+
+  it('the Copilot engine in VS Code: a destructive command is blocked and a file edit goes on, in the shapes VS Code 1.148.0 sends', async () => {
+    const at = { session_id: 'vscode-1', timestamp: '2026-12-26T11:34:50.382Z', cwd: repo, hook_event_name: 'PreToolUse', tool_use_id: 'call_18dcc5cc' };
+    const shell = (command: string) => JSON.stringify({ ...at, tool_name: 'Bash', tool_input: { command, description: 'Step' } });
+    const edit = (body: string) => JSON.stringify({ ...at, tool_name: 'Edit', tool_input: `*** Begin Patch\n${body}\n*** End Patch\n` });
+    expectDeny(await hook(shell('rm -rf ~'), 'copilot-cli'), 'copilot-cli', /^Govern Agents \(local mode\) blocked this: .*Recursive delete \(fs\.delete-recursive\)/);
+    // One of Govern Agents' own files, written through a patch.
+    expectDeny(await hook(edit(`*** Update File: ${path.join(state, 'config.json')}\n@@\n-a\n+b`), 'copilot-cli'), 'copilot-cli', /^Govern Agents \(local mode\) blocked this: /);
+    for (const call of [shell('git status'), edit('*** Add File: made.txt\n+one'), edit('*** Delete File: made.txt')]) {
+      const r = await hook(call, 'copilot-cli');
+      expect({ call, code: r.code, stdout: r.stdout }).toEqual({ call, code: 0, stdout: '' });
+    }
+    expect(log().map((l) => [l.runtime, l.tool, l.outcome])).toEqual([['copilot-cli', 'Bash', 'denied'], ['copilot-cli', 'Edit', 'denied'], ['copilot-cli', 'Bash', 'allowed'], ['copilot-cli', 'Edit', 'allowed'], ['copilot-cli', 'Edit', 'allowed']]);
+  });
+
   it('a runtime that cannot ask from a hook goes on to its own permission flow with a note, or is denied when the file says so', async () => {
     const call = JSON.stringify({ ...PRE_TOOL_USE, cwd: repo, turn_id: 'turn-1', model: 'model-fixture', tool_input: { command: 'git reset --hard HEAD~3' } });
     const on = await hook(call, 'codex');

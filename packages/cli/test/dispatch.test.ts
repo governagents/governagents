@@ -84,8 +84,7 @@ describe('the command table', () => {
     }
     const reserved = Object.entries(COMMANDS).filter(([, c]) => !c.run).map(([n, c]) => [n, c.lands] as const);
     for (const [name, lands] of reserved) expect(planned[name]).toBe(lands!);
-    // Integration-2: with the `install` (5.7.2) and the VS Code track's `daemon` (7.2.2) and `http` (7.3.4)
-    // merged, every planned command has landed and nothing is reserved.
+    // Every planned command is in the program, so nothing is reserved.
     expect(reserved).toEqual([]);
     // The reserved branch itself, through a temporary entry (in process; the table is the dispatcher's own).
     const table = COMMANDS as Record<string, Command>;

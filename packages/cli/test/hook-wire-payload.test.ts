@@ -351,6 +351,7 @@ describe('what the compiled hook sends, per §4 event', () => {
     const pascal = (fields: Record<string, unknown>) => ({ session_id: 'copilot-wire', timestamp: '2026-10-16T09:00:00.000Z', cwd: PKG_DIR, transcript_path: path.join(HOME, '.copilot', 't.jsonl'), ...IDENTITY, ...fields });
     const camel = (fields: Record<string, unknown>) => ({ sessionId: 'copilot-wire', timestamp: 1792141200000, cwd: PKG_DIR, transcriptPath: path.join(HOME, '.copilot', 't.jsonl'), ...IDENTITY, ...fields });
     const content = `${head}\n${FILLER(2_000)}\nSTRIPE_SECRET_KEY=${secret}\n${FILLER(2_000)}\n${tail}\n`;
+    const patch = `*** Begin Patch\n*** Add File: app.env\n${content.trimEnd().split('\n').map((l) => `+${l}`).join('\n')}\n*** End Patch\n`;
     const events: Array<Record<string, unknown>> = [
       pascal({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: `STRIPE_KEY=${secret} ./deploy.sh`, description: desc } }),
       pascal({ hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { path: path.join(PKG_DIR, 'app.env'), file_text: content } }),
@@ -360,6 +361,9 @@ describe('what the compiled hook sends, per §4 event', () => {
       camel({ toolName: 'bash', toolArgs: JSON.stringify({ command: `curl -u ${secret}: https://api.stripe.com/v1/charges`, description: desc }) }),
       camel({ toolName: 'bash', toolArgs: JSON.stringify({ command: 'cat app.env' }), toolResult: { resultType: 'success', textResultForLlm: `${out}\nKEY=${secret}` } }),
       camel({ prompt: `${words} ${secret}` }),
+      // An edit whose input is the bare patch text (the Copilot engine in VS Code 1.148.0, recorded 2026-12-26).
+      pascal({ hook_event_name: 'PreToolUse', tool_use_id: 'custom_call_1', tool_name: 'Edit', tool_input: patch }),
+      camel({ toolName: 'apply_patch', toolArgs: patch }),
     ];
     for (const payload of events) {
       const before = s.requests.length;
@@ -382,6 +386,12 @@ describe('what the compiled hook sends, per §4 event', () => {
         expect(isWireContentSummary(c)).toBe(true);
         expect(wireHashHex(c.sha256)).toBe(sha(content));
         expect(c.excerpts![0]).toContain(`STRIPE_SECRET_KEY=${tokenFor(content, secret)}`);
+      }
+      if (payload.tool_input === patch || payload.toolArgs === patch) {
+        const input = (j.tool_input ?? j.toolArgs) as Record<string, unknown>;
+        expect(input.patch).toBe('*** Begin Patch\n*** Add File: app.env\n*** End Patch');
+        expect(wireHashHex((input.swayantra_patch as WireContentSummary).sha256)).toBe(sha(patch));
+        continue;
       }
       if (label === 'PostToolUse') expect(j.swayantra_output).toMatchObject({ v: 1 });
       if (label === 'PostToolUseFailure') expect((j.error as WireContentSummary).excerpts).toBeUndefined();

@@ -34,8 +34,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/policy
       hono:
-        specifier: ^4.13.19
-        version: 4.13.19
+        specifier: ^4.13.28
+        version: 4.13.28
     devDependencies:
       bun-types:
         specifier: ^1.1.0
@@ -218,8 +218,8 @@ packages:
     resolution: {integrity: sha512-iK2f+YrcmoeGqk6fA0ea2bptcu/itMIm4NfEozq6N25+aG6h7s5HZbB/k1aV7b5w5sFLMCbbtRUsTVR+BgC3xw==}
     engines: {node: '>=12.17.0'}
 
-  hono@4.13.19:
-    resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
+  hono@4.13.28:
+    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
     engines: {node: '>=16.9.0'}
 
   js-yaml@5.4.2:
@@ -287,7 +287,7 @@ snapshots:
     dependencies:
       pure-rand: 8.4.2
 
-  hono@4.13.19: {}
+  hono@4.13.28: {}
 
   js-yaml@5.4.2:
     dependencies:

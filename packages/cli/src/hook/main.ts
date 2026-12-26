@@ -1461,7 +1461,8 @@ function processIo(proc: HookProcess, write: (stdout: string, stderr: string) =>
     readStdin: () => new Promise<string>((resolve, reject) => {
       const chunks: Buffer[] = [];
       proc.stdin.on('data', (c) => { chunks.push(typeof c === 'string' ? Buffer.from(c, 'utf8') : c); });
-      proc.stdin.once('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+      // Windows PowerShell puts a byte order mark in front of what it passes on when its console is set to UTF-8.
+      proc.stdin.once('end', () => resolve(Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/, '')));
       proc.stdin.once('error', reject);
     }),
     write,

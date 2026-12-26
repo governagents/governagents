@@ -104,6 +104,7 @@ governagents init
 
 - **Version.** Setup on Windows needs version 0.5.2 or later; in earlier versions it stops with an error.
 - **Which account.** The built-in `Administrator` account, the usual login on a cloud server, needs version 0.5.3 or later; in 0.5.2 setup stops for it. Any other Windows account can use 0.5.2.
+- **GitHub Copilot.** Use version 0.5.5 or later. Earlier versions refuse Copilot's calls in a terminal set to UTF-8, and read names with letters such as é wrongly in the others. To update: `npm install -g governagents@latest`, then `governagents update`.
 - **If PowerShell refuses.** When it says that running scripts is disabled, use Command Prompt for the same lines.
 - **With no account.** `npx governagents init --local` and `npx governagents undo` work on Windows too, for the Bash tool and the PowerShell tool ([below](#try-the-hook-with-no-account)).
 - **What it checks.** The npm launcher checks `governagents.exe` (SHA-256 and size) against the signed release manifest before it runs it. The npm release carries no Authenticode signature yet, so a company that allows only signed programs blocks it. On such a PC, install and run Govern Agents inside WSL.

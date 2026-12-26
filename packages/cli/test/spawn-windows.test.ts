@@ -443,6 +443,12 @@ describeWindows('spawn-windows: the compiled windows-x64 hook', () => {
       const ok = await viaLauncher(ps, args, JSON.stringify({ ...W3B_COPILOT, tool_input: { command: 'git status' } }), verbatim);
       expect({ form, code: ok.code, out: ok.stdout.trim() }).toEqual({ form, code: 0, out: '' });
     }
+    // A console set to UTF-8 (code page 65001): PowerShell puts a byte order mark in front of what the bridge passes on.
+    const utf8Console = ['/d', '/s', '/c', `"chcp 65001 >nul & "${ps}" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${script}""`];
+    const utf8Denied = await viaLauncher(cmd, utf8Console, JSON.stringify(W3B_COPILOT), true);
+    expect({ code: utf8Denied.code, out: JSON.parse(utf8Denied.stdout.trim()) as unknown }).toEqual({ code: 2, out: denyJson('copilot-cli', 'denied online (w3b launcher)') });
+    const utf8Allowed = await viaLauncher(cmd, utf8Console, JSON.stringify({ ...W3B_COPILOT, tool_input: { command: 'git status' } }), true);
+    expect([utf8Allowed.code, utf8Allowed.stdout.trim()]).toEqual([0, '']);
     // A binary that is not there: exit 2 (a deny for Copilot's preToolUse) under both forms, never 0 or 1.
     const missing = windowsPowerShellHookLine(path.join(dir, 'no such dir', 'swayantra.exe'), ['hook', 'copilot-cli', '--timeout', '600']);
     writeFileSync(script, `${missing}\r\n`);
@@ -469,10 +475,10 @@ describeWindows('spawn-windows: the compiled windows-x64 hook', () => {
       ['-NoProfile', '-NonInteractive', '-Command', echoLine],
       ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script],
     ]) {
-      const echoed = await viaLauncher(ps, args, 'bridge input');
+      const echoed = await viaLauncher(ps, args, 'bridge input: José, हिन्दी, 日本');
       expect(echoed.code).toBe(2);
       expect(echoed.stderr).toBe('x'.repeat(131072));
-      expect(JSON.parse(echoed.stdout)).toEqual({ input: 'bridge input', args: echoArgs });
+      expect(JSON.parse(echoed.stdout)).toEqual({ input: 'bridge input: José, हिन्दी, 日本', args: echoArgs });
     }
   }, 180_000);
 });

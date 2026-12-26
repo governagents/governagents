@@ -389,6 +389,6 @@ describe('copilot-vscode enterprisePolicies', () => {
     expect(t.shell).toMatchObject({ value: 'present', events: ['agent-host.PreToolUse:Bash', 'agent-host.preToolUse:bash'] });
     expect(t.prompt).toMatchObject({ value: 'present' });
     for (const k of ['shell.argv', 'file.write', 'file.read', 'file.search', 'file.delete', 'mcp', 'web.fetch'] as const) expect({ k, v: t[k]!.value }).toEqual({ k, v: 'unverified' });
-    expect(capabilitiesFor('copilot-vscode')!.findings!['vscode-payload-detection']).toMatchObject({ answer: 'unverified' });
+    expect(capabilitiesFor('copilot-vscode')!.findings!['vscode-payload-detection']).toMatchObject({ answer: 'no', os: 'darwin', date: '2026-12-26' });
   });
 });

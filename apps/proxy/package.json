@@ -21,7 +21,7 @@
     "@governagents/agent-identity": "workspace:*",
     "@governagents/anchoring": "workspace:*",
     "@governagents/policy": "workspace:*",
-    "hono": "^4.13.19",
+    "hono": "^4.13.28",
     "@governagents/connectors": "workspace:*"
   },
   "devDependencies": {

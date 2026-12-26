@@ -1,6 +1,6 @@
 import { win32 as W } from 'node:path';
 import { sameWindowsPath } from '../platform/windows-paths';
-import { windowsHookLineBinary } from '../writers/common';
+import { isWindowsHookLineFor, PS_BRIDGE_INPUT, PS_BRIDGE_INPUT_BEFORE_0_5_5, windowsHookLineBinary } from '../writers/common';
 import type { WindowsInstallFs } from './update-windows';
 import { windowsHookLauncherPath } from './windows-hook-launcher';
 import { stateFile } from '../platform/state-dir';
@@ -8,7 +8,7 @@ import { stateFile } from '../platform/state-dir';
 const MAX_HOOK_FILE = 4 * 1024 * 1024;
 const USER_HOOK_FILES = [['claude-code', '.claude\\settings.json'], ['cursor', '.cursor\\hooks.json'], ['codex', '.codex\\hooks.json'], ['copilot-cli', '.copilot\\hooks\\governagents.json']] as const;
 
-/** Upgrade previously emitted direct-Bun entries; leave other commands and all POSIX spellings alone. */
+/** Upgrade previously emitted direct-Bun entries and the Copilot bridge that read its input in the console's code page; leave other commands and all POSIX spellings alone. */
 export function migrateWindowsHookDocument(value: unknown, binary: string): boolean {
   const launcher = windowsHookLauncherPath(binary);
   let changed = false;
@@ -17,8 +17,14 @@ export function migrateWindowsHookDocument(value: unknown, binary: string): bool
     if (Array.isArray(v)) { for (const entry of v) visit(entry); return; }
     const object = v as Record<string, unknown>;
     for (const key of ['command', 'powershell']) {
-      const command = object[key];
-      if (typeof command !== 'string') continue;
+      const written = object[key];
+      if (typeof written !== 'string') continue;
+      let command = written;
+      if (command.includes(PS_BRIDGE_INPUT_BEFORE_0_5_5) && isWindowsHookLineFor(command, binary)) {
+        command = command.replace(PS_BRIDGE_INPUT_BEFORE_0_5_5, () => PS_BRIDGE_INPUT);
+        object[key] = command;
+        changed = true;
+      }
       if (key === 'command' && Array.isArray(object.args) && object.args[0] === 'hook' && sameWindowsPath(command, binary)) {
         object[key] = launcher;
         changed = true;

@@ -76,6 +76,7 @@ import { CAPABILITIES, capabilitiesFor, denyContextWorks, rewriteSurfaceFor, rew
 import { outputRuleProblems, type EventOutputKeys, type OutputRule } from './claude';
 import { detectDialect } from './dialect';
 import type { HookDecisionV2, HookDialect, HookEventV2, HookPhase, HookRawInput, ToolFamily } from './event';
+import { patchTargetsFromText } from '@governagents/policy/commands';
 import { classifyTool, type ToolNameMap } from './families';
 import { copilotPreToolUseJson, denyRecipe, HOOK_ADAPTER_RUNTIMES, reasonOrFallback, type DenyRuntime, type HookOutput } from './output';
 
@@ -140,16 +141,24 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> => Boolean(v) &
 const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v !== '';
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
-/** A tool input as the raw value received and a normalised copy for classification; null when it is neither an object nor a JSON string of one. */
-function readToolInput(v: unknown): { raw: Record<string, unknown> | string; args: Record<string, unknown> } | null {
+/**
+ * A tool input as the raw value received and a normalised copy for classification; null when it is neither an object nor
+ * a JSON string of one. The Copilot engine sends an `apply_patch` call's input as the bare patch text (`Edit` in the
+ * PascalCase payload; VS Code 1.148.0, recorded 2026-12-26): a file edit's text that is not JSON is read as `{ patch }`,
+ * the field the patch reader and the wire format know.
+ */
+function readToolInput(v: unknown, fileEdit = false): { raw: Record<string, unknown> | string; args: Record<string, unknown> } | null {
   if (isPlainObject(v)) return { raw: v, args: structuredClone(v) };
   if (typeof v === 'string') {
     let parsed: unknown;
-    try { parsed = JSON.parse(v); } catch { return null; }
+    try { parsed = JSON.parse(v); } catch { return fileEdit && v.trim() !== '' ? { raw: { [COPILOT_PATCH_FIELD]: v }, args: { [COPILOT_PATCH_FIELD]: v } } : null; }
     return isPlainObject(parsed) ? { raw: v, args: parsed } : null;
   }
   return null;
 }
+
+/** The field a bare patch text is read into, and sent to the server as. */
+export const COPILOT_PATCH_FIELD = 'patch' as const;
 
 /** The camelCase event a payload is, from the fields GitHub documents for each. */
 export function copilotCamelEventName(r: Record<string, unknown>): string {
@@ -223,17 +232,22 @@ function readCopilotEvent(runtime: CopilotAdapterRuntime, input: unknown): HookE
   let mcp: { mcpServer: string; mcpTool: string } | null = null;
   if (f.toolEvent && !nonEmpty(f.tool)) return null;
   if (f.toolEvent) {
-    const ti = readToolInput(f.input);
-    if (!ti) return null;
     // One tool-name table for both surfaces: the hooks reference's table scopes no tool to Copilot CLI (it notes only that
     // `powershell` does not appear under the cloud agent's Linux sandbox and that `ask_user` has no user to ask there).
     // A VS Code Local harness payload is read with VS Code's own map instead (`toolMapFor`).
     const c = classifyTool(toolMapFor(runtime, input), f.tool);
+    const ti = readToolInput(f.input, c.family === 'file.write');
+    if (!ti) return null;
     toolName = f.tool as string;
     family = c.family;
     known = c.known;
     if (c.family === 'mcp') mcp = { mcpServer: c.mcpServer, mcpTool: c.mcpTool };
     args = ti.args;
+    if (family === 'file.write' && typeof args[COPILOT_PATCH_FIELD] === 'string') {
+      // A patch that only deletes files is a delete, as Codex's (`./codex.ts`).
+      const t = patchTargetsFromText(args[COPILOT_PATCH_FIELD]);
+      if (t.ok && t.targets.length > 0 && t.targets.every((x) => x.access === 'delete')) family = 'file.delete';
+    }
     // The shell family's raw input is the command's exact text (approval matching hashes it, 1.2.1).
     rawInput = family === 'shell' && typeof ti.args.command === 'string' ? ti.args.command : ti.raw;
   } else if (f.phase === 'prompt') {
@@ -250,7 +264,7 @@ function readCopilotEvent(runtime: CopilotAdapterRuntime, input: unknown): HookE
     hookSource: 'native',
     eventName: f.eventName,
     phase: f.phase,
-    // GitHub documents no tool-call id; VS Code's Local harness sends `tool_use_id` in this file's dialect.
+    // GitHub documents no tool-call id; both VS Code harnesses send `tool_use_id` in this file's dialect.
     toolUseId: detected.dialect === 'claude-compatible' ? strOrNull(r.tool_use_id) : null,
     generationId: null,
     sessionId: nonEmpty(f.sessionId) ? f.sessionId : 'unknown-session',
@@ -478,10 +492,11 @@ function createCopilotHooks(runtime: CopilotAdapterRuntime, opts: CopilotCliAdap
  *               only"; VS Code says Policy Hooks apply to Copilot harness sessions).
  *
  * Which harness sent a payload is read from the payload alone (`copilotVscodeHarness`), never from the
- * environment: a camelCase payload, or a Claude-compatible tool event without a `tool_use_id`, is the Agent
- * Host's (VS Code documents `tool_use_id` on every Local tool event; GitHub documents none on any Copilot
- * payload); every other Claude-compatible payload is the Local harness's, the one `hook copilot-vscode` is
- * written for (the 5.10 plugin's `hooks.json`).
+ * environment: a camelCase payload, a Claude-compatible tool event without a `tool_use_id`, or one that names a
+ * tool of Copilot's own (`isCopilotToolName`) is the Agent Host's; every other Claude-compatible payload is the
+ * Local harness's, the one `hook copilot-vscode` is written for (the 5.10 plugin's `hooks.json`). The id alone
+ * does not tell them apart: VS Code documents it on every Local tool event, GitHub documents none on a Copilot
+ * payload, and VS Code 1.148.0's Agent Host sends one all the same (recorded 2026-12-26).
  *
  * Output, Local harness:
  *   PreToolUse        deny, `wait` and `ask`: `denyRecipe('copilot-vscode', …)`, the `hookSpecificOutput`
@@ -508,10 +523,14 @@ export type CopilotVscodeHarness = 'local' | 'agent-host';
 
 const isToolEventName = (name: unknown): boolean => typeof name === 'string' && COPILOT_CLI_TOOL_EVENTS.includes(name);
 
+/** Whether a tool name is one of Copilot's own (`copilot-cli` map, both spellings): `Bash`, `bash`, `Read`, `apply_patch`, … */
+const isCopilotToolName = (name: unknown): boolean => typeof name === 'string' && classifyTool('copilot-cli', name).known;
+
 /**
- * Whether a payload is a VS Code Local harness tool event: the Claude-compatible dialect, a tool event, and a non-empty
- * `tool_use_id`, which VS Code documents on every Local PreToolUse and PostToolUse and GitHub documents on no Copilot
- * payload (read 2026-10-17). The rule `copilotRepoFileSurface` and `copilotCliFileRuntime` both apply. Non-tool events
+ * Whether a payload is a VS Code Local harness tool event: the Claude-compatible dialect, a tool event, a non-empty
+ * `tool_use_id`, which VS Code documents on every Local PreToolUse and PostToolUse (read 2026-10-17), and a tool name
+ * that is not Copilot's. The Copilot engine sends the id too (VS Code 1.148.0's Agent Host, recorded 2026-12-26), so
+ * without the name check its `Bash` was read with VS Code's empty Local map and went by as an unknown tool. The rule `copilotRepoFileSurface` and `copilotCliFileRuntime` both apply. Non-tool events
  * (SessionStart, UserPromptSubmit) carry no such field, so they cannot be told apart this way; the Copilot files
  * Govern Agents writes register neither.
  */
@@ -519,7 +538,7 @@ export function isVscodeLocalToolPayload(payload: unknown): boolean {
   const detected = detectDialect(payload);
   if (!detected || detected.dialect !== 'claude-compatible') return false;
   const r = payload as Record<string, unknown>;
-  return isToolEventName(r.hook_event_name) && nonEmpty(r.tool_use_id);
+  return isToolEventName(r.hook_event_name) && nonEmpty(r.tool_use_id) && !isCopilotToolName(r.tool_name);
 }
 
 /** The VS Code harness a payload came from (see above), or null for a payload in neither Copilot dialect. Total. */
@@ -528,13 +547,13 @@ export function copilotVscodeHarness(payload: unknown): CopilotVscodeHarness | n
   if (!detected || !COPILOT_CLI_DIALECTS.includes(detected.dialect)) return null;
   if (detected.dialect === 'copilot-camel') return 'agent-host';
   const r = payload as Record<string, unknown>;
-  return isToolEventName(r.hook_event_name) && !nonEmpty(r.tool_use_id) ? 'agent-host' : 'local';
+  return isToolEventName(r.hook_event_name) && (!nonEmpty(r.tool_use_id) || isCopilotToolName(r.tool_name)) ? 'agent-host' : 'local';
 }
 
 /** The VS Code harness of an event this file's adapter read: the same rule on the event's fields. */
-export function copilotVscodeHarnessOf(event: Pick<HookEventV2, 'dialect' | 'eventName' | 'toolUseId'>): CopilotVscodeHarness {
+export function copilotVscodeHarnessOf(event: Pick<HookEventV2, 'dialect' | 'eventName' | 'toolUseId' | 'toolName'>): CopilotVscodeHarness {
   if (event.dialect === 'copilot-camel') return 'agent-host';
-  return isToolEventName(event.eventName) && !nonEmpty(event.toolUseId) ? 'agent-host' : 'local';
+  return isToolEventName(event.eventName) && (!nonEmpty(event.toolUseId) || isCopilotToolName(event.toolName)) ? 'agent-host' : 'local';
 }
 
 const vscodeEventName = (name: string): OutputRule => ({ type: 'enum', values: [name] });
@@ -583,7 +602,7 @@ export function copilotVscodeLocalOutputProblems(eventName: string, stdout: stri
 }
 
 /** What is wrong with the VS Code adapter's output for an event, in the event's harness: Local's keys, or Copilot's on the Agent Host. */
-export function copilotVscodeOutputProblems(event: Pick<HookEventV2, 'dialect' | 'eventName' | 'toolUseId'>, stdout: string): string[] {
+export function copilotVscodeOutputProblems(event: Pick<HookEventV2, 'dialect' | 'eventName' | 'toolUseId' | 'toolName'>, stdout: string): string[] {
   return copilotVscodeHarnessOf(event) === 'agent-host' ? copilotCliOutputProblems(event.eventName, stdout) : copilotVscodeLocalOutputProblems(event.eventName, stdout);
 }
 
@@ -692,8 +711,9 @@ export function copilotCliFileRuntime(payload: unknown, admitted: readonly strin
  *     `tool_input`; docs.github.com/en/copilot/reference/hooks-reference, read 2026-10-16), and says
  *     no field identifies the surface.
  *
- * So a Claude-compatible tool event carrying a non-empty `tool_use_id` is VS Code's; anything else is
- * the cloud agent's. Documented, not captured (capabilities.json `copilot-cloud-agent` finding
+ * So a Claude-compatible tool event carrying a non-empty `tool_use_id` and a tool name that is not Copilot's
+ * is the VS Code Local harness's; anything else is the cloud agent's (VS Code's Copilot engine included, which
+ * sends the id with Copilot's tool names). Documented, not captured (capabilities.json `copilot-cloud-agent` finding
  * `repo-file-surface-detection`): a cloud-agent capture that carries a `tool_use_id` breaks the rule,
  * and the first sandbox run checks it. Non-tool events (SessionStart, UserPromptSubmit)
  * carry no such field; the repository file registers neither.

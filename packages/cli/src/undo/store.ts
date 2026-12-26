@@ -419,15 +419,20 @@ export function clearCopies(stateDir: string, root?: string): { removed: number;
 // Finding a copy
 // ---------------------------------------------------------------------------
 
+/** Windows identifies a drive independently of letter case. Keep the casing of directory names. */
+function undoLookupPath(p: string): string {
+  return process.platform === 'win32' ? p.replace(/^[A-Z](?=:)/, (drive) => drive.toLowerCase()) : p;
+}
+
 /** The copies, newest first: of one project (the folder itself or any folder in it), or of all. */
 export function listCopies(stateDir: string, folder?: string): ProjectCopy[] {
   const all = projectDirs(stateDir).flatMap((d) => idsIn(d).map((id) => readStored(d, id)).filter((c): c is StoredCopy => c !== null).map(headOf));
   all.sort((a, b) => (a.id < b.id ? 1 : -1));
   if (folder === undefined) return all;
-  const here = realOr(path.resolve(folder));
+  const here = undoLookupPath(realOr(path.resolve(folder)));
   // The innermost project that holds the folder.
-  const root = all.map((c) => c.root).filter((r) => here === r || here.startsWith(r.endsWith(path.sep) ? r : r + path.sep)).sort((a, b) => b.length - a.length)[0];
-  return root === undefined ? [] : all.filter((c) => c.root === root);
+  const root = all.map((c) => undoLookupPath(c.root)).filter((r) => here === r || here.startsWith(r.endsWith(path.sep) ? r : r + path.sep)).sort((a, b) => b.length - a.length)[0];
+  return root === undefined ? [] : all.filter((c) => undoLookupPath(c.root) === root);
 }
 
 function findStored(stateDir: string, id: string): { dir: string; copy: StoredCopy } | null {

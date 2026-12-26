@@ -9,7 +9,7 @@
 
 <h3 align="center">AI coding agents work fast. Govern Agents makes sure they ask first.</h3>
 
-<p align="center">Open source AI agent governance for Claude Code, ChatGPT (Codex), Grok Build (Cursor), GitHub Copilot and MCP servers.</p>
+<p align="center">Open source AI agent governance: guardrails, approvals and an audit trail for Claude Code, ChatGPT (Codex), Grok Build (Cursor), GitHub Copilot and MCP servers.</p>
 
 <p align="center">
   <a href="https://governagents.io">Website</a> ·
@@ -158,7 +158,7 @@ A workspace is an account on the hosted service. There is a [free plan](https://
 
 ## Try it
 
-You need [Node.js](https://nodejs.org) 20 or later, on macOS, Linux (not Alpine) or Windows 11 (x64). None of this needs an account. Setup on Windows needs version 0.5.2 or later; in earlier versions it stops with an error. The Windows program has no Windows signature yet, so a company PC that allows only signed programs blocks it; use WSL there.
+You need [Node.js](https://nodejs.org) 20 or later, on macOS, Linux (not Alpine) or Windows 11 (x64). None of this needs an account. Setup on Windows needs version 0.5.2 or later; in earlier versions it stops with an error. GitHub Copilot on Windows needs 0.5.5. The Windows program has no Windows signature yet, so a company PC that allows only signed programs blocks it; use WSL there.
 
 **See the accidents being stopped.** This replays them on your own machine and runs none of the commands:
 
@@ -179,7 +179,7 @@ Coverage: 86 of 86 replayable runs stopped at the mapped step (100 %)
 npx governagents scan
 ```
 
-**Put the guard in your own coding agents.** This shows you each change to their settings and asks before it writes:
+**Put the guard in your own coding agents:** Claude Code, ChatGPT (Codex), Grok Build (Cursor), Copilot CLI and Copilot in VS Code. This shows you each change to their settings and asks before it writes:
 
 ```sh
 npx governagents init --local
@@ -209,11 +209,13 @@ bun packages/cli/bin/governagents.ts replay --all --offline
 
 ## Why the core is open
 
-A guard that stands between an AI agent and your systems has to earn your trust. So the part that decides is here for you to read: how a command is understood, which rule stopped it, and what goes into the record.
+A guard that stands between an AI agent and your computer sees every command and can stop your work. If a company you do not know offers you such a program and says "trust us", the sensible answer is no. So the part that decides is here for you to read: how a command is understood, which rule stopped it, and what goes into the record.
 
 - **Check our claims.** Every accident in the library is a test that you can run on your own computer.
 - **Keep your choice.** The rules engine, the proxy and the verifier work without an account, and the licence lets you change them.
 - **Make it safer for everyone.** A dangerous command that one person spots becomes a rule for all.
+
+We earn money when a team wants to work on this together. Being safe on your own computer should not depend on that. [More about the open source edition](https://governagents.io/community).
 
 If this is useful to you, a star helps other teams find it. If it missed a command, [tell us about it](https://github.com/governagents/governagents/issues/new/choose).
 
@@ -221,7 +223,11 @@ If this is useful to you, a star helps other teams find it. If it missed a comma
 
 **What is AI agent governance?** Knowing which AI agents work for you, deciding what each may do, having a person approve the risky steps, and keeping a record of it all.
 
-**Which AI agents does it work with?** The hook works inside Claude Code, ChatGPT (Codex), Grok Build (Cursor) and GitHub Copilot. Any other agent can go through the proxy for its tools and web requests, or use the SDKs for TypeScript and Python, whichever AI model it runs on.
+**Which AI agents does it work with?** The hook works inside Claude Code, ChatGPT (Codex), Grok Build (Cursor) and GitHub Copilot, in the terminal and in VS Code. Any other agent can go through the proxy for its tools and web requests, or use the SDKs for TypeScript and Python, whichever AI model it runs on.
+
+**How do I stop Claude Code or another coding agent from running `rm -rf` or a force push?** Run `npx governagents init --local`. From the next session, commands such as `rm -rf ~`, `git push --force` to a protected branch or a download piped into a shell are blocked before they run. It is free and needs no account.
+
+**Does it work with GitHub Copilot in VS Code?** Yes, from version 0.5.4, for shell commands and for reading and editing files, when the chat runs on the Copilot engine of current VS Code versions. VS Code's older engine does not say what its tools are called. There a call is checked for secrets, and not for what it does.
 
 **Will it slow my team down?** Routine work goes straight ahead. You decide how strict the rest is, rule by rule, and you can start by only recording.
 

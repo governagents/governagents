@@ -536,6 +536,13 @@ export function windowsHookCommandLine(binary: string, words: readonly string[])
 const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
 /**
+ * How the bridge below reads its input: as UTF-8, whatever code page the console has. Before 0.5.5 it read with the
+ * console's own code page, which garbled every name outside plain English; `windows-hook-migration.ts` replaces it.
+ */
+export const PS_BRIDGE_INPUT = '$i=[IO.StreamReader]::new([Console]::OpenStandardInput()).ReadToEnd();';
+export const PS_BRIDGE_INPUT_BEFORE_0_5_5 = '$i=[Console]::In.ReadToEnd();';
+
+/**
  * Copilot CLI's Windows hook command (`WINDOWS_HOOK_LAUNCHERS['copilot-cli']`, its `powershell` key):
  * a fail-closed .NET Process bridge. Windows PowerShell 5 can consume or drop redirected stdin before a native child
  * under `-Command`, and its object pipeline is not a byte-preserving substitute. The bridge reads the process stdin,
@@ -544,7 +551,7 @@ const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`;
  */
 export function windowsPowerShellHookLine(binary: string, words: readonly string[]): string {
   const args = words.map((w) => (/^[A-Za-z0-9._:=+-]+$/.test(w) ? w : `"${w.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/g, '$1$1')}"`)).join(' ');
-  return `try { $i=[Console]::In.ReadToEnd(); $p=[Diagnostics.Process]::new(); $p.StartInfo.FileName=${psQuote(binary)}; $p.StartInfo.Arguments=${psQuote(args)}; $p.StartInfo.UseShellExecute=$false; $p.StartInfo.RedirectStandardInput=$true; $p.StartInfo.RedirectStandardOutput=$true; $p.StartInfo.RedirectStandardError=$true; $null=$p.Start(); $o=$p.StandardOutput.ReadToEndAsync(); $e=$p.StandardError.ReadToEndAsync(); $b=[Text.Encoding]::UTF8.GetBytes($i); $p.StandardInput.BaseStream.Write($b,0,$b.Length); $p.StandardInput.Close(); $p.WaitForExit(); [Console]::Out.Write($o.GetAwaiter().GetResult()); [Console]::Error.Write($e.GetAwaiter().GetResult()); exit $p.ExitCode } catch { exit 2 }`;
+  return `try { ${PS_BRIDGE_INPUT} $p=[Diagnostics.Process]::new(); $p.StartInfo.FileName=${psQuote(binary)}; $p.StartInfo.Arguments=${psQuote(args)}; $p.StartInfo.UseShellExecute=$false; $p.StartInfo.RedirectStandardInput=$true; $p.StartInfo.RedirectStandardOutput=$true; $p.StartInfo.RedirectStandardError=$true; $null=$p.Start(); $o=$p.StandardOutput.ReadToEndAsync(); $e=$p.StandardError.ReadToEndAsync(); $b=[Text.Encoding]::UTF8.GetBytes($i); $p.StandardInput.BaseStream.Write($b,0,$b.Length); $p.StandardInput.Close(); $p.WaitForExit(); [Console]::Out.Write($o.GetAwaiter().GetResult()); [Console]::Error.Write($e.GetAwaiter().GetResult()); exit $p.ExitCode } catch { exit 2 }`;
 }
 
 /**
@@ -556,7 +563,7 @@ export function windowsHookLineBinary(command: unknown): string | null {
   if (typeof command !== 'string') return null;
   const q = /^"([^"]+)" hook /.exec(command);
   if (q) return q[1]!;
-  const n = /^try \{ \$i=\[Console\]::In\.ReadToEnd\(\); \$p=\[Diagnostics\.Process\]::new\(\); \$p\.StartInfo\.FileName='((?:[^']|'')+)'; \$p\.StartInfo\.Arguments='hook /.exec(command);
+  const n = /^try \{ \$i=(?:\[Console\]::In|\[IO\.StreamReader\]::new\(\[Console\]::OpenStandardInput\(\)\))\.ReadToEnd\(\); \$p=\[Diagnostics\.Process\]::new\(\); \$p\.StartInfo\.FileName='((?:[^']|'')+)'; \$p\.StartInfo\.Arguments='hook /.exec(command);
   if (n) return n[1]!.replace(/''/g, "'");
   const p = /^try \{ (?:(?:\$input|\[Console\]::In\.ReadToEnd\(\)) \| )?& '((?:[^']|'')+)' hook /.exec(command);
   return p ? p[1]!.replace(/''/g, "'") : null;

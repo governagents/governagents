@@ -514,10 +514,33 @@ describe('the VS Code agent mode adapter', () => {
     expect(copilotCliHooks.toEvent(COPILOT_VSCODE_DOCUMENTED[LOCAL_PRE])).toMatchObject({ runtime: 'copilot-cli', toolUseId: 'vscode_tool_doc_1', known: false });
   });
 
+  it('the Copilot engine in VS Code 1.148.0 sends a tool_use_id with Copilot\'s tool names (recorded 2026-12-26): read as Copilot\'s through every file', () => {
+    const at = { session_id: 'c4fccb04-4b2a-488b-93ee-7eb99dddb4ce', timestamp: '2026-12-26T11:34:50.382Z', cwd: '/home/dev/app' };
+    const patch = '*** Begin Patch\n*** Add File: made.txt\n+one\n*** End Patch\n';
+    const recorded: [string, Record<string, unknown>, string, string][] = [
+      ['read', { hook_event_name: 'PreToolUse', ...at, tool_use_id: 'call_37a26b6f', tool_name: 'Read', tool_input: { path: '/home/dev/app/notes.txt' } }, 'file.read', 'pre'],
+      ['edit', { hook_event_name: 'PreToolUse', ...at, tool_use_id: 'custom_call_48a76ad5', tool_name: 'Edit', tool_input: patch }, 'file.write', 'pre'],
+      ['shell', { hook_event_name: 'PreToolUse', ...at, tool_use_id: 'call_18dcc5cc', tool_name: 'Bash', tool_input: { command: 'echo plain', description: 'Step 4: Print plain' } }, 'shell', 'pre'],
+      ['after', { hook_event_name: 'PostToolUse', ...at, tool_use_id: 'call_18dcc5cc', tool_name: 'Bash', tool_input: { command: 'echo plain' }, tool_result: { result_type: 'success', text_result_for_llm: 'plain' } }, 'shell', 'post'],
+      ['native', { sessionId: at.session_id, timestamp: 1798284890382, cwd: at.cwd, toolCallId: 'call_18dcc5cc', toolName: 'bash', toolArgs: { command: 'echo plain' } }, 'shell', 'pre'],
+    ];
+    for (const [label, p, family, phase] of recorded) {
+      expect({ label, runtime: copilotPayloadRuntime('copilot-cli', p) }).toEqual({ label, runtime: 'copilot-cli' });
+      expect({ label, runtime: copilotPayloadRuntime('copilot-cloud-agent', p) }).toEqual({ label, runtime: 'copilot-cloud-agent' });
+      expect({ label, harness: copilotVscodeHarness(p) }).toEqual({ label, harness: 'agent-host' });
+      for (const h of [copilotCliHooks, copilotVscodeHooks]) {
+        const e = h.toEvent(p)!;
+        expect({ label, family: e.family, known: e.known, phase: e.phase }).toEqual({ label, family: family as never, known: true, phase: phase as never });
+        if (h === copilotVscodeHooks) expect(copilotVscodeHarnessOf(e)).toBe('agent-host');
+        if (phase === 'pre') expect(h.refusal(REASON, e)).toEqual(denyRecipe('copilot-cli', REASON));
+      }
+    }
+  });
+
   it('tool families: Local harness tools fail closed until a capture records VS Code\'s names; Agent Host tools take Copilot\'s', () => {
     expect(vscodeEv(LOCAL_PRE)).toMatchObject({ family: 'other', known: false, toolName: 'doc_local_terminal', rawInput: { command: 'npm test' } });
-    // Copilot's names mean nothing on the Local harness: a Local `Bash` is unknown too.
-    expect(copilotVscodeHooks.toEvent({ ...COPILOT_VSCODE_DOCUMENTED[LOCAL_PRE], tool_name: 'Bash' })).toMatchObject({ family: 'other', known: false });
+    // A Copilot tool name is the Copilot engine's, whether or not the payload carries a tool_use_id.
+    expect(copilotVscodeHooks.toEvent({ ...COPILOT_VSCODE_DOCUMENTED[LOCAL_PRE], tool_name: 'Bash' })).toMatchObject({ family: 'shell', known: true, rawInput: 'npm test' });
     expect(vscodeEv(HOST_PRE)).toMatchObject({ family: 'shell', known: true, rawInput: 'npm test' });
     expect(vscodeEv('agent-host.preToolUse:view')).toMatchObject({ family: 'file.read', known: true });
     expect(classifyTool('copilot-vscode', 'Bash').known).toBe(false);

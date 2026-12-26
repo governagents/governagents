@@ -2007,11 +2007,12 @@
             },
             "vscode-payload-detection": {
               "question": "Does every VS Code Local harness PreToolUse and PostToolUse payload carry a non-empty tool_use_id, and does no Copilot CLI or Agent Host payload carry one (the rule copilotCliFileRuntime and copilotVscodeHarness read)?",
-              "answer": "unverified",
-              "os": null,
-              "date": "2026-10-17",
-              "reason": "documented, not captured: VS Code documents tool_use_id as a PreToolUse and PostToolUse input of the Local harness (https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17)); GitHub documents no tool-call id on any Copilot payload and no field that names the surface (https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17)); the first capture of both harnesses checks it",
-              "detail": "If a Local payload lacks tool_use_id it is read as the Agent Host's (Copilot's tool names, Copilot's flat output; through hook copilot-cli it stays labelled copilot-cli); if a Copilot payload carries one, a Copilot CLI call is labelled copilot-vscode. Either way the call gets the full floor; the rule changes with the capture. The Agent Host sends Copilot's payloads, so its calls through policy.d cannot be told from Copilot CLI's and are labelled copilot-cli."
+              "answer": "no",
+              "os": "darwin",
+              "date": "2026-12-26",
+              "measuredBy": "a recording hook in a throwaway repository on VS Code 1.148.0 (macOS): the Agent Host's PascalCase PreToolUse and PostToolUse carry tool_use_id (and its camelCase ones toolCallId) with Copilot's tool names Bash, Read and Edit",
+              "reason": "the Agent Host half is recorded and the answer to it is no; the Local half is still documented only: VS Code documents tool_use_id as a PreToolUse and PostToolUse input of the Local harness (https://code.visualstudio.com/docs/agents/reference/hooks-reference (read 2026-10-17)); GitHub documents no tool-call id on any Copilot payload and no field that names the surface (https://docs.github.com/en/copilot/reference/hooks-reference (read 2026-10-17)); the first capture of both harnesses checks it",
+              "detail": "So the id alone does not decide: a tool event that names one of Copilot's own tools is Copilot's, with or without the id (Copilot's tool names, Copilot's flat output; through hook copilot-cli it stays labelled copilot-cli), and one with an id and any other name is the Local harness's. Before this rule the Agent Host's Bash was read with VS Code's empty Local map as an unknown tool, so its command was not checked. An Edit's input arrives as the bare patch text, which the adapter reads as { patch }. The Agent Host sends Copilot's payloads, so its calls through policy.d cannot be told from Copilot CLI's and are labelled copilot-cli."
             },
             "copilot-format-timeoutsec": {
               "question": "Does VS Code's Local harness honour timeoutSec in a Copilot-format hook file (the Copilot user file ~/.copilot/hooks/governagents.json and the repository file .github/hooks/governagents.json, both timeoutSec: 600), or kill the hook at its own 30 s default?",

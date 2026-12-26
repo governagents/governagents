@@ -1,7 +1,7 @@
 {
   "name": "governagents-starter-skills",
   "displayName": "Govern Agents starter skills",
-  "version": "0.5.3",
+  "version": "0.5.5",
   "description": "Seven free safety skills for coding agents: careful mode, guard, freeze and unfreeze an area, a security audit, a code review and a root-cause investigation. Plain instructions, no hooks and no account needed.",
   "author": {
     "name": "Govern Agents"

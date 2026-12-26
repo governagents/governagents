@@ -284,7 +284,7 @@ function shellInput(value: Record<string, unknown>, rule: WireRule, home: string
 }
 
 /** The tool input minimised for its family. A JSON-string input (Cursor MCP) is minimised as the object it holds and sent as a string again. */
-function toolInput(value: unknown, event: Pick<HookEventV2, 'family' | 'toolName'>, rule: WireRule, ctx: SummaryContext, home: string | null): unknown {
+function toolInput(value: unknown, event: Pick<HookEventV2, 'family' | 'toolName' | 'rawInput'>, rule: WireRule, ctx: SummaryContext, home: string | null): unknown {
   const family = event.family;
   if (family !== 'shell' && family !== 'file.write' && family !== 'file.delete') return value;
   let obj: Record<string, unknown> | null = isRecord(value) ? value : null;
@@ -293,7 +293,10 @@ function toolInput(value: unknown, event: Pick<HookEventV2, 'family' | 'toolName
     try {
       const parsed: unknown = JSON.parse(value);
       if (isRecord(parsed)) { obj = parsed; asString = true; }
-    } catch { /* not JSON: summarised below */ }
+    } catch {
+      // A bare patch text, which the Copilot adapter read as `{ patch }`: sent as that object. Anything else is summarised below.
+      if (family !== 'shell' && isRecord(event.rawInput)) obj = event.rawInput;
+    }
   }
   // An input that is neither an object nor a JSON string of one: the adapter refuses it for a tool event anyway.
   if (!obj) return family === 'shell' ? value : summariseContent(value, ctx, { excerpts: true });

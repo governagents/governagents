@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev m
 
 FROM node:22-bookworm-slim AS agent
 ARG CLAUDE_CODE_VERSION=2.1.353
-ARG GOVERNAGENTS_VERSION=0.5.3
+ARG GOVERNAGENTS_VERSION=0.5.5
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git openssh-client procps python3 python3-venv \
   && rm -rf /var/lib/apt/lists/* \
   && npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "governagents@${GOVERNAGENTS_VERSION}" \
